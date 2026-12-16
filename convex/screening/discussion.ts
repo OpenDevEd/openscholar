@@ -88,6 +88,12 @@ export const allForAssistant = assistantQuery(allAction);
  * they write on the paper.
  */
 export const { browser: say, delegated: sayForAccess } = sharedMutation({
+  connection: {
+    path: "screening/discussion:say",
+    description:
+      "Writes a line in the discussion of one paper of a screening, for one of its reviewers or whoever settles its conflicts; the others on the screening read it. With `to`, it is a question put to that person, who is on the screening: it waits on their list until they write on the paper.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), paperId: v.id("screeningResults"), text: v.string(), to: v.optional(v.id("users")) },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, paperId, text, to }) => {

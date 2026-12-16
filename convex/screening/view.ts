@@ -247,6 +247,11 @@ export async function summaryOf(ctx: Pick<QueryCtx, "db">, actor: InWorkspace, {
  * limit), and a screening whose models are reading now, which a new one's models would wait behind.
  */
 export const { browser: setup, delegated: setupForAccess } = sharedQuery({
+  connection: {
+    path: "screening/view:setup",
+    description:
+      "Reads what starting a screening in the workspace depends on: the person starting it, the credits the workspace has for AI models, what its plan gives one screening (`limits.papers`, `limits.models` and how many papers are read at once), and under `reading` a screening whose models are reading now, which a new one's models would wait behind.",
+  },
   args: {},
   returns: v.object({ me: personValidator, credits: v.number(), limits: v.object({ papers: v.number(), models: v.number(), atOnce: v.number() }), reading: v.optional(aheadValidator) }),
   handler: async (ctx, { userId, workspaceId }) => {
@@ -565,7 +570,7 @@ export const figuresForAssistant = assistantQuery(figuresAction);
 /** What a source held that the screening doesn't take, a page at a time. */
 export const leftOutAction = defineUserQuery({
   path: "screening/view:leftOut",
-  description: "Lists what one of a screening's sources held and the screening doesn't take, a page at a time, each with why: no abstract and no PDF of its own, no title, a DOI that wasn't found, or a file that doesn't open.",
+  description: "Lists what one of a screening's sources held and the screening doesn't take, a page at a time, each with why: no abstract and no PDF of its own, no title, a DOI that wasn't found, or a file that doesn't open. `sourceId` is the source's `id` among the screening's `sources` in screening/view:get.",
   args: { jobId: v.id("screeningJobs"), sourceId: v.id("screeningSources"), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(v.object({ id: v.id("screeningLeftOut"), name: v.string(), why: leftOutWhyValidator })),
   run: async (ctx, actor, { jobId, sourceId, paginationOpts }) => {
@@ -582,7 +587,7 @@ export const leftOutForAssistant = assistantQuery(leftOutAction);
 
 export const mergedAction = defineUserQuery({
   path: "screening/view:merged",
-  description: "Lists the records one of a screening's sources held that the screening already had, a page at a time: each with the paper it was merged into, and the source that brought that paper.",
+  description: "Lists the records one of a screening's sources held that the screening already had, a page at a time: each with the paper it was merged into, and the source that brought that paper. `sourceId` is the source's `id` among the screening's `sources` in screening/view:get.",
   args: { jobId: v.id("screeningJobs"), sourceId: v.id("screeningSources"), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(v.object({ id: v.id("screeningMerged"), name: v.string(), paper: v.union(v.null(), v.object({ id: v.id("screeningResults"), title: v.string(), sourceId: v.optional(v.id("screeningSources")) })) })),
   run: async (ctx, actor, { jobId, sourceId, paginationOpts }) => {

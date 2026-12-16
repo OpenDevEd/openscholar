@@ -480,8 +480,10 @@ export default defineSchema({
     .index("by_owner_and_revoked", ["owner", "revoked"]).index("by_digest", ["digest"]),
   accessRequests: defineTable({ client: agentClient, code: v.string(), deviceHash: v.string(), expires: v.number(), lastPoll: v.optional(v.number()), grant: v.optional(v.id("accessGrants")), declined: v.optional(v.boolean()) })
     .index("by_code", ["code"]).index("by_deviceHash", ["deviceHash"]),
-  accessCalls: defineTable({ grant: v.id("accessGrants"), workspace: v.optional(v.id("workspaces")), operation: v.string(), requestId: v.optional(v.string()), fingerprint: v.optional(v.string()), result: v.optional(v.string()), failed: v.optional(v.boolean()), credits: v.optional(v.number()), maximum: v.optional(v.number()), month: v.optional(v.string()) })
+  accessCalls: defineTable({ grant: v.id("accessGrants"), workspace: v.optional(v.id("workspaces")), operation: v.string(), requestId: v.optional(v.string()), fingerprint: v.optional(v.string()), result: v.optional(v.string()), failed: v.optional(v.boolean()), credits: v.optional(v.number()), maximum: v.optional(v.number()), month: v.optional(v.string()), /** The action a bulk call ran. */ of: v.optional(v.string()) })
     .index("by_grant_and_requestId", ["grant", "requestId"]),
+  // What puts back each change a bulk call made (access/bulk.ts), kept for a while.
+  accessUndos: defineTable({ call: v.id("accessCalls"), path: v.string(), args: v.string() }).index("by_call", ["call"]),
 
   // ═══════════════════════════════════════════════════════════════
   // MODELS - Unified AI model catalog, auto-synced from OpenRouter

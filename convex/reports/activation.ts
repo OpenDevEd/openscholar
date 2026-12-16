@@ -1,4 +1,4 @@
-import { sharedQuery } from "../lib/userActions";
+import { sharedQuery, forConnections } from "../lib/userActions";
 // Activating a report (#1261): what makes its DOI live. Only an admin of the report's workspace activates. A report
 // costs its licence's price, in US dollars, set on Admin > Publications (`priceOf`). It is paid from the workspace's
 // publication balance, which Autumn keeps (lib/billing/plans.ts PUBLICATION_FEATURE): plans and balances given in
@@ -161,6 +161,12 @@ export async function billFor(ctx: QueryCtx, report: Doc<"reports">): Promise<In
  * report, and the saved card a charge would go to, if there is one.
  */
 export const { browser: terms, delegated: termsForAccess } = sharedQuery({
+  connection: {
+    path: "reports/activation:terms",
+    description:
+      "A report's bill and how its payment stands: its `price` in US dollars, the workspace's publication `balance`, the saved `card` a charge would go to, and what pays as last chosen. `paying` says a payment for it is under way, and the report can't change until that is answered: `until` null waits on the person, who pays or confirms on the page at `pending.url`, Stripe's own when `pending.checkout` is true. Give them that address again when they ask where to pay. " +
+      "A payment page left unpaid is shut by Stripe within a day, and reports/activation:cancelPayment gives one up sooner. `refused` says the bank didn't confirm the last payment and nothing was charged. `paid` is what a live report came to. reports/activation:estimate works out what activating would take.",
+  },
   args: { key: v.string() },
   returns: v.union(
     v.object({
@@ -458,11 +464,13 @@ export const receipt = action({
   returns: v.union(v.string(), v.null()),
   handler: async (ctx, { workspaceId, key }): Promise<string | null> => {
     await refuseApps(ctx);
-    const actor = await actorIn(ctx, workspaceId);
-    const invoice: string | null = await ctx.runQuery(internal.reports.activation.paidInvoice, { actor, key });
-    return invoice ? await invoicePage(invoice) : null;
+    return receiptAs(ctx, await actorIn(ctx, workspaceId), key);
   },
 });
+async function receiptAs(ctx: ActionCtx, actor: Actor, key: string): Promise<string | null> {
+  const invoice: string | null = await ctx.runQuery(internal.reports.activation.paidInvoice, { actor, key });
+  return invoice ? await invoicePage(invoice) : null;
+}
 
 /** How long an activation stays held with nothing finishing it: far longer than a report takes to go live. */
 const HOLD_MS = 5 * 60_000;
@@ -741,6 +749,8 @@ function refusedCode<T>(code: string | undefined) {
 const backTo = (prefix: string, key: string, mark: string = crypto.randomUUID()) => `${requireAppUrl()}${prefix}/publish?report=${encodeURIComponent(key)}&back=${mark}`;
 
 const actorIn = (ctx: ActionCtx, workspaceId: Id<"workspaces">): Promise<Actor> => ctx.runQuery(internal.workspaces.actor.signedInActor, { workspaceId });
+/** The person a connection's call acts for. */
+const actorOf = (ctx: ActionCtx, userId: Id<"users">, workspaceId: Id<"workspaces">): Promise<Actor> => ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
 
 /** What a quote's lines come to, in US dollars, before any credit on the account. */
 const linesOf = (preview: AutumnPreview) => preview.line_items.reduce((sum, line) => sum + line.total, 0);
@@ -1348,30 +1358,32 @@ export const cancelPayment = action({
   returns: v.null(),
   handler: async (ctx, { workspaceId, key }): Promise<null> => {
     await refuseApps(ctx);
-    const actor = await actorIn(ctx, workspaceId);
-    if (actor.role !== "admin") throw createError("FORBIDDEN", "Only an admin of the workspace gives up its payment.");
-    const wait: Wait | null = await ctx.runQuery(internal.reports.activation.waitingFor, { actor, key });
-    if (!wait) return null;
-    // Paid meanwhile, shut or refused: settled as that.
-    const stands = await settleOne(ctx, wait);
-    if (stands === "settled") return null;
-    if (stands === "settling") throw createError("CONFLICT", STILL_PAYING);
-    if (wait.invoice) {
-      await voidInvoice(wait.invoice).catch(async (error: unknown) => {
-        // Paid in the moment since: it is settled as paid by the next look.
-        if ((await chargeOf(wait.invoice)).status === "open") throw error;
-      });
-    } else if (wait.checkout) {
-      const session = wait.checkout;
-      await expireCheckout(session).catch(async (error: unknown) => {
-        if ((await checkoutOf(session)).status === "open") throw error;
-      });
-    }
-    // Voided or shut, the record goes. Paid in the moment since, it goes live once Autumn has the payment.
-    if ((await settleOne(ctx, wait)) !== "settled") throw createError("CONFLICT", STILL_PAYING);
-    return null;
+    return cancelPaymentAs(ctx, await actorIn(ctx, workspaceId), key);
   },
 });
+async function cancelPaymentAs(ctx: ActionCtx, actor: Actor, key: string): Promise<null> {
+  if (actor.role !== "admin") throw createError("FORBIDDEN", "Only an admin of the workspace gives up its payment.");
+  const wait: Wait | null = await ctx.runQuery(internal.reports.activation.waitingFor, { actor, key });
+  if (!wait) return null;
+  // Paid meanwhile, shut or refused: settled as that.
+  const stands = await settleOne(ctx, wait);
+  if (stands === "settled") return null;
+  if (stands === "settling") throw createError("CONFLICT", STILL_PAYING);
+  if (wait.invoice) {
+    await voidInvoice(wait.invoice).catch(async (error: unknown) => {
+      // Paid in the moment since: it is settled as paid by the next look.
+      if ((await chargeOf(wait.invoice)).status === "open") throw error;
+    });
+  } else if (wait.checkout) {
+    const session = wait.checkout;
+    await expireCheckout(session).catch(async (error: unknown) => {
+      if ((await checkoutOf(session)).status === "open") throw error;
+    });
+  }
+  // Voided or shut, the record goes. Paid in the moment since, it goes live once Autumn has the payment.
+  if ((await settleOne(ctx, wait)) !== "settled") throw createError("CONFLICT", STILL_PAYING);
+  return null;
+}
 
 /** The report's payment still to be made, as a wait, for the one giving it up; null with none. */
 export const waitingFor = internalQuery({
@@ -1395,24 +1407,44 @@ export const settleFor = internalAction({
 });
 
 
-export const activateForAccess = internalAction({
+export const activateForAccess = forConnections(
+  {
+    path: "reports/activation:activate",
+    description:
+      "Publishes a report that is ready: pays for it, puts it live at its DOI and sends it to its registrars and archive. It can't be taken back, and an admin of the workspace does it. Only on the author's say, with the amount they agreed. " +
+      "`payWith` \"balance\": the publication balance pays what it can and a card buys the rest. \"card\": a card pays the whole price. `code` is a promotion code. `price` is what the report costs and `expect` what is due from a card now, both as reports/activation:estimate gave them: a charge that would take more is refused, never made. With nothing due send `expect: 0`. " +
+      "A saved card is charged when something is due, which needs this connection's card permission. `otherCard: true` pays on Stripe's page instead, as a workspace with no saved card always does: the answer is then `url`, for the person to open and pay or confirm on, after which the report goes live by itself. Opening that page charges nothing and publishes nothing: both happen when they pay on it. Until they have, the report can't change: reports/activation:terms gives that address again, and reports/activation:cancelPayment gives the payment up. Never ask for card details. The answer is otherwise `live`.",
+    outsideEffect: true,
+  },
+  internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), ...activateArgs, expect: v.number() },
   returns: v.union(v.object({ live: v.literal(true) }), v.object({ url: v.string() })),
   handler: async (ctx, { userId, workspaceId, ...args }): Promise<{ live: true } | { url: string }> => {
     if (!Number.isFinite(args.expect) || args.expect < 0 || !Number.isFinite(args.price) || args.price < 0) throw createError("VALIDATION_ERROR", "Check the publication price and maximum due.");
-    const actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
-    return activateAs(ctx, actor, args);
+    return activateAs(ctx, await actorOf(ctx, userId, workspaceId), args);
   },
-});
-export const quoteCodeForAccess = internalAction({
+}));
+export const quoteCodeForAccess = forConnections(
+  {
+    path: "reports/activation:quoteCode",
+    description:
+      "Says what a promotion code takes off: `off`, the share of what a card would pay, from 0 to 1, quoted on `amount` US dollars. Charges nothing. Give the code and its `off` to reports/flow:choosePayment as the report's voucher, or the code to reports/activation:estimate.",
+  },
+  internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), code: v.string(), amount: v.number() },
   returns: v.object({ off: v.number() }),
   handler: async (ctx, args): Promise<{ off: number }> => ({ off: await offFor(ctx, args) }),
-});
+}));
 
 // Uses the page's balance, credit and minimum-charge calculation. Return only the
 // estimate. Access to receipts, card details and payment links stays separate.
-export const estimateForAccess = internalAction({
+export const estimateForAccess = forConnections(
+  {
+    path: "reports/activation:estimate",
+    description:
+      "Works out what activating a report would take, charging nothing: its `price` in US dollars, what the workspace's publication balance and its credit at Stripe would cover (`fromBalance`, `fromCredit`), the `discount` a code takes off, what is `due` from a card now, `spare`, what a card buys past the price where a minimum charge applies, which stays in the publication balance, and `checkout`, whether paying goes through Stripe's page because no card is saved. `payWith` and `code` are as on reports/activation:activate.",
+  },
+  internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string(), payWith: payWithValidator, code: v.optional(v.string()) },
   returns: v.object({ price: v.number(), fromBalance: v.number(), fromCredit: v.number(), discount: v.number(), due: v.number(), spare: v.number(), checkout: v.boolean() }),
   handler: async (ctx, { userId, workspaceId, key, payWith, code }): Promise<{ price: number; fromBalance: number; fromCredit: number; discount: number; due: number; spare: number; checkout: boolean }> => {
@@ -1426,4 +1458,43 @@ export const estimateForAccess = internalAction({
       : plain;
     return { price, fromBalance, fromCredit, discount, due, spare, checkout: !cardSaved && due > 0 };
   },
-});
+}));
+
+export const cancelPaymentForAccess = forConnections(
+  {
+    path: "reports/activation:cancelPayment",
+    description:
+      "Gives up a payment of the report's that is still to be made (`paying` in reports/activation:terms), so the report can be changed or paid another way. An admin of the workspace does it. The page the person was given to pay on is shut at Stripe and can't be paid after: once the report is as it should be, reports/activation:activate opens a new one, on the author's say. One they paid meanwhile is settled as paid instead, and the report goes live. Refused while the bank is answering: try again in a moment. With no payment waiting it does nothing.",
+  },
+  internalAction({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { userId, workspaceId, key }): Promise<null> => cancelPaymentAs(ctx, await actorOf(ctx, userId, workspaceId), key),
+}));
+export const settleForAccess = forConnections(
+  {
+    path: "reports/activation:settle",
+    description:
+      "Reads again each payment of the workspace's that was still to be made, from Stripe: one the person has paid since puts its report live, and one shut unpaid or refused is dropped, which opens the report again. Openscholar does this by itself within minutes of a payment, so run it when the person says they paid and reports/flow:get doesn't show the report live yet. Charges nothing.",
+  },
+  internalAction({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces") },
+  returns: v.null(),
+  handler: async (ctx, { userId, workspaceId }): Promise<null> => {
+    await actorOf(ctx, userId, workspaceId);
+    await settlePending(ctx, workspaceId);
+    await ctx.scheduler.runAfter(0, internal.billing.accounts.refresh, { workspaceId });
+    return null;
+  },
+}));
+export const receiptForAccess = forConnections(
+  {
+    path: "reports/activation:receipt",
+    description:
+      "Gives the address of Stripe's receipt for what a live report was paid with, for the person to open or keep. Null when nothing was bought for it (the publication balance or a code paid it all), and for anyone who may not change the report.",
+  },
+  internalAction({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string() },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { userId, workspaceId, key }): Promise<string | null> => receiptAs(ctx, await actorOf(ctx, userId, workspaceId), key),
+}));

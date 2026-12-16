@@ -222,7 +222,7 @@ export const ensureAction = defineUserMutation({
     let overviewId = stored?._id;
     if (overviewId) await ctx.db.patch("searchOverviews", overviewId, { ...fields, step: undefined, error: undefined });
     else overviewId = await ctx.db.insert("searchOverviews", { workspaceId: actor.workspaceId, request: search.key, lens: key, ...fields });
-    await ctx.scheduler.runAfter(0, internal.research.overviewsAction.run, { overviewId, startedAt, request: search.request, instruction: lens.instruction, locale: locale ?? defaultLocale, modelId: pick.modelId, ...(pick.effort ? { effort: pick.effort } : {}) });
+    await ctx.scheduler.runAfter(0, internal.research.overviewsAction.run, { overviewId, startedAt, request: search.request, instruction: lens.instruction, locale: locale ?? defaultLocale, modelId: pick.modelId, ...(pick.effort ? { effort: pick.effort } : {}), ...(!free && actor.accessCall ? { accessCall: actor.accessCall } : {}) });
     await ctx.scheduler.runAfter(RUN_MS, internal.research.overviews.expire, { overviewId, startedAt });
     return "started";
   },
@@ -387,4 +387,4 @@ export const expire = internalMutation({
 });
 
 // `locale` is optional for runs scheduled before it existed; they write in American English.
-export const runArgs = { overviewId: v.id("searchOverviews"), startedAt: v.number(), locale: v.optional(localeValidator), request: searchRequestValidator, instruction: v.string(), modelId: v.id("models"), effort: v.optional(effortValidator) };
+export const runArgs = { overviewId: v.id("searchOverviews"), startedAt: v.number(), locale: v.optional(localeValidator), request: searchRequestValidator, instruction: v.string(), modelId: v.id("models"), effort: v.optional(effortValidator), /** The call of a connection that paid for it, which its hold is counted against. */ accessCall: v.optional(v.id("accessCalls")) };

@@ -3,6 +3,7 @@
 // Runs a report's checks side by side and saves each answer the moment it comes, then decides where the report
 // stands (./checkRuns.ts). The checks take from under a second (the byline) to about ten (Already published). A page
 // that leaves stops nothing: the checks still finish and their outcome is still saved.
+import { forConnections } from "../lib/userActions";
 import { keepFile } from "../files/uploads";
 import { displayNames } from "../../lib/i18n/display-names";
 import { fileText } from "../files/read";
@@ -194,10 +195,23 @@ export const run = action({
     return checkReport(ctx, args);
   },
 });
-export const runForAccess = internalAction({
-  args: { ...checkArgs, userId: v.id("users") }, returns: checkResult,
-  handler: async (ctx, { userId, ...args }) => checkReport(ctx, { ...args, actingAs: userId }),
-});
+export const runForAccess = forConnections(
+  {
+    path: "reports/checks:run",
+    description:
+      "Runs a report's checks on its PDF and its details, and waits for them, which can take a few minutes. `metadata` is the complete details as they should be published. Leave it out to check the details as they are kept: the ones reports/flow:saveDetails saved, or for a live report the corrections reports/flow:typeChanges keeps. `locale` is the language the results are written in, such as \"en\". " +
+      "For a report not yet live, `from` names the PDF the details were read from, as { pdfAt: pdf.at }, and the answer is null: reports/flow:get then holds each check's answer in `results`. A report that passes stands ready for its author to activate, or waits for a reviewer where the series asks for one or a check flagged it. One that fails goes back to its details with reports/flow:goTo, or to a person with reports/flow:requestReview. " +
+      "For corrections to a live report, `from` is { changesSince }, the version they were begun on (the `since` of reports/flow:typeChanges), and the answer says where they stand: \"live\" (they passed and are public now), \"failed\" (a check newly fails: fix them, or ask a person with reports/flow:requestChangesReview), \"review\" (they wait for a reviewer) or \"declined\". Details the report already has are refused: there is nothing to change.",
+    outsideEffect: true,
+  },
+  internalAction({
+  args: { ...checkArgs, metadata: v.optional(metadataValidator), userId: v.id("users") }, returns: checkResult,
+  handler: async (ctx, { userId, metadata, ...args }): Promise<"live" | ChangeStage | null> => {
+    // Given none, the details as they are kept: a connection changes a field and needn't send every other back.
+    const kept: Metadata = metadata ?? (await ctx.runQuery(internal.reports.checkRuns.kept, { userId, workspaceId: args.workspaceId, key: args.key, changes: "changesSince" in args.from }));
+    return checkReport(ctx, { ...args, metadata: kept, actingAs: userId });
+  },
+}));
 const checkInput = v.object({ ...checkArgs, actingAs: v.optional(v.id("users")) });
 const checkReport = async (ctx: ActionCtx, { actingAs, workspaceId, key, metadata, from, locale }: typeof checkInput.type): Promise<"live" | ChangeStage | null> => {
     const runId = crypto.randomUUID();

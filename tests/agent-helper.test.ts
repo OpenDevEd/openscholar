@@ -6,15 +6,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
+import { HELPER_VERSION } from "../lib/agent-access";
 import { renderHelper } from "../marketing/src/data/agent-helper.mjs";
 
-it("resumes one device, saves the exchange before verification, and updates only its own guides", async () => {
+it("resumes one device, saves the exchange before verification, updates only its own guides and says when it is behind", async () => {
   const home = await mkdtemp(join(tmpdir(), "os-connect-"));
   const file = join(home, "agent.mjs");
   const skills = join(home, "skills");
-  const guide = join(skills, "openscholar-search", "SKILL.md");
+  const guide = join(skills, "openscholar", "SKILL.md");
+  const older = (slug: string) => join(skills, slug, "SKILL.md");
   const digest = (text: string) => createHash("sha256").update(text).digest("hex");
-  let base = "", version = "1", devices = 0, verify = false;
+  let base = "", version = "1", latest = HELPER_VERSION, retired = false, devices = 0, verify = false;
   const exchanges: string[] = [];
   const calls: string[] = [];
   const server = createServer(async (req, res) => {
@@ -24,7 +26,12 @@ it("resumes one device, saves the exchange before verification, and updates only
     };
     if (!req.headers["user-agent"]?.includes("Openscholar")) return reply({}, 403);
     if (req.url === "/.well-known/openscholar.json") return reply({ endpoint: base + "/access" });
-    if (req.url === "/skills/index.json") return reply([{ slug: "openscholar-search", text: version, previous: digest("original") }]);
+    // The guide, and two guides an earlier helper installed, which Openscholar later stops shipping.
+    if (req.url === "/skills/current.json") return reply({
+      helper: { version: latest },
+      skills: [{ slug: "openscholar", text: version, previous: digest("original") }, ...(retired ? [] : [{ slug: "openscholar-search", text: "search" }, { slug: "openscholar-screen", text: "screen" }])],
+      retired: retired ? ["openscholar-search", "openscholar-screen"] : [],
+    });
     let data = "";
     for await (const chunk of req) data += chunk;
     if (req.url === "/access/device") {
@@ -49,7 +56,7 @@ it("resumes one device, saves the exchange before verification, and updates only
     if (!address || typeof address === "string") throw Error("No address");
     base = "http://127.0.0.1:" + address.port;
     await writeFile(file, renderHelper(base, base));
-    await mkdir(join(skills, "openscholar-search"), { recursive: true });
+    await mkdir(join(skills, "openscholar"), { recursive: true });
     await writeFile(guide, "original");
     const run = (...args: string[]) => promisify(execFile)(process.execPath, [file, ...args, "--agent", "codex", "--no-browser"], { env: { ...process.env, HOME: home, USERPROFILE: home } });
     const start = await run("connect", "--skills-dir", skills);
@@ -80,6 +87,20 @@ it("resumes one device, saves the exchange before verification, and updates only
     version = "3";
     await run("connect");
     expect(await readFile(guide, "utf8")).toBe("local edit");
+    // A guide Openscholar stopped shipping goes, unless the person edited it. A newer helper on the site is said on stderr.
+    await writeFile(older("openscholar-screen"), "their own notes");
+    retired = true;
+    latest = "9.0";
+    const behind = await run("connect");
+    await expect(readFile(older("openscholar-search"), "utf8")).rejects.toThrow(/ENOENT/);
+    expect(await readFile(older("openscholar-screen"), "utf8")).toBe("their own notes");
+    expect(behind.stderr).toContain("9.0");
+    expect(behind.stderr).toContain("/install.md");
+    // A helper installed ahead of what the site last named isn't told it is behind.
+    latest = "1.0";
+    expect((await run("connect")).stderr).not.toContain("newer");
+    // A command that doesn't say which agent it is learns the IDs set up on this machine.
+    await expect(promisify(execFile)(process.execPath, [file, "brief"], { env: { ...process.env, HOME: home, USERPROFILE: home } })).rejects.toThrow(/Set up on this machine: codex/);
     expect(devices).toBe(1);
     expect(exchanges).toHaveLength(2);
     expect(JSON.parse(exchanges[0]).nonce).toMatch(/^[a-f0-9]{64}$/);

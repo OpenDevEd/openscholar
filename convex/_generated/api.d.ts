@@ -9,10 +9,13 @@
  */
 
 import type * as access_budget from "../access/budget.js";
+import type * as access_bulk from "../access/bulk.js";
 import type * as access_calls from "../access/calls.js";
+import type * as access_catalogue from "../access/catalogue.js";
 import type * as access_grants from "../access/grants.js";
 import type * as access_http from "../access/http.js";
 import type * as access_keys from "../access/keys.js";
+import type * as access_papers from "../access/papers.js";
 import type * as access_validators from "../access/validators.js";
 import type * as activity_notes from "../activity/notes.js";
 import type * as activity_queries from "../activity/queries.js";
@@ -292,6 +295,7 @@ import type * as files_read from "../files/read.js";
 import type * as files_uploads from "../files/uploads.js";
 import type * as files_validators from "../files/validators.js";
 import type * as http from "../http.js";
+import type * as lib_actionSchema from "../lib/actionSchema.js";
 import type * as lib_analytics from "../lib/analytics.js";
 import type * as lib_analyticsEvents from "../lib/analyticsEvents.js";
 import type * as lib_appCalls from "../lib/appCalls.js";
@@ -299,9 +303,11 @@ import type * as lib_assertNonProd from "../lib/assertNonProd.js";
 import type * as lib_assistantTools from "../lib/assistantTools.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_bulkChanges from "../lib/bulkChanges.js";
 import type * as lib_capWrites from "../lib/capWrites.js";
 import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_clerk from "../lib/clerk.js";
+import type * as lib_connectionActions from "../lib/connectionActions.js";
 import type * as lib_constants from "../lib/constants.js";
 import type * as lib_countQueue from "../lib/countQueue.js";
 import type * as lib_crypto from "../lib/crypto.js";
@@ -596,10 +602,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "access/budget": typeof access_budget;
+  "access/bulk": typeof access_bulk;
   "access/calls": typeof access_calls;
+  "access/catalogue": typeof access_catalogue;
   "access/grants": typeof access_grants;
   "access/http": typeof access_http;
   "access/keys": typeof access_keys;
+  "access/papers": typeof access_papers;
   "access/validators": typeof access_validators;
   "activity/notes": typeof activity_notes;
   "activity/queries": typeof activity_queries;
@@ -879,6 +888,7 @@ declare const fullApi: ApiFromModules<{
   "files/uploads": typeof files_uploads;
   "files/validators": typeof files_validators;
   http: typeof http;
+  "lib/actionSchema": typeof lib_actionSchema;
   "lib/analytics": typeof lib_analytics;
   "lib/analyticsEvents": typeof lib_analyticsEvents;
   "lib/appCalls": typeof lib_appCalls;
@@ -886,9 +896,11 @@ declare const fullApi: ApiFromModules<{
   "lib/assistantTools": typeof lib_assistantTools;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
+  "lib/bulkChanges": typeof lib_bulkChanges;
   "lib/capWrites": typeof lib_capWrites;
   "lib/cascade": typeof lib_cascade;
   "lib/clerk": typeof lib_clerk;
+  "lib/connectionActions": typeof lib_connectionActions;
   "lib/constants": typeof lib_constants;
   "lib/countQueue": typeof lib_countQueue;
   "lib/crypto": typeof lib_crypto;

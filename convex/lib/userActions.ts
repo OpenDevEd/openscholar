@@ -25,8 +25,10 @@ export type Author = "user" | "assistant";
  * Who an action runs as (#650): the person, the workspace they act in and their role there,
  * and whether the assistant acts for them. Every wrapper resolves it once, with `actorFor`.
  * `approved`: the assistant's call is one the person said yes to, or pressed themselves, as Undo.
+ * `accessCall`: the call of a connection a change is made for, which a hold of credits it
+ * starts is counted against (billing/charge.ts `hold`).
  */
-export type Acting = Actor & { author: Author; approved?: true };
+export type Acting = Actor & { author: Author; approved?: true; accessCall?: Id<"accessCalls"> };
 
 /** `userId` acting in `workspaceId` as `author`, for a call that names its person: refuses an account no longer active, or a workspace they aren't in. */
 export async function actingAs(ctx: QueryCtx, userId: Id<"users">, workspaceId: Id<"workspaces">, author: Author): Promise<Acting> {
@@ -294,7 +296,27 @@ export function workspaceQuery<Args extends PropertyValidators, Returns extends 
   return Object.assign(built, { checksWorkspace: true }) as typeof built;
 }
 
-export function sharedQuery<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: QueryCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>>; signedOut?: Infer<Returns> }) {
+/**
+ * What a connection is told about an action only connections run, kept on the internal
+ * function its call reaches (lib/access-operations.ts). The built-in assistant has no tool for
+ * these, for the reason scripts/user-actions-exempt.json gives each, so none has a registry
+ * entry: convex/lib/connectionActions.ts lists them, and `find` reads this beside the registry.
+ * Written as a registry entry's description is: what it does, what each choice means, what it
+ * costs, who else sees it, and what comes back that isn't obvious.
+ */
+export type ConnectionAction = {
+  path: string;
+  description: string;
+  /** Other people see what it does: a reviewer, a team, the public site. */
+  outsideEffect?: true;
+};
+export type ForConnections = { connection: ConnectionAction };
+export function forConnections<Fn extends object>(about: ConnectionAction, fn: Fn): Fn & ForConnections {
+  return Object.assign(fn, { connection: about });
+}
+const told = <Fn extends object>(fn: Fn, about: ConnectionAction | undefined) => (about ? forConnections(about, fn) : fn);
+
+export function sharedQuery<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { connection?: ConnectionAction; args: Args; returns: Returns; handler: (ctx: QueryCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>>; signedOut?: Infer<Returns> }) {
   // Only the explicitly exported siblings below are callable by the credential gateway.
   // They use the page's argument and result validators and resolve membership again.
   const delegated = internalQuery<Args & typeof userArg & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
@@ -306,7 +328,7 @@ export function sharedQuery<Args extends PropertyValidators, Returns extends Gen
       return fn.handler(await asSignedIn(ctx, user), await actorFor(ctx, user, workspaceId), rest as ObjectType<Args>);
     },
   });
-  return { browser: workspaceQuery(fn), delegated };
+  return { browser: workspaceQuery(fn), delegated: told(delegated, fn.connection) };
 }
 
 /** `workspaceQuery`'s mutation: a page's own change to a workspace's records that isn't a user action yet. */
@@ -322,7 +344,7 @@ export function workspaceMutation<Args extends PropertyValidators, Returns exten
   return Object.assign(built, { checksWorkspace: true }) as typeof built;
 }
 
-export function sharedMutation<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: MutationCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
+export function sharedMutation<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { connection?: ConnectionAction; args: Args; returns: Returns; handler: (ctx: MutationCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
   // Only the explicitly exported siblings below are callable by the credential gateway.
   // They use the page's argument and result validators and resolve membership again.
   const delegated = internalMutation<Args & typeof userArg & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
@@ -334,7 +356,7 @@ export function sharedMutation<Args extends PropertyValidators, Returns extends 
       return fn.handler(await asSignedIn(ctx, user), await actorFor(ctx, user, workspaceId), rest as ObjectType<Args>);
     },
   });
-  return { browser: workspaceMutation(fn), delegated };
+  return { browser: workspaceMutation(fn), delegated: told(delegated, fn.connection) };
 }
 
 /** `workspaceQuery`'s action: a page's own work in a workspace that isn't a user action. */
@@ -353,7 +375,7 @@ export function workspaceAction<Args extends PropertyValidators, Returns extends
 }
 
 /** Run the same workspace action for a grant. No browser session is inherited by an HTTP call. */
-export function sharedAction<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: ActionCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
+export function sharedAction<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { connection?: ConnectionAction; args: Args; returns: Returns; handler: (ctx: ActionCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
   const delegated = internalAction<Args & typeof userArg & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
     args: { ...fn.args, ...userArg, ...workspaceArg },
     returns: fn.returns,
@@ -363,7 +385,7 @@ export function sharedAction<Args extends PropertyValidators, Returns extends Ge
       return fn.handler(ctx, actor, rest as ObjectType<Args>);
     },
   });
-  return { browser: workspaceAction(fn), delegated };
+  return { browser: workspaceAction(fn), delegated: told(delegated, fn.connection) };
 }
 
 /** The public query the UI calls, for the signed-in user. */
@@ -466,10 +488,10 @@ export function assistantMutation<Args extends PropertyValidators, Returns exten
       args: { ...entry.args, ...changeArgs },
       returns: entry.returns,
       handler: async (ctx, args) => {
-        const { userId, workspaceId, stepId, accessCall: _accessCall, approved, approvedCredits, ...own } = args as unknown as ObjectType<typeof changeArgs> & Record<string, unknown>;
+        const { userId, workspaceId, stepId, accessCall, approved, approvedCredits, ...own } = args as unknown as ObjectType<typeof changeArgs> & Record<string, unknown>;
         const rest = own as ObjectType<Args>;
         // The sender may have been suspended or deleted since the turn began.
-        const actor: Acting = { ...(await actingAs(ctx, userId, workspaceId, "assistant")), ...(approved ? { approved: true as const } : {}) };
+        const actor: Acting = { ...(await actingAs(ctx, userId, workspaceId, "assistant")), ...(approved ? { approved: true as const } : {}), ...(accessCall ? { accessCall } : {}) };
         // Read here, in the change's own transaction: what was true before the call may not be now.
         if (!approved && entry.asksFirst && (await entry.asksFirst(ctx, actor, rest))) throw createError("FORBIDDEN", ASKS_FIRST);
         // A change that spends credits holds no more than the person let it (#328): by a yes to its question, by what they allow

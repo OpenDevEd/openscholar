@@ -1,13 +1,23 @@
 import { permissions, permissionPresets } from "../../../lib/agent-access";
 
+/**
+ * The one guide an agent installs. It only says when to use Openscholar and where to start:
+ * what an agent can do, and what each action means, the connection tells it from the server
+ * (lib/agent-brief.ts, convex/access/catalogue.ts), so nothing on disk goes stale.
+ */
+export const skill = {
+  slug: "openscholar",
+  name: "Openscholar",
+  description: "Work in the person's Openscholar account: find and read papers, keep a library, screen papers, extract data, publish reports, and manage teams and communities. Use for any request that names Openscholar or needs their saved research.",
+};
+
+/**
+ * Tasks people give an agent, as the docs show them: a prompt to try and what to check in the
+ * answer. Each slug was a guide of its own once, which older installations still ask for.
+ */
 export const skills = [
   {
     slug: "openscholar-estimate",
-    steps: [
-      "Use extraction/queries/costs:estimateJob with papers, one type per question and usePdfs. Compare the two PDF options separately.",
-      "Choose supported IDs from screening/screenings:models. Call screening/screenings:estimate with models, abstracts and pdfPages (one page count per PDF). Report the assumptions and maxCredits, including all model reviewers.",
-      "Use reports/settings:forAuthors for licence prices and identifier fees. For a specific report use reports/activation:estimate with key, payWith and optional code. Separate USD due now from credit usage. Never start a job or activate a report to estimate it.",
-    ],
     icon: "layers",
     name: "Estimate costs",
     description: "Compare credit estimates without starting a job.",
@@ -17,16 +27,9 @@ export const skills = [
   },
   {
     slug: "openscholar-screen",
-    steps: [
-      "Find a review with screening/view:list (show open, sort newest, paginationOpts). Fetch screening/view:get by jobId. For a new review use screening/view:setup, confirm criteria and voting rules, and identify the source set.",
-      "For model reviewers choose IDs from screening/screenings:models. Call screening/screenings:sync with sources. Use its jobId as draft for screening/screenings:estimate with models. Wait for gathering to finish in screening/view:get and resolve failed sources. Explain the cost and respect the user's ceiling. For human voting use the real userId from workspaces. Never invent reviewers.",
-      "Call screening/screenings:create with a name, criteria, rule, sources, people, models and saveTo. For a single reader use rule {each:1, settle:'one', blind:'after'}. Use saveTo {kind:'none'} unless organizing is requested. Include the same draft and sources plus top-level maxCredits when using models. A cap pauses readings. To continue use screening/screenings:resume with a new maxCredits. Watch screening/view:figures.",
-      "Read screening/paperViews:queue for todo or conflicts. Inspect each paper with screening/paperViews:paper. Apply screening/voting:vote only for authorized decisions. Record a reason, use maybe for uncertainty, and respect blinding. Use screening/voting:resolve only as the designated resolver.",
-      "Check screening/view:checks before screening/screenings:finish. Report unresolved conflicts, exclusions, pending votes and failures separately.",
-    ],
     icon: "sieve",
     name: "Screen papers",
-    extra: "Saving results to a collection also needs permission to organize saved papers.",
+    extra: "Saving results to a collection also needs permission to organize the library.",
     description: "Review criteria, collect votes and resolve disagreements.",
     permission: permissionPresets.Screening.join(", "),
     example: "Show me the criteria for my tutoring review. Check which papers still need votes and list disagreements separately. Show the cost before running any model.",
@@ -34,16 +37,6 @@ export const skills = [
   },
   {
     slug: "openscholar-publish",
-    steps: [
-      "Read reports/settings:forAuthors and reports/flow:starts. Check the series is open and look for an existing draft. Present the current agreement and licence. Use reports/flow:sign only with the author's instruction and authority, exact version, actual name, onBehalfOfAll and agreed licence and services. Keep the returned key.",
-      "Poll reports/flow:get with key. Wait for DOI reservation. Report any refusal. Use reports/ownDoi:change only for an explicitly chosen eligible DOI. Preserve the exact byline. Confirm the landing page and file visibility with reports/flow:chooseLanding and reports/flow:setFileAccess when applicable.",
-      "Call reports/flow:startUpload, then files/uploads:start with purpose report-pdf, name, contentType application/pdf and exact bytes. PUT the raw file to url with matching Content-Type, never the API token. For parts, PUT consecutive partBytes chunks to the ordered URLs and keep each ETag in order. Call files/uploads:finish with fileId and multipart etags when needed. Pass fileId as file to reports/flow:attachPdf. Handle any returned error text. For a cover or supplement use the corresponding upload purpose.",
-      "Poll reports/flow:get until PDF reading ends. Check pdf.trouble and the byline. When authorized use reports/flow:addByline if the required line is missing. Re-read after changes. Compare metadata, authors, affiliations, licence and dates against the source. Use reports/flow:saveDetails with changes and pdfAt from pdf.at.",
-      "Run reports/checks:run with the complete validated metadata, key, from {pdfAt: report.pdf.at} and locale. Inspect each check. Correct actual errors and respect required human review. Use reports/flow:requestReview with a comment when applicable. Check the stage before paying because a free report may already be live.",
-      "Get reports/activation:estimate with payWith balance or card and optional code. If payment is pending, use the URL already returned by activation or direct the user to the report. Do not charge again. For a ready report call reports/activation:activate with the quoted price, payWith, code if used, and expect set to the authorized amount due now. If fully covered send expect 0. Never ask for a card in that case.",
-      "Only charge a saved card with explicit authority and card permission. Otherwise when money is due use otherCard true for hosted checkout. Send the user the returned url for payment or bank authentication. Never collect card details. For conflicts, refresh the quote and current payment status before proceeding.",
-      "Re-read reports/flow:get. Report the actual publication stage, public URL, DOI registration and archive status separately. Pending review, checkout and registration are not completed steps.",
-    ],
     icon: "pen",
     name: "Publish a report",
     description: "Prepare a PDF, check the byline and track registration.",
@@ -54,11 +47,6 @@ export const skills = [
   },
   {
     slug: "openscholar-search",
-    steps: [
-      "Turn the question into search terms and agree on dates, inclusion criteria and exclusions. Run research/papers:count with the intended filters.",
-      "Use research/papers:search with the same filters. Page through relevant matches and use research/papers:get for individual IDs. Deduplicate by DOI and check titles, dates and authors.",
-      "Provide citations and stable identifiers. Separate what an abstract supports from claims that require a full text.",
-    ],
     icon: "search",
     name: "Find papers",
     description: "Turn a research question into a reproducible search.",
@@ -68,11 +56,6 @@ export const skills = [
   },
   {
     slug: "openscholar-library",
-    steps: [
-      "Use library/collections:listCollections and library/queries:papers with paginationOpts. Confirm the destination by ID. Review DOI and title matches before writes.",
-      "Create a missing collection only if requested with library/collections:createCollection. Save new papers using library/papers:save with the source ID and collectionId. For existing saved items use library/collections:addToCollection with libraryItemId.",
-      "Verify membership with library/queries:papers. Remove membership with library/collections:removeFromCollection only when requested.",
-    ],
     icon: "list",
     name: "Organize a library",
     description: "Save papers and build collections.",
@@ -82,11 +65,6 @@ export const skills = [
   },
   {
     slug: "openscholar-extract",
-    steps: [
-      "Identify the paper set and range. Define one question per column and select number, boolean, string or array. Use extraction/queries/costs:estimateJob with the paper count, question types and usePdfs.",
-      "Call extraction/start:extract with set, first, last, name, questions and usePdfs. Include the approved maxCredits at the top level. Keep the returned jobId.",
-      "Monitor extraction/queries:getJobDetails. Page through extraction/queries:listJobResults, check extraction/queries:countJobFailures and compare extraction/queries/costs:getJobCost with the estimate. Report incomplete cells and cite the source passages.",
-    ],
     icon: "table",
     name: "Extract data",
     description: "Define fields and check answers against the source.",
@@ -96,11 +74,6 @@ export const skills = [
   },
   {
     slug: "openscholar-synthesize",
-    steps: [
-      "Identify the included papers with screening/paperViews:list filtered by result include or library/queries:papers for a named collection. Keep the original source IDs.",
-      "Use extraction/queries:listJobResults for existing data and research/papers:get for bibliographic details. Compare populations, outcomes, follow-up and study design before combining numbers.",
-      "Write the synthesis in the conversation. Report conflicting evidence and uncertainties, link each claim to the paper, and do not imply that screening or extraction was rerun.",
-    ],
     icon: "merge",
     name: "Synthesize findings",
     description: "Compare results and trace claims back to papers.",

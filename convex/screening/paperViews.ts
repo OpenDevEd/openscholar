@@ -279,7 +279,8 @@ export const listAction = defineUserQuery({
   description:
     "Lists a screening's papers, a page at a time, each with where it stands and its reviewers' votes as the person may see them. Kept to one result (`result`: include, maybe, exclude, conflict or waiting), one source, the papers one check of the sources brought (`check`, or `start` for the ones it started with), one reason for excluding, " +
     "the papers a reviewer is on (`reviewer`, a person's ID or a model's row), with `voted` the ones they voted one way (include, maybe, exclude), have yet to vote on (`none`), a model couldn't read (`failed`) or, for a person, settled themselves whatever the votes said (`settled`), and with `also` the ones those other reviewers voted on too. `text` keeps the papers whose title or authors match. " +
-    "In the order they were added, by title either way, grouped by result, newest published first, most divided first (`split`) or most points first.",
+    "In the order they were added, by title either way, grouped by result, newest published first, most divided first (`split`) or most points first. " +
+    "A vote is exclude when a must-have criterion is answered no, maybe when one is answered unclear and none no, and include otherwise; the screening's rule settles where a paper stands from its votes.",
   args: {
     ...byJob,
     result: v.optional(paperResultValidator),

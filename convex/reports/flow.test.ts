@@ -463,7 +463,7 @@ describe("a report's PDF", () => {
     // A second PDF keeps the details, and its own step waits until it is read.
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key: first.key, step: "upload" });
     // A change typed just before stepping back arrives after it, and is kept.
-    await world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { keywords: ["agroforestry"] }, pdfAt: first.pdfAt });
+    expect(await world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { keywords: ["agroforestry"] }, pdfAt: first.pdfAt })).toBe(true);
     expect((await read(world.author, world.own, first.key)).metadata?.keywords).toEqual(["agroforestry"]);
     const file = await uploaded(world, { bytes: 24 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key: first.key, file, name: "second.pdf" });
@@ -577,7 +577,8 @@ describe("a report's checks", () => {
     // Checked, it takes no more runs, saves or uploads.
     await expect(world.author.mutation(internal.reports.checkRuns.start, { workspaceId: world.own, key, metadata: details(), runId: "late", from: { pdfAt } })).rejects.toMatchObject(refused("CONFLICT"));
     await expect(world.author.mutation(api.reports.flow.startUpload, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
-    await world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key, changes: details("Changed after the checks"), pdfAt });
+    // A save that comes too late says it saved nothing.
+    expect(await world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key, changes: details("Changed after the checks"), pdfAt })).toBe(false);
     expect((await read(world.author, world.own, key)).metadata?.title).toBe("Corrected title");
   });
 

@@ -9,12 +9,21 @@ export function agentLinks(url?: URL) {
   };
 }
 
+/**
+ * The setup helper's version (marketing/src/scripts/agent-client.mjs). An installed helper says
+ * it with every call and checks once a day for a newer one, so raise it with every change to
+ * that file: `npm run check:user-actions` fails when the file changed and this didn't.
+ */
+export const HELPER_VERSION = "2.2";
+/** Whether a connection's helper is older than the one this release serves. */
+export const helperBehind = (version?: string) => !!version && version.localeCompare(HELPER_VERSION, undefined, { numeric: true }) < 0;
+
 export const usedThisMonth = (grant: { month: string; used: number }, now: Date) =>
   grant.month === now.toISOString().slice(0, 7) ? grant.used : 0;
 
 export const permissions = {
-  read: "Read papers and cost estimates",
-  organize: "Organize saved papers",
+  read: "Read papers, research and usage",
+  organize: "Organize the library, searches and chats",
   screen: "Run screenings",
   extract: "Extract data",
   prepare: "Prepare reports",
@@ -22,6 +31,15 @@ export const permissions = {
   publish: "Publish reports and use publication balance",
   card: "Charge a payment card",
   spend: "Spend credits",
+  people: "Manage people and sharing",
+  communities: "Set up communities",
+};
+
+// Switched on one at a time, never by a preset: each reaches other people or the public
+// site, and a connection acts on it without asking again.
+export const standing: Partial<Record<keyof typeof permissions, string>> = {
+  people: "Invites, removes and changes roles of members and guests, and moves items between workspaces, without asking you each time.",
+  communities: "Edits, launches and changes the public site of your communities, and manages their teams, without asking you each time.",
 };
 
 // Brand marks in marketing/public/agents are from Lobe Icons (MIT).
@@ -42,7 +60,7 @@ export const permissionPresets: Record<string, string[]> = {
   Extraction: [permissions.read, permissions.extract, permissions.spend],
   Research: [permissions.read, permissions.organize, permissions.screen, permissions.extract, permissions.spend],
   Publishing: [permissions.read, permissions.prepare, permissions.sign, permissions.publish],
-  "All permissions": Object.values(permissions),
+  "Research and publishing": (["read", "organize", "screen", "extract", "prepare", "sign", "publish", "card", "spend"] as const).map((key) => permissions[key]),
 };
 
 export function presetFor(allowed: string[]) {

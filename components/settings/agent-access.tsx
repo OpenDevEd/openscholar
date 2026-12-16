@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
-import { maxConnections, usedThisMonth, agentLinks, expiryDays, permissionIds, permissions, permissionPresets, presetFor } from "@/lib/agent-access";
+import { maxConnections, usedThisMonth, agentLinks, expiryDays, helperBehind, permissionIds, permissions, permissionPresets, presetFor, standing, type Permission } from "@/lib/agent-access";
 import { useWorkspaces } from "@/components/workspaces/parts";
 import { WorkspacePicker } from "@/components/workspaces/workspace-picker";
 import { useWorkspace } from "@/lib/workspaces/url";
@@ -61,7 +61,8 @@ function Choice({ label, value, items, onChange }: { label: string; value: strin
     </div>
   );
 }
-type Panel = { kind: "key" } | { kind: "manage"; entry: Access } | { kind: "agent"; code: string };
+// `allow` is a permission a refused call asked for: its link opens the connection with it switched on, unsaved.
+type Panel = { kind: "key" } | { kind: "manage"; entry: Access; allow?: Permission } | { kind: "agent"; code: string };
 export default function AgentAccess() {
   preloadAgents();
   const tToast = useTranslations("toast");
@@ -72,11 +73,18 @@ export default function AgentAccess() {
   const [setup, setSetup] = useQueryState("setup");
   const { data: requester } = useProtectedQuery(api.access.grants.request, setup ? { code: setup } : "skip");
   const { list } = useWorkspaces();
+  const [connection, setConnection] = useQueryState("connection");
+  const [allow, setAllow] = useQueryState("allow");
+  const linked = connection ? entries?.find((e) => e.id === connection) : undefined;
   const [localPanel, setPanel] = useState<Exclude<Panel, { kind: "agent" }> | null>(null);
-  const panel: Panel | null = setup ? { kind: "agent", code: setup } : localPanel;
+  const panel: Panel | null = setup
+    ? { kind: "agent", code: setup }
+    : localPanel ?? (linked ? { kind: "manage", entry: linked, allow: permissionIds.find((p) => p === allow) } : null);
   const ready = Boolean(entries && workspace && list);
   const close = () => {
     if (setup) void setSetup(null);
+    if (connection) void setConnection(null);
+    if (allow) void setAllow(null);
     setPanel(null);
   };
   return (
@@ -158,7 +166,7 @@ export default function AgentAccess() {
           }}
         >
           <DialogContent aria-describedby={undefined}>
-            {workspace && entries && panel && <AccessPanel key={setup ?? panel.kind} panel={panel} requester={requester} entries={entries} defaultWorkspace={workspace} close={close} />}
+            {workspace && entries && panel && <AccessPanel key={setup ?? (panel.kind === "manage" ? panel.entry.id : panel.kind)} panel={panel} requester={requester} entries={entries} defaultWorkspace={workspace} close={close} />}
           </DialogContent>
         </Dialog>
       </div>
@@ -218,7 +226,8 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
   const [selected, setSelected] = useState(current?.workspaces ?? [defaultWorkspace]);
   const [allWorkspaces, setAllWorkspaces] = useState(current?.workspaces === null);
   const [expiry, setExpiry] = useState(durations[0]);
-  const [allowed, setAllowed] = useState<string[]>(current?.permissions.map(p => permissions[p]) ?? permissionPresets["Read only"]);
+  const asked = panel.kind === "manage" && panel.allow && !panel.entry.permissions.includes(panel.allow) ? panel.allow : undefined;
+  const [allowed, setAllowed] = useState<string[]>(current ? [...current.permissions, ...(asked ? [asked] : [])].map(p => permissions[p]) : permissionPresets["Read only"]);
   const [limit, setLimit] = useState(current?.monthlyCredits?.toString() ?? "");
   const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done" | "denied" | "approved">("edit");
   const [secret, setSecret] = useState("");
@@ -343,8 +352,9 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
           <div>
             {label(current.workspaces)}
             <p className="text-xs text-muted-foreground">
-              {current.requests.toLocaleString("en-US")} calls{current.expires && `. Expires ${new Date(current.expires).toLocaleDateString()}.`} {usedThisMonth(current, now)} credits used or held this month.
+              {current.requests.toLocaleString("en-US")} calls.{current.expires && ` Expires ${new Date(current.expires).toLocaleDateString()}.`} {usedThisMonth(current, now)} credits used or held this month.
             </p>
+            {!isKey && helperBehind(current.helper) && <p className="text-xs text-muted-foreground">Its setup helper is out of date. Ask the agent to update Openscholar.</p>}
           </div>
         </div>
       ) : isKey ? (
@@ -358,6 +368,7 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
       ) : (
         <p className="text-sm text-muted-foreground">{requester?.device && <>Device {requester.device}. </>}The agent provided its own name and icon. Only allow access if your agent shows code <strong className="font-mono">{panel.kind === "agent" && panel.code}</strong>.</p>
       )}
+      {asked && <p className="text-sm">{name} asked for permission to {permissions[asked][0].toLowerCase() + permissions[asked].slice(1)}. It is switched on below. Save changes to allow it.</p>}
       {current && <label className="grid gap-1.5 text-sm">Name<Input value={name} maxLength={80} onChange={e => setName(e.target.value)} /></label>}
       <div className={AVATARS_FADE_IN}>
         <Zone
@@ -383,16 +394,23 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
       <fieldset className="min-w-0">
         <legend className="sr-only">Permissions</legend>
         <div className={LIST}>
-          {Object.values(permissions).map((p) => (
-            <label key={p} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm">
-              {p}
-              <Switch
-                aria-label={p}
-                checked={allowed.includes(p)}
-                onCheckedChange={(on) => setAllowed((old) => (on ? [...old, p] : old.filter((x) => x !== p)))}
-              />
-            </label>
-          ))}
+          {permissionIds.map((id) => {
+            const p = permissions[id];
+            return (
+              <label key={id} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span>
+                  {p}
+                  {standing[id] && <span className="block text-xs text-muted-foreground">{standing[id]}</span>}
+                </span>
+                <Switch
+                  aria-label={p}
+                  className="mt-px self-start"
+                  checked={allowed.includes(p)}
+                  onCheckedChange={(on) => setAllowed((old) => (on ? [...old, p] : old.filter((x) => x !== p)))}
+                />
+              </label>
+            );
+          })}
         </div>
       </fieldset>
       {spends && (

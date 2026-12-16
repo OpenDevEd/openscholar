@@ -121,18 +121,23 @@ async function recentOf(ctx: QueryCtx, workspaceId: Id<"workspaces">, userId: Id
 
 const listed = (list: ReadonlyArray<{ id: string }>) => (id: string) => list.some((entry) => entry.id === id);
 
+const ids = (list: ReadonlyArray<{ id: string }>) => "one of " + list.map((entry) => entry.id).join(", ");
+
 /**
  * The details whose values come from a list, with what each list holds. The form offers only these, and the
  * registrars and our index take nothing else, so a value from any other caller is refused before the checks.
+ * `takes` says what the list holds, for a caller that has no form to choose from.
  */
-const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[], known: (value: string) => boolean]> = [
-  ["a type of work", (metadata) => [metadata.type], listed(REPORT_TYPES)],
+const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[], known: (value: string) => boolean, takes: () => string]> = [
+  ["a type of work", (metadata) => [metadata.type], listed(REPORT_TYPES), () => ids(REPORT_TYPES)],
   // A report may leave its language out.
-  ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => REPORT_LANGUAGES.includes(code)],
-  ["a goal", (metadata) => metadata.sdgs, listed(SDGS)],
-  ["a study design", (metadata) => metadata.studyDesigns, listed(STUDY_DESIGNS)],
-  ["a place", (metadata) => metadata.countries, (id) => placeCatalog().places.has(id)],
+  ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => REPORT_LANGUAGES.includes(code), () => "a two-letter ISO 639-1 code, such as en or sw"],
+  ["a goal", (metadata) => metadata.sdgs, listed(SDGS), () => "the number of a Sustainable Development Goal, 1 to " + SDGS.length],
+  ["a study design", (metadata) => metadata.studyDesigns, listed(STUDY_DESIGNS), () => ids(STUDY_DESIGNS)],
+  ["a place", (metadata) => metadata.countries, (id) => placeCatalog().places.has(id), () => "a country's two-letter code, such as GH, or a region as the search's `about` filter names it"],
 ];
+/** What each of those details takes, in a sentence, for the actions a connection saves and checks details with. */
+const LISTED_DETAILS = "`type` is " + ids(REPORT_TYPES) + ". `language` is a two-letter ISO 639-1 code. `sdgs` are the numbers of Sustainable Development Goals, `studyDesigns` are " + ids(STUDY_DESIGNS).slice(7) + ", and `countries` are two-letter country codes. A value outside its list is refused when the checks run.";
 
 /**
  * A report's details as they may be checked and published: kept, with every link a web address or a DOI and every
@@ -142,9 +147,9 @@ const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[]
 export function checkedDetails(metadata: Metadata, licence: Licence) {
   // A draft may be saved without one, but nothing is checked or published undated: Crossref takes no record without a year.
   if (!metadata.date) throw createError("VALIDATION_ERROR", "Give the report's date: its year at least.");
-  for (const [what, values, known] of FROM_A_LIST) {
+  for (const [what, values, known, takes] of FROM_A_LIST) {
     const stray = values(metadata).find((value) => !known(value));
-    if (stray !== undefined) throw createError("VALIDATION_ERROR", `"${stray.slice(0, 80)}" isn't ${what} a report can have. Choose one from the list.`);
+    if (stray !== undefined) throw createError("VALIDATION_ERROR", `"${stray.slice(0, 80)}" isn't ${what} a report can have. Choose one from the list: it takes ${takes()}.`);
   }
   // One of each: the same link given twice is the same link, as a DOI and as its doi.org address too.
   const address = (target: string) => doiIn(target) ?? target.trim();
@@ -356,6 +361,17 @@ function canSignAgain(report: Doc<"reports">) {
  * again before it's signed. Answers the new report's key.
  */
 export const { browser: sign, delegated: signForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:sign",
+    description:
+      "Signs the publishing agreement, which starts a report in the workspace and reserves its DOI. Returns the report's key. It is the author's legal signature: sign only when they have read the agreement (reports/settings:forAuthors) and told you to. A workspace starts only so many reports a day. " +
+      "`name` is the signer's own name. `onBehalfOfAll` says they sign for every author. `version` is the agreement they read; one changed since is refused, to be read again. " +
+      "`licence` is one of the named Creative Commons licences, or the author's own as { name, url, open }, where `open` says whether it lets anyone read and share the report. It sets the price tier and who may get the PDF. " +
+      "`fileAccess` is who may get the PDF: { mode: \"open\" } anyone, on Openscholar, Zenodo and every community; \"private\" only the people who may change the report; \"embargo\" nobody until `until` (YYYY-MM-DD, UTC), then anyone; \"readers\" Openscholar's readers only. A licence that lets anyone share the report takes open, private or embargo; one that doesn't takes readers or private. The report, its details and its DOI stay public whichever it is. " +
+      "`services` are the optional identifier services the author picks, of those forAuthors offers; each adds its price. `archive` is whose Zenodo account keeps the copy: \"openscholar\", or \"own\" for the signer's connected account. `payWith` and `voucher` are how it will be paid, which reports/flow:choosePayment changes later. " +
+      "A report the person signed for and gave no PDF yet is their untouched one, which reports/flow:starts gives as `untouched`. With one, signing returns that same report, and is refused if its licence differs; to start another beside it, give its key as `newAfter`. With none, leave `newAfter` out: a report that has its PDF is never the one to name. `revise` signs again for a report whose `canSignAgain` is true in reports/flow:get, by its key and `updatedAt`, and only with `onBehalfOfAll`.",
+    outsideEffect: true,
+  },
   args: { newAfter: v.optional(v.union(v.string(), v.null())), revise: v.optional(v.object({ key: v.string(), updatedAt: v.number() })), name: v.string(), onBehalfOfAll: v.boolean(), version: v.number(), /** The licence the report is published under. */ licence: licenceValidator, /** A promotion code applied to the licence's price, kept for the activation. */ voucher: v.optional(voucherValidator), /** What pays for it, as chosen with the licence. */ payWith: v.optional(payWithValidator), /** Who may get its PDF, as its licence allows (`fileAccessOf`). */ fileAccess: v.optional(fileAccessValidator), /** Where its copy is archived: Openscholar's Zenodo account, or the signer's own, connected. */ archive: v.optional(v.union(v.literal("openscholar"), v.literal("own"))), /** The services it gets of those the series lets authors pick (lib/reports/identifiers.ts). */ services: v.optional(v.array(serviceIdValidator)) },
   returns: v.string(),
   handler: async (ctx, actor, { newAfter, revise, name, onBehalfOfAll, version, licence: chosen, voucher: applied, payWith, fileAccess: asked, archive, services = [] }) => {
@@ -489,6 +505,11 @@ function problemOfPick(identifiers: Identifiers, services: ServiceId[]) {
 
 /** Asks again for the identifier a report was left without at signing: its numbered DOI, or the DOCiD its byline prints. */
 export const { browser: mintAgain, delegated: mintAgainForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:mintAgain",
+    description:
+      "Asks again for an identifier a report was left without when it was signed: its numbered DOI, or the DOCiD its byline prints. For a report whose first try failed. Changes nothing for one that has both.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -516,6 +537,14 @@ function keptFileAccess(asked: FileAccess | undefined): FileAccess | null {
  * registrars take the change (Zenodo restricts or opens the file), and its page, search and saved copies follow.
  */
 export const { browser: setFileAccess, delegated: setFileAccessForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:setFileAccess",
+    description:
+      "Changes who may get a report's PDF, for anyone who may change the report, as its licence allows. " +
+      "`fileAccess` is who may get the PDF: { mode: \"open\" } anyone, on Openscholar, Zenodo and every community; \"private\" only the people who may change the report; \"embargo\" nobody until `until` (YYYY-MM-DD, UTC), then anyone; \"readers\" Openscholar's readers only. A licence that lets anyone share the report takes open, private or embargo; one that doesn't takes readers or private. The report, its details and its DOI stay public whichever it is. " +
+      "On a live report the change goes out at once: Zenodo restricts or opens the file, and its page, search and saved copies follow.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), fileAccess: fileAccessValidator },
   returns: v.null(),
   handler: async (ctx, actor, { key, fileAccess }) => {
@@ -541,6 +570,14 @@ export async function changeFileAccess(ctx: MutationCtx, report: Doc<"reports">,
 /** The author's corrections, kept as they make them, so leaving the details step loses nothing. A title being
  * retyped is kept empty; the checks are what need one. */
 export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:saveDetails",
+    description:
+      "Saves corrections to the details read from a report's PDF (title, authors, abstract, dates, references and the rest), while its details are open. `changes` holds only the fields to change; the rest stay as they are. `pdfAt` is `pdf.at` from reports/flow:get: details typed over another PDF's are dropped. " +
+      "Answers whether it saved: false, with nothing changed, once the checks have started or the PDF was replaced, when the report is to be read again. One at its checks, or past them and not yet live, opens its details again with reports/flow:goTo. " +
+      "A title may be saved empty; the checks are what need one. The PDF itself is never changed by this: what it prints stays as it was uploaded. " +
+      LISTED_DETAILS,
+  },
   args: {
     key: v.string(),
     /** The fields this form changed. The rest stay as they are, so a field another tab saved meanwhile isn't written over. */
@@ -548,22 +585,23 @@ export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedM
     /** The PDF the details were read from, by when it was uploaded. */
     pdfAt: v.number(),
   },
-  returns: v.null(),
+  /** Whether it saved: a page's save that arrives too late is dropped without a word, and a connection is told. */
+  returns: v.boolean(),
   handler: async (ctx, actor, { key, changes, pdfAt }) => {
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     // Until the checks start: a save that arrives after them changes nothing, while one that arrives just after its
     // author stepped back to the PDF or the DOI is still theirs to keep. Nor does one typed over another PDF's details
     // change anything, as a tab left open across a new upload would send.
-    if (report.step === "done" || report.run || report.pdf?.at !== pdfAt) return null;
+    if (report.step === "done" || report.run || report.pdf?.at !== pdfAt) return false;
     const details = await detailsOf(ctx, report._id);
-    if (!details.metadata) return null;
+    if (!details.metadata) return false;
     const metadata = await takeSupplements(ctx, report, actor.userId, keptDetails(withFoundDois({ ...details.metadata, ...changes }, details.metadata), licenceOf(report)));
     await ctx.db.patch("reportDetails", details._id, { metadata });
     await dropUnlisted(ctx, report._id, metadata);
     // Changed, its checks run again before it goes on.
     await touch(ctx, report, { title: metadata.title.trim() || undefined, reopened: undefined });
-    return null;
+    return true;
   },
 });
 
@@ -573,6 +611,12 @@ export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedM
  * kept as it is typed here.
  */
 export const { browser: chooseLanding, delegated: chooseLandingForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:chooseLanding",
+    description:
+      "Sets where a report's DOI leads, of the places reports/settings:forAuthors allows in `landing`. `place` \"page\": its page on Openscholar. \"notice\": that page, with a banner that moves the reader on to the official page. \"official\": the official page itself. `url` is the official page's address, which \"notice\" and \"official\" need. " +
+      "Open until its checks start; after that it changes with the rest of its details. A report already checked runs its checks again once this changes.",
+  },
   args: { key: v.string(), landing: landingValidator },
   returns: v.null(),
   handler: async (ctx, actor, { key, landing }) => {
@@ -610,6 +654,12 @@ export const discard = workspaceMutation({
  * were (`backToChecks`), and anything changed runs them again.
  */
 export const { browser: goTo, delegated: goToForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:goTo",
+    description:
+      "Takes a report back to a step already done (\"doi\", \"upload\" or \"details\"), or on from the DOI to the upload. One that failed its checks, or that a reviewer declined before it was ever live, goes back to be fixed. One ready to activate or waiting for a reviewer goes back too: with nothing changed, reports/flow:backToChecks returns it to its checks as they were; any change runs them again. " +
+      "Refused for a live report, which changes through its corrections (reports/flow:typeChanges), and while a payment for it is under way: reports/activation:terms says whether one is and where the person pays it, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again. \"details\" opens only once the PDF has been read.",
+  },
   args: { key: v.string(), step: v.union(v.literal("doi"), v.literal("upload"), v.literal("details")) },
   returns: v.null(),
   handler: async (ctx, actor, { key, step }) => {
@@ -654,6 +704,12 @@ export const paymentOf = async (ctx: QueryCtx, reportId: Id<"reports">) => {
  * Not a change to the report itself: its place in the list and its forms are left as they are.
  */
 export const { browser: choosePayment, delegated: choosePaymentForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:choosePayment",
+    description:
+      "Sets how a report is paid for, until it is live. `payWith` \"balance\": the workspace's publication balance pays what it can and a card buys the rest. \"card\": a card pays the whole price and the balance is left alone. `voucher` is a promotion code with the share it takes off, `off`, as reports/activation:quoteCode quoted it; null takes the code off. " +
+      "Nothing is charged here: reports/activation:activate does that.",
+  },
   args: { key: v.string(), payWith: v.optional(payWithValidator), voucher: v.optional(v.union(voucherValidator, v.null())) },
   returns: v.null(),
   handler: async (ctx, actor, { key, payWith, voucher }) => {
@@ -667,6 +723,11 @@ export const { browser: choosePayment, delegated: choosePaymentForAccess } = sha
 
 /** Back to the checks a report left with nothing changed (`reopened`): as they were, approval and all, without running them again. */
 export const { browser: backToChecks, delegated: backToChecksForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:backToChecks",
+    description:
+      "Returns a report to its checks as they were, approval and all, without running them again, after reports/flow:goTo took it back and nothing was changed. Refused once anything changed: its checks then have to run again.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -683,6 +744,11 @@ export const { browser: backToChecks, delegated: backToChecksForAccess } = share
  * before, which may have been the wrong file. What was typed over them goes with them, as the author asked.
  */
 export const { browser: readAgain, delegated: readAgainForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:readAgain",
+    description:
+      "Reads a report's details afresh from the PDF that replaced another. A replacement keeps the details read from the first PDF, which may have been the wrong file; this drops them, with what was typed over them and the supplements listed, and reads the new PDF's. Only while its details are open and its PDF is one that kept another's details (`pdf.kept`).",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -704,6 +770,12 @@ export const { browser: readAgain, delegated: readAgainForAccess } = sharedMutat
  * that reading adds the page (./reading.ts). The report's details stay as they are.
  */
 export const { browser: addByline, delegated: addBylineForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:addByline",
+    description:
+      "Has Openscholar add the byline to a PDF already uploaded that lacks it (`pdf.lacksByline` in reports/flow:get): the PDF is read again and a last page with the byline is added. The report's details stay as they are. `pdf.bylineTrouble` then says if the page couldn't be added: \"protected\" or \"damaged\", for a PDF the author has to fix and upload again. " +
+      "Only before the details step, and only where the series asks for a byline.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -722,6 +794,11 @@ export const { browser: addByline, delegated: addBylineForAccess } = sharedMutat
  * before the upload and not after it.
  */
 export const { browser: startUpload, delegated: startUploadForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:startUpload",
+    description:
+      "Says whether a report takes a PDF now, before one is sent, so a refusal comes before the upload and not after: refused once its checks are done, and while its DOI is still being reserved. Returns null when it takes one. Changes nothing.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -740,6 +817,15 @@ export const { browser: startUpload, delegated: startUploadForAccess } = sharedM
  * anew, for the checks. A file that can't be this report's is deleted, and why is the answer: a throw would keep the file.
  */
 export const { browser: attachPdf, delegated: attachPdfForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:attachPdf",
+    description:
+      "Gives a report its PDF, by the file ID an upload returned (files/uploads:start, purpose \"report-pdf\"), and has it read: its title, authors, abstract, references and the rest are taken from it and offered as the report's details, which reports/flow:get then shows. Reading takes a little while: read the report until `pdf.pages` is there, or `pdf.trouble` says why it couldn't be read (\"unopened\", \"textless\", \"unread\"). " +
+      "A PDF that replaces another keeps the details as their author left them; only its text and pages are read again, for the checks. reports/flow:readAgain reads the details afresh. " +
+      "`bylineBy` is who puts the byline on the PDF, the line reports/flow:get gives as `byline`. \"self\": the author printed it on the cover, word for word. \"added\": Openscholar adds a last page with it. Ask the author if you don't know. Left out, a PDF without the line is marked `pdf.lacksByline` and fails the byline check until reports/flow:addByline adds the page. " +
+      "`name` is the file's name, ending in .pdf. `cover` is a picture of its first page from an upload of its own (purpose \"report-cover\"), for the report's card, and `coverShape` its width over its height. " +
+      "Returns null when it took the file. A file it can't take (not a PDF, empty, too large, or a report that has moved on) is deleted, and the answer is the reason, as text.",
+  },
   args: { key: v.string(), file: v.id("storedFiles"), name: v.string(), cover: v.optional(v.id("storedFiles")), /** The cover's width over its height, as the browser drew it. */ coverShape: v.optional(v.number()), /** Who adds the byline, as the author chose at the upload. A page still open from before the choice sends none. */ bylineBy: v.optional(bylineByValidator) },
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, file, name, cover, coverShape, bylineBy }) => {
@@ -783,6 +869,13 @@ export const { browser: attachPdf, delegated: attachPdfForAccess } = sharedMutat
  * shows the words to a reviewer and nothing else: a reviewer can approve or decline any report, asked or not.
  */
 export const { browser: requestReview, delegated: requestReviewForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:requestReview",
+    description:
+      "Asks a person to look at a report its checks failed, with the author's words on what the checks got wrong: a reviewer reads `comment` and may approve the report whatever its checks said. On a report already waiting for a reviewer it adds the note for them, once. " +
+      "Refused for a report in any other state.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), comment: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key, comment }) => {
@@ -821,6 +914,12 @@ async function waitingChanges(ctx: QueryCtx, actor: Actor, key: string, seenAt: 
  * changes then wait for a reviewer.
  */
 export const { browser: requestChangesReview, delegated: requestChangesReviewForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:requestChangesReview",
+    description:
+      "Asks a person to look at corrections to a live report that a check refused, with the author's words on what it got wrong. The changes then wait for a reviewer. `seenAt` is the `at` of the waiting changes (`correction.at` in reports/flow:get), so a request made on changes replaced since is refused.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), seenAt: v.number(), comment: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key, seenAt, comment }) => {
@@ -842,6 +941,12 @@ export const { browser: requestChangesReview, delegated: requestChangesReviewFor
  * gives up what was typed, as Cancel does.
  */
 export const { browser: typeChanges, delegated: typeChangesForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:typeChanges",
+    description:
+      "Keeps corrections to a live report as they are made, before they are checked: `changes` holds only the fields changed, over those already typed; null gives them all up. `since` is the version the corrections are begun on: `correction.at` from reports/flow:get where changes already wait, else `correctedAt`, else `activatedAt`. Ones typed over a report that changed since are not kept: read it again. " +
+      "Nothing here reaches the public record. reports/checks:run checks the corrections, and they go live once they pass, or once a reviewer approves them.",
+  },
   args: {
     key: v.string(),
     since: v.number(),
@@ -1072,6 +1177,8 @@ const reportValidator = v.object({
   correction: v.optional(v.object({ metadata: metadataValidator, results: plainResults, at: v.number(), request: v.optional(v.object({ comment: v.string(), at: v.number() })), declined: v.optional(v.object({ at: v.number(), note: v.optional(v.string()) })) })),
   activatedAt: v.optional(v.number()),
   correctedAt: v.optional(v.number()),
+  /** A payment for it is under way (`paymentOf`), and it can't change until that is answered. */
+  paying: v.optional(v.object({ until: v.union(v.number(), v.null()) })),
 });
 
 const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ model: _model, ...result }) => result);
@@ -1085,7 +1192,8 @@ export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
     "One of the workspace's reports on Openscholar, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved; `reservedDoi` where its author chose another, and `doiEdit` for what of it they may change), its details as they are now, " +
-    "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
+    "what each check said, and a reviewer's note. `step` is the step it is at: doi, upload, details, or done once its checks have run. One taken back from its checks keeps its stage until something in it changes (`reopened`). `paying` is there while a payment for it is under way, and it can't change until that is answered: `until` null waits on the person to pay, and a time is when the bank's answer is due at the latest. " +
+    "`registration` says which registrars take it (Crossref, Zenodo), `deposit` how far its record at Crossref has got and `archive` its copy at Zenodo, each none until it is live; `archiveIn` is whose Zenodo account holds that copy. `lookup` is how far the search for its references' DOIs has got, `doiBack` whether it can go back to the DOI it was reserved, and `canSignAgain` whether its agreement can be signed again with other choices. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),
   run: async (ctx, actor, { key }) => {
@@ -1101,6 +1209,8 @@ export const getAction = defineUserQuery({
     const details = await detailsOf(ctx, report._id);
     const { correction } = details;
     const settings = await reportSettings(ctx, report.workspaceId);
+    // Only one not yet live is paid for.
+    const paying = report.activatedAt === undefined ? await paymentOf(ctx, report._id) : null;
     return {
       report: {
         ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
@@ -1108,6 +1218,7 @@ export const getAction = defineUserQuery({
         ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
         ...(report.landing && { landing: report.landing }),
         canSignAgain: report.ownerId === actor.userId && canSignAgain(report),
+        ...(paying && { paying }),
         doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
         doiBack: mayChange(actor, report) && doiBackOf(report),
         doiTaken: !!report.doiTaken && report.doiTaken === report.doi,
@@ -1182,6 +1293,11 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
 
 /** A report's signed agreement, for its workspace to read, save or print from its own page. */
 export const { browser: agreement, delegated: agreementForAccess } = sharedQuery({
+  connection: {
+    path: "reports/flow:agreement",
+    description:
+      "Reads the agreement a report was signed under, by the report's key, for its workspace to keep: the text as signed, its version, the signer's name, whether they signed for every author, when, and the byline it asked for. Null for a report that isn't this workspace's.",
+  },
   args: { key: v.string() },
   returns: v.union(v.null(), signedAgreementValidator),
   handler: async (ctx, actor, { key }) => {

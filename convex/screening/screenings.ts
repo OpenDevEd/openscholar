@@ -17,7 +17,7 @@ import { createError } from "../lib/errors";
 import { internalMutation, internalQuery } from "../lib/functions";
 import type { Doc } from "../_generated/dataModel";
 import { MAX_QUESTIONS, MAX_STARS } from "../lib/listCaps";
-import { sharedMutation, workspaceAction, workspaceMutation } from "../lib/userActions";
+import { sharedMutation, workspaceAction, workspaceMutation, forConnections } from "../lib/userActions";
 import { actorIn, requireMakerOrAdmin } from "../workspaces/actor";
 import { usableFor } from "../../lib/ai/tasks";
 import { defaultPoints, defaultStars, EVERY_MS, MAX_SOURCES, shortOf, type Criterion } from "../../lib/screening/rules";
@@ -155,6 +155,12 @@ async function draftOf(ctx: Pick<QueryCtx, "db">, actor: { userId: Id<"users">; 
  * one goes.
  */
 export const { browser: sync, delegated: syncForAccess } = sharedMutation({
+  connection: {
+    path: "screening/screenings:sync",
+    description:
+      "Gathers the papers a screening would read, before it starts: makes a draft screening with no reviewers and reads each source into it, so what each holds, what another source already brought and what is left out are counted by the code that will screen them. Returns the draft's `jobId`; give it again as `draft` to add or change sources, and to screening/screenings:create to start. " +
+      "A source's `set` is a saved search ({ kind: \"search\", searchId }), a collection, every saved paper ({ kind: \"saved\" }), another screening's included papers, a community's records, or a collection of the Zotero account the person connected; `first` and `last` take a range of it. A file of records, PDFs or a pasted list of DOIs is added on the screening's page. Sources are read over the next moments: screening/view:get shows each source's state and count.",
+  },
   args: { draft: v.optional(v.id("screeningJobs")), sources: v.array(sourceInput) },
   returns: v.union(v.null(), v.object({ jobId: v.id("screeningJobs"), sources: v.array(v.id("screeningSources")) })),
   handler: async (ctx, actor, { draft, sources }) => {
@@ -356,7 +362,7 @@ export const open = internalMutation({
       if (!adopted) throw createError("CONFLICT", "Gather these sources with screening/screenings:sync and estimate the draft first.");
       const quote = await draftQuote(ctx, adopted, models);
       const call = await ctx.db.get("accessCalls", accessCall);
-      if (!call?.maximum || quote.maxCredits > call.maximum) throw createError("VALIDATION_ERROR", "The gathered papers exceed maxCredits.");
+      if (!call?.maximum || quote.maxCredits > call.maximum) throw createError("VALIDATION_ERROR", `These models could hold ${quote.maxCredits.toLocaleString("en")} credits on the gathered papers, more than the maxCredits given. Nothing was started.`);
     }
     if (read && !adopted) await letGo(ctx, read._id);
     const jobId = adopted?._id ?? (await ctx.db.insert("screeningJobs", { workspaceId, createdBy: user._id, totalPapers: 0, reading: true, shape: 2, screeningId: await ctx.db.insert("screenings", { workspaceId, version: 0, createdAt: now }), ...settings }));
@@ -422,6 +428,11 @@ const byId = { jobId: v.id("screeningJobs") };
  * started until someone lets them go on. People go on voting.
  */
 export const { browser: pause, delegated: pauseForAccess } = sharedMutation({
+  connection: {
+    path: "screening/screenings:pause",
+    description:
+      "Holds a screening's models where they are: the papers they are reading are finished and paid for, and no more are started until screening/screenings:resume. People go on voting.",
+  },
   args: byId,
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
@@ -443,11 +454,17 @@ export const resume = workspaceMutation({
   handler: (ctx, actor, { jobId, quiet }) => resumeModels(ctx, actor, jobId, quiet),
 });
 
-export const resumeForAccess = internalMutation({
+export const resumeForAccess = forConnections(
+  {
+    path: "screening/screenings:resume",
+    description:
+      "Lets a screening's models go on reading, after a pause or once the workspace has credits again. Takes a new `maxCredits` on the call for the readings left.",
+  },
+  internalMutation({
   args: { ...byId, userId: v.id("users"), workspaceId: v.id("workspaces"), accessCall: v.id("accessCalls") },
   returns: v.null(),
   handler: (ctx, { userId, workspaceId, jobId, accessCall }) => resumeModels(ctx, { userId, workspaceId, author: "assistant" }, jobId, false, accessCall),
-});
+}));
 
 // Resuming accepts responsibility for subsequent readings. In the browser the
 // workspace pays directly. A credential supplies its own new spending ceiling.
@@ -465,6 +482,12 @@ async function resumeModels(ctx: MutationCtx, actor: { userId: Id<"users">; work
  * Its papers and votes are kept, and it can be opened again.
  */
 export const { browser: finish, delegated: finishForAccess } = sharedMutation({
+  connection: {
+    path: "screening/screenings:finish",
+    description:
+      "Finishes a screening: nobody votes on it any more, its models stop, and a living one stops looking in its sources. Its papers and votes are kept, and it can be opened again on its page.",
+    outsideEffect: true,
+  },
   args: byId,
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
@@ -584,7 +607,17 @@ export const erase = internalMutation({
 });
 
 
-export const createForAccess = internalMutation({
+export const createForAccess = forConnections(
+  {
+    path: "screening/screenings:create",
+    description:
+      "Starts a screening in the workspace: papers from one or more sources go to its reviewers, people and AI models, who each vote include, maybe or exclude, and a rule settles each paper. Returns its `jobId`. People's votes cost nothing. Models answer every criterion and are paid for from the workspace's credits, a paper at a time: with models give `draft`, a gathered draft from screening/screenings:sync, and `maxCredits` on the call, the most they may hold (screening/screenings:estimate). " +
+      "`criteria` are the questions asked of each paper: `text`, `must` (a paper that fails a must-have is excluded) and optional guidance in `note`. A model excludes only on a must-have it finds unmet, so with models at least one criterion is a must-have. " +
+      "`rule` says how papers are shared out and settled. `each`: how many people read each paper, or \"all\". `settle`: \"all\" (every reader agrees), \"most\" (a majority) or \"one\" (the first vote decides). `resolver`: who settles conflicts. `blind`: when people see the other votes on a paper, \"after\" they have voted or \"always\". `models`: whether a model's answer counts as a \"vote\" or only as \"advice\" beside a person's. " +
+      "`people` are members of the workspace. `saveTo` is where included papers go: { kind: \"none\" }, a new collection by name, or one the workspace has, which needs the organize permission. Through a connection a screening is a single run with the workspace's own reviewers: `living`, `prune`, `hold`, `guests` and a community's collection as destination are set on its page.",
+    outsideEffect: true,
+  },
+  internalMutation({
   args: { ...setup, draft: v.optional(v.id("screeningJobs")), userId: v.id("users"), workspaceId: v.id("workspaces"), accessCall: v.id("accessCalls") },
   returns: v.object({ jobId: v.id("screeningJobs") }),
   handler: async (ctx, args): Promise<{ jobId: Id<"screeningJobs"> }> => {
@@ -593,7 +626,7 @@ export const createForAccess = internalMutation({
     }
     return ctx.runMutation(internal.screening.screenings.open, { ...args, author: "assistant" });
   },
-});
+}));
 
 // The draft is the same deduplicated, plan-limited set the browser starts.
 // Count every model on every paper it can read, even when the vote may settle early.
@@ -620,7 +653,14 @@ async function draftQuote(ctx: QueryCtx, draft: Doc<"screeningJobs">, models: In
 
 // Upper bound when every listed reviewer reads every paper once. Missing abstracts
 // are priced page by page, just as reading.ts charges them.
-export const estimateForAccess = internalQuery({
+export const estimateForAccess = forConnections(
+  {
+    path: "screening/screenings:estimate",
+    description:
+      "Says the most a screening's models could cost, in credits, if every model read every paper once: nothing is spent. With `draft`, a draft from screening/screenings:sync whose sources have all been read, it counts that draft's papers. Without one, give `abstracts` (how many papers are read from their abstract) and `pdfPages` (the page count of each paper read from its PDF). " +
+      "`models` are the models and, for those that take one, their `effort` (screening/screenings:models lists both, with what a paper costs on each). Returns `papers` and `maxCredits`, the least screening/screenings:create can be given as the most it may hold: with less, it is refused and nothing starts.",
+  },
+  internalQuery({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), models: v.array(modelInput), draft: v.optional(v.id("screeningJobs")), abstracts: v.optional(v.number()), pdfPages: v.optional(v.array(v.number())) },
   returns: v.object({ papers: v.number(), maxCredits: v.number() }),
   handler: async (ctx, { userId, workspaceId, models, draft, abstracts, pdfPages = [] }) => {
@@ -637,13 +677,29 @@ export const estimateForAccess = internalQuery({
     }
     return { papers: abstracts + pdfPages.length, maxCredits };
   },
-});
+}));
 
-export const modelsForAccess = internalQuery({
+export const modelsForAccess = forConnections(
+  {
+    path: "screening/screenings:models",
+    description:
+      "Lists the AI models that can screen papers, a page at a time, so one can be chosen without estimating each: `model` is the name screening/screenings:create and screening/screenings:estimate take, and `paperCredits` the most one paper read from its abstract holds on it with no `effort` given. " +
+      "`efforts` are the efforts it takes, where it takes one. Left out, the model reads at its own and is priced on its answers alone; an effort given adds what the model may write reasoning at it, so even a low one estimates higher than none. `readsPdfs` says it can screen a paper that is only its PDF. A page can come back short or empty before the last: read on until `isDone`.",
+  },
+  internalQuery({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), paginationOpts: paginationOptsValidator },
-  returns: paginationResultValidator(v.string()),
+  returns: paginationResultValidator(v.object({ model: v.string(), name: v.string(), paperCredits: v.number(), efforts: v.optional(v.array(effortValidator)), readsPdfs: v.boolean() })),
   handler: async (ctx, { paginationOpts }) => {
     const page = await activeModels(ctx).paginate(paginationOpts);
-    return { ...page, page: page.page.filter(m => availableModel(m) && usableFor(m, "screenAll")).map(m => m.modelId) };
+    return {
+      ...page,
+      page: page.page.filter(m => availableModel(m) && usableFor(m, "screenAll")).map(m => ({
+        model: m.modelId,
+        name: m.name,
+        paperCredits: screeningPaperCredits(pricingOf(m)),
+        ...(m.reasoningEfforts?.length ? { efforts: m.reasoningEfforts } : {}),
+        readsPdfs: readOf(m).files,
+      })),
+    };
   },
-});
+}));

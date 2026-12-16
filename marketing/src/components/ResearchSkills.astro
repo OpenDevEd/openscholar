@@ -1,16 +1,16 @@
 ---
 import Icon from "./Icon.astro";
-import { skills } from "../data/research-skills.mjs";
+import { skill, skills } from "../data/research-skills.mjs";
 ---
 <div class="skills">
-  {skills.map(({slug,icon,name,description,permission,extra,example,verify},i) =>
+  {skills.map(({icon,name,description,permission,extra,example,verify},i) =>
     <details name="skill" open={i===0}>
       <summary><i><Icon name={icon} size={22}/></i><span><b>{name}</b>{description}</span></summary>
       <div class="body">
         <div data-example><code>{example}</code><button data-copy={example}><Icon name="copy" size={16}/><span aria-live="polite">Copy example</span></button></div>
         <p><b>Access</b> — {permission}. {extra}</p>
         <p><b>What to check</b> — {verify}</p>
-        <a href={`/skills/${slug}/SKILL.md`}>Read the agent instructions</a>
+        <a href={`/skills/${skill.slug}/SKILL.md`}>Read the agent instructions</a>
       </div>
     </details>)}
 </div>

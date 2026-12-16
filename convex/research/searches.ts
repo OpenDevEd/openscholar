@@ -13,7 +13,7 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx } from 
 import { countSearch, PAGE_ORDERED_SORT, readSearchPage } from "../paperSets/openalex";
 import { ASSISTANT_FIELDS, keptByRating, requestOf, savedSearchValidator, spender, toPaper, type SavedSearchRequest, type SearchPaper, type Work } from "../paperSets/search";
 import { AUTHOR_COUNTRIES_MAX, getCountryCodesForRegions, MIN_YEAR, placeCatalog, regionId } from "../../lib/constants";
-import { withoutQuotedQuestionMarks } from "../../lib/search/wildcard";
+import { hasWildcardInQuotedPhrase, withoutQuotedQuestionMarks } from "../../lib/search/wildcard";
 import { authorFilterValue } from "../../lib/openalex/author-filter";
 import { institutionId, openAlexId, sourceId, workId } from "../../lib/openalex/ids";
 import { INSTITUTION_TYPES, STUDY_DESIGNS, WORK_LANGUAGES, WORK_TYPES } from "../../lib/openalex/vocabulary";
@@ -65,6 +65,16 @@ export function searchHref(query: string | undefined, settings: Settings, year?:
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Refuses a query with a `*` inside a quoted phrase. The index takes it without a word and reads the whole query
+ * loosely, so the search matches many times what it says and its filters stop narrowing it. A quoted question
+ * mark is a title's own and is read without (`withoutQuotedQuestionMarks`). An OQL query is OpenAlex's to read.
+ */
+function refuseQuotedWildcard(query: string | undefined, field: string | undefined) {
+  if (query && field !== "oql" && field !== "semantic" && hasWildcardInQuotedPhrase(withoutQuotedQuestionMarks(query)))
+    throw createError("VALIDATION_ERROR", 'A quoted phrase can\'t hold *. Put it on a word outside quotes, or write the phrase out in each form, such as "rural household" OR "rural households".');
 }
 
 /** A search from a query and settings, as one is first saved. */
@@ -293,6 +303,7 @@ export const createAction = defineUserMutation({
   outsideEffect: false,
   undoable: true,
   run: async (ctx, { userId, workspaceId, author }, { query, ...settings }) => {
+    refuseQuotedWildcard(query, settings.field);
     const search = newSearch(crypto.randomUUID(), query, settings);
     const undo = await applyCommand(ctx, { userId, workspaceId }, { kind: "createSearch", search }, author);
     await ctx.scheduler.runAfter(0, internal.research.searches.recount, { userId, workspaceId, id: search.id, author });
@@ -393,6 +404,7 @@ export const updateAction = defineUserMutation({
     if (!narrowed({ ...current, ...filters, ...Object.fromEntries(clear.map((key) => [key, undefined])), query: asked })) throw needsQuery();
     // A new query, or the same one read in another field, is one more query the search has had, so it's its own edit.
     const requeried = asked !== current.query || field !== current.field;
+    if (requeried) refuseQuotedWildcard(asked, field);
     // A filter that's off is kept as nothing, false, an empty list or an empty ID: taking one off that's already off changes nothing.
     const kept = (value: unknown) => (value === undefined || value === false || value === "" || (Array.isArray(value) && !value.length) ? "off" : JSON.stringify(value));
     const refiltered = Object.entries(filters).some(([key, value]) => kept(current[key as keyof SavedSearch]) !== kept(value)) || clear.some((key) => current[key as keyof SavedSearch] !== undefined);
@@ -479,7 +491,10 @@ export const requestFor = internalQuery({
   returns: savedSearchValidator,
   // A title looked up in quotes often ends in a question mark, which OpenAlex refuses there: it's read without.
   // An OQL query is sent as written: OpenAlex reads its quoted question marks as written.
-  handler: async (ctx, { query, settings, userId, workspaceId }) => requestOf(ctx, { userId, workspaceId }, newSearch("unsaved", query === undefined ? undefined : settings.field === "oql" ? query : withoutQuotedQuestionMarks(query), settings), 0),
+  handler: async (ctx, { query, settings, userId, workspaceId }) => {
+    refuseQuotedWildcard(query, settings.field);
+    return requestOf(ctx, { userId, workspaceId }, newSearch("unsaved", query === undefined ? undefined : settings.field === "oql" ? query : withoutQuotedQuestionMarks(query), settings), 0);
+  },
 });
 
 /** A paper as a page of results gives it. */
