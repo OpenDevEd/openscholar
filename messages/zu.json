@@ -2873,6 +2873,7 @@
         "platform-host": "Leli kheli sele liyeleka kunkundla",
         "host-taken": "Leyo domeyini isisetshenziswa esinye isayithi",
         "too-many": "Lo mphakathi sele unamadomeyini amaningi kakhulu angawubamba",
+        "no-zone": "Asiyitholi leyo domeyini. Hlola isipelingi sayo, noma uyibhalise kuqala.",
         "check-failed": "Asikwazanga ukuhlola idomeyini. Zama futhi."
       },
       "tlsActive": "I-TLS: Iyasebenza",
@@ -8183,6 +8184,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Hlola namaphepha axazululiwe",
+      "reads": "{kind, select, model {{name} ifunda} other {{name} uvotela}} {count, plural, one {iphepha elixazululiwe elingu-#} other {amaphepha axazululiwe angu-#}}.",
+      "adviceNote": "Amavoti ayo awukweluleka, ngakho awukho umphumela oshintshayo.",
+      "firstVoteNote": "Ivoti lokuqala selixazulule ngalinye, ngakho awukho umphumela oshintshayo.",
+      "majorityNote": "Amanye amavoti agcina iningi kuwo wonke, ngakho awukho umphumela oshintshayo.",
+      "back": "Lapho kungavunyelwana khona, kuze kube {count, plural, one {iphepha elingu-# libuyela} other {amaphepha angu-# abuyela}} ekungqubuzaneni ku-{you, select, true {wena} other {{resolver}}}.",
+      "marked": "Lapho kungavunyelwana nomphumela osala unjalo, iphepha liyamakwa.",
+      "handKeep": "{count, plural, one {Iphepha elingu-# elixazululwe ngesandla ligcina umphumela walo.} other {Amaphepha angu-# axazululwe ngesandla agcina imiphumela yawo.}}",
+      "offNone": "{kind, select, model {{name} ifunda} other {{name} uthola}} amaphepha avulekile namasha kuphela. Alikho elivulekile manje, ngakho akukho okwenziwayo kuze kufike amaphepha amasha.",
+      "offSome": "{kind, select, model {{name} ifunda} other {{name} uthola}} {count, plural, one {iphepha elivulekile elingu-#} other {amaphepha avulekile angu-#}} namasha kuphela.",
+      "rowButton": "Hlola {count, plural, one {iphepha elixazululiwe elingu-#} other {amaphepha axazululiwe angu-#}}",
+      "edit": "{name} uhlola amaphepha axazululiwe",
+      "checking": "{name} uhlola amaphepha axazululiwe",
+      "checked": "{name} uhlolile amaphepha axazululiwe",
+      "progress": "{done, number} kwangu-{count, number}",
+      "backChip": "{count, number} abuyele ekungqubuzaneni",
+      "markedChip": "{count, number} amakiwe",
+      "seeThem": "Wabone ku-Amaphepha",
+      "agrees": "Iyavumelana nayo yonke imiphumela",
+      "voted": "{name} uvote ngokuthi {decision, select, include {Faka} maybe {Mhlawumbe} other {Khipha}}",
+      "filter": "{name} akavumelani",
+      "filterChoice": "Akavumelani nomphumela oxazululiwe",
+      "chip": "{you, select, true {Amaphepha axazululiwe ongavumelani nawo} other {Amaphepha axazululiwe {name} angavumelani nawo}}",
+      "wasSettled": "Laxazululwa njengo-{result, select, include {Faka} maybe {Mhlawumbe} other {Khipha}} kwaze kwaba {name} uvote ngokuthi {decision, select, include {Faka} maybe {Mhlawumbe} other {Khipha}}",
+      "stands": "{name} uvote ngokuthi {decision, select, include {Faka} maybe {Mhlawumbe} other {Khipha}} ngesikhathi elihlola. Umphumela usala unjalo, {why, select, hand {ngoba laxazululwa ngesandla} advice {ngoba amavoti ayo awukweluleka} first {ngoba ivoti lokuqala lalinqumile} other {ngoba abanye bagcina iningi}}.",
+      "checkingYou": "Ukuhlola amaphepha axazululiwe",
+      "checkingYouSays": "Leli phepha laxazululwa ngaphandle kwevoti lakho. Amanye amavoti ayabonakala uma usuvotile."
+    },
     "effects": {
       "counting": "Kubalwa okwenziwa yilokhu",
       "countFailed": "Akukwazekanga ukubala okwenziwa yilokhu",
@@ -8198,7 +8228,8 @@
         "invited": "{name} uthola isimemo nge-imeyili, kanye namaphepha uma esejoyinile",
         "invitedNoneOpen": "{name} uthola isimemo nge-imeyili, kanye namaphepha afika ngemuva kokuthi ejoyine. Onke amaphepha ukuskrini okunawo manje axazululiwe, ngakho alikho kulawo eliya kuye",
         "dealt": "{name} uthola {count, plural, one {# iphepha elivulekile} other {# amaphepha avulekile}}, isabelo esilinganayo, kanye ne-imeyili ekusho lokho",
-        "joinsWithNone": "{name} uyajoyina futhi uthola i-imeyili ekusho lokho. Onke amaphepha avulekile asevele enababuyekezi bawo, ngakho alikho eliya kuye okwamanje"
+        "joinsWithNone": "{name} uyajoyina futhi uthola i-imeyili ekusho lokho. Onke amaphepha avulekile asevele enababuyekezi bawo, ngakho alikho eliya kuye okwamanje",
+        "joins": "{name} uyajoyina futhi uthola i-imeyili ekusho lokho"
       },
       "votesStay": "Amavoti asevele efakiwe ahlala enjalo",
       "modelVotes": {
@@ -8344,7 +8375,14 @@
         "reads": "Ifunda {count, plural, one {# iphepha} other {# amaphepha}}",
         "papersMovedBy": "{count, plural, one {# iphepha lihanjisiwe} other {# amaphepha ahanjisiwe}} {detail}",
         "left": "{count, plural, one {# iphepha liphume} other {# amaphepha aphume}} ekuskrinini",
-        "rechecked": "{count, plural, one {# iphepha elixazululiwe lihlolwe} other {# amaphepha axazululiwe ahlolwe}} futhi"
+        "rechecked": "{count, plural, one {# iphepha elixazululiwe lihlolwe} other {# amaphepha axazululiwe ahlolwe}} futhi",
+        "checksSettled": "{name} unikezwe {count, plural, one {iphepha elixazululiwe elingu-#} other {amaphepha axazululiwe angu-#}} ukuze awahlole"
+      },
+      "check": {
+        "model": "{name} ifunda {count, plural, one {iphepha elixazululiwe elingu-#} other {amaphepha axazululiwe angu-#}} ukuze iwahlole",
+        "person": "{name} uthola {count, plural, one {iphepha elixazululiwe elingu-#} other {amaphepha axazululiwe angu-#}} ukuze awahlole",
+        "back": "Kuze kube {count, plural, one {iphepha elingu-# libuyela} other {amaphepha angu-# abuyela}} ekungqubuzaneni lapho {name} engavumelani khona",
+        "noMove": "Awukho umphumela oshintshayo. Amaphepha {name} angavumelani nawo ayamakwa"
       }
     },
     "files": {

@@ -13,6 +13,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { UserIdentity } from "convex/server";
 import { getCurrentUser, requireActiveUser, requireAuth } from "./auth";
+import { jsonOf } from "./actionSchema";
 import { createError } from "./errors";
 import { DONE } from "../../lib/assistant/steps";
 import { actorFor, type Actor } from "../workspaces/actor";
@@ -397,6 +398,78 @@ export function sharedAction<Args extends PropertyValidators, Returns extends Ge
     },
   });
   return { browser: workspaceAction(fn), delegated: told(delegated, fn.connection) };
+}
+
+/**
+ * A page's own function that isn't a workspace's: it acts on what it names, such as an Evidence Community, and its
+ * access reads the session for who acts. The page calls it as it always has; a connection's twin runs the same
+ * handler signed in as the person it acts for (`asSignedIn`), from a workspace of theirs the call named. Which of the
+ * things named a limited connection reaches is settled before it runs (convex/access/calls.ts `authorize`).
+ */
+type OfSession<Ctx, Args extends PropertyValidators, Returns extends GenericValidator, Out extends Infer<Returns>> = { connection: ConnectionAction; args: Args; returns: Returns; handler: (ctx: Ctx, args: ObjectType<Args>) => Promise<Out> };
+const whoArgs = { ...userArg, ...workspaceArg };
+/** `ctx` signed in as the person a connection's call acts for, and the action's own arguments. */
+async function delegatedSession<Ctx extends QueryCtx, Args extends PropertyValidators>(ctx: Ctx, args: ObjectType<Args & typeof whoArgs>) {
+  const { userId, workspaceId, ...rest } = args as unknown as ObjectType<typeof whoArgs> & Record<string, unknown>;
+  const user = await requireActiveUser(ctx, userId);
+  await actorFor(ctx, user, workspaceId);
+  return { ctx: await asSignedIn(ctx, user), rest: rest as ObjectType<Args> };
+}
+
+export function sessionQuery<Args extends PropertyValidators, Returns extends GenericValidator, Out extends Infer<Returns>>(fn: OfSession<QueryCtx, Args, Returns, Out>) {
+  const delegated = internalQuery<Args & typeof whoArgs, Returns, Promise<Infer<Returns>>>({
+    args: { ...fn.args, ...whoArgs },
+    returns: fn.returns,
+    handler: async (caller, args) => {
+      const { ctx, rest } = await delegatedSession<QueryCtx, Args>(caller, args);
+      return fn.handler(ctx, rest);
+    },
+  });
+  // The page's function answers with what the handler does, as it did when the handler was its own.
+  return { browser: query<Args, Returns, Promise<Out>>({ args: fn.args, returns: fn.returns, handler: (ctx, args) => fn.handler(ctx, args as ObjectType<Args>) }), delegated: forConnections(fn.connection, delegated) };
+}
+
+export function sessionMutation<Args extends PropertyValidators, Returns extends GenericValidator, Out extends Infer<Returns>>(fn: OfSession<MutationCtx, Args, Returns, Out>) {
+  const delegated = internalMutation<Args & typeof whoArgs, Returns, Promise<Infer<Returns>>>({
+    args: { ...fn.args, ...whoArgs },
+    returns: fn.returns,
+    handler: async (caller, args) => {
+      const { ctx, rest } = await delegatedSession<MutationCtx, Args>(caller, args);
+      return fn.handler(ctx, rest);
+    },
+  });
+  return { browser: mutation<Args, Returns, Promise<Out>>({ args: fn.args, returns: fn.returns, handler: (ctx, args) => fn.handler(ctx, args as ObjectType<Args>) }), delegated: forConnections(fn.connection, delegated) };
+}
+
+/**
+ * The same for an action, which reads no session itself: the functions it calls do, so `handler` is handed the person
+ * a connection acts for and passes it to each as `actingAs` (`actingArg`). The page's own call has none.
+ */
+export function sessionAction<Args extends PropertyValidators, Returns extends GenericValidator, Out extends Infer<Returns>>(fn: { connection: ConnectionAction; args: Args; returns: Returns; handler: (ctx: ActionCtx, args: ObjectType<Args>, acting: Acted) => Promise<Out> }) {
+  const delegated = internalAction<Args & typeof whoArgs, Returns, Promise<Infer<Returns>>>({
+    args: { ...fn.args, ...whoArgs },
+    returns: fn.returns,
+    handler: async (ctx, args) => {
+      const { userId, workspaceId, ...rest } = args as unknown as ObjectType<typeof whoArgs> & Record<string, unknown>;
+      await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
+      // A connection's call has no session: the endpoint's request carries the connection's own key where a session's
+      // token would be, which outside Node fails to read as one. The handler is told nobody is signed in, as is true.
+      const unsigned: ActionCtx = { ...ctx, auth: { ...ctx.auth, getUserIdentity: async () => null } };
+      return fn.handler(unsigned, rest as ObjectType<Args>, { actingAs: userId });
+    },
+  });
+  return { browser: action<Args, Returns, Promise<Out>>({ args: fn.args, returns: fn.returns, handler: (ctx, args) => fn.handler(ctx, args as ObjectType<Args>, {}) }), delegated: forConnections(fn.connection, delegated) };
+}
+/** What an action spreads into each call of a function that takes `actingArg`: the person a connection acts for, or nothing for the page's own call. */
+export type Acted = { actingAs?: Id<"users"> };
+
+/**
+ * A connection's action as the catalogue lists it, apart from its function: what a connection is told of it, and the
+ * arguments it takes. For an action whose module runs in Node, which the catalogue's modules can't load: its module
+ * defines it from this (`sessionAction({ ...listed, returns, handler })`), and `connectionActions.ts` lists this.
+ */
+export function listing<Args extends PropertyValidators>(connection: ConnectionAction, args: Args) {
+  return { connection, args, exportArgs: () => JSON.stringify(jsonOf({ ...args, ...whoArgs })) };
 }
 
 /** The public query the UI calls, for the signed-in user. */

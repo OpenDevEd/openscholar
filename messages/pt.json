@@ -2874,6 +2874,7 @@
         "platform-host": "Esse endereço já pertence à plataforma",
         "host-taken": "Esse domínio já é usado por outro site",
         "too-many": "Esta comunidade já tem tantos domínios quantos pode ter",
+        "no-zone": "Não encontramos esse domínio. Verifique como está escrito ou registre-o primeiro.",
         "check-failed": "Não foi possível verificar o domínio. Tente novamente."
       },
       "tlsActive": "TLS: ativo",
@@ -8184,6 +8185,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Verificar também os artigos decididos",
+      "reads": "{kind, select, model {{name} lê} other {{name} vota}} {count, plural, one {o # artigo decidido} other {os # artigos decididos}}.",
+      "adviceNote": "Os seus votos são conselhos, por isso nenhum resultado muda.",
+      "firstVoteNote": "O primeiro voto já decidiu cada um, por isso nenhum resultado muda.",
+      "majorityNote": "Os outros votos mantêm a maioria em todos, por isso nenhum resultado muda.",
+      "back": "Onde houver discordância, até {count, plural, one {# artigo volta} other {# artigos voltam}} a conflito para {you, select, true {si} other {{resolver}}}.",
+      "marked": "Onde {kind, select, model {discordar} other {discordar}} de um resultado que se mantém, o artigo fica marcado.",
+      "handKeep": "{count, plural, one {O # artigo decidido à mão mantém o resultado.} other {Os # artigos decididos à mão mantêm o resultado.}}",
+      "offNone": "{kind, select, model {{name} lê} other {{name} recebe}} apenas artigos em aberto e novos. Nenhum está em aberto agora, por isso não há nada a fazer até chegarem artigos novos.",
+      "offSome": "{kind, select, model {{name} lê} other {{name} recebe}} apenas {count, plural, one {o # artigo em aberto} other {os # artigos em aberto}} e os novos.",
+      "rowButton": "Verificar {count, plural, one {o # artigo decidido} other {os # artigos decididos}}",
+      "edit": "{name} verifica os artigos decididos",
+      "checking": "{name} está a verificar os artigos decididos",
+      "checked": "{name} verificou os artigos decididos",
+      "progress": "{done, number} de {count, number}",
+      "backChip": "{count, number} de volta a conflito",
+      "markedChip": "{count, number} marcados",
+      "seeThem": "Vê-los em Artigos",
+      "agrees": "Concorda com todos os resultados",
+      "voted": "{name} votou {decision, select, include {Incluir} maybe {Talvez} other {Excluir}}",
+      "filter": "{name} discorda",
+      "filterChoice": "Discorda do resultado decidido",
+      "chip": "{you, select, true {Artigos decididos de que discorda} other {Artigos decididos de que {name} discorda}}",
+      "wasSettled": "Decidido como {result, select, include {Incluir} maybe {Talvez} other {Excluir}} até {name} votar {decision, select, include {Incluir} maybe {Talvez} other {Excluir}}",
+      "stands": "{name} votou {decision, select, include {Incluir} maybe {Talvez} other {Excluir}} ao verificá-lo. O resultado mantém-se, {why, select, hand {porque foi decidido à mão} advice {porque os seus votos são conselhos} first {porque o primeiro voto o decidiu} other {porque os outros mantêm a maioria}}.",
+      "checkingYou": "Verificar os artigos decididos",
+      "checkingYouSays": "Este artigo foi decidido sem o seu voto. Os outros votos aparecem assim que votar."
+    },
     "effects": {
       "counting": "A calcular o que isto faz",
       "countFailed": "Não foi possível calcular o que isto faz",
@@ -8199,7 +8229,8 @@
         "invited": "{name} recebe um convite por email, e artigos quando aderir",
         "invitedNoneOpen": "{name} recebe um convite por email, e os artigos que chegarem depois de aderir. Todos os artigos que a triagem tem agora estão decididos, por isso nenhum deles vai para essa pessoa",
         "dealt": "{name} recebe {count, plural, one {# artigo em aberto} other {# artigos em aberto}}, uma parte igual, e um email a avisar",
-        "joinsWithNone": "{name} entra e recebe um email a avisar. Todos os artigos em aberto já têm os seus revisores, por isso ainda nenhum vai para essa pessoa"
+        "joinsWithNone": "{name} entra e recebe um email a avisar. Todos os artigos em aberto já têm os seus revisores, por isso ainda nenhum vai para essa pessoa",
+        "joins": "{name} junta-se e recebe um email a avisar"
       },
       "votesStay": "Os votos já dados ficam como estão",
       "modelVotes": {
@@ -8345,7 +8376,14 @@
         "reads": "Lê {count, plural, one {# artigo} other {# artigos}}",
         "papersMovedBy": "{count, plural, one {# artigo passou} other {# artigos passaram}} {detail}",
         "left": "{count, plural, one {# artigo saiu} other {# artigos saíram}} da triagem",
-        "rechecked": "{count, plural, one {# artigo decidido foi verificado} other {# artigos decididos foram verificados}} de novo"
+        "rechecked": "{count, plural, one {# artigo decidido foi verificado} other {# artigos decididos foram verificados}} de novo",
+        "checksSettled": "{name} recebeu {count, plural, one {o # artigo decidido} other {os # artigos decididos}} para verificar"
+      },
+      "check": {
+        "model": "{name} lê {count, plural, one {o # artigo decidido} other {os # artigos decididos}} para os verificar",
+        "person": "{name} recebe {count, plural, one {o # artigo decidido} other {os # artigos decididos}} para verificar",
+        "back": "Até {count, plural, one {# artigo volta} other {# artigos voltam}} a conflito onde {name} discorda",
+        "noMove": "Nenhum resultado muda. Os artigos de que {name} discorda ficam marcados"
       }
     },
     "files": {

@@ -11,7 +11,6 @@ import type { Doc, Id } from "../_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
-  mutation,
   type MutationCtx,
 } from "../lib/functions";
 import { v } from "convex/values";
@@ -76,6 +75,7 @@ import {
   readActiveOperations,
 } from "./operationState";
 import { refuseApps } from "../lib/auth";
+import { sessionMutation } from "../lib/userActions";
 
 export { isConfigurationDeploymentOperation } from "./operationState";
 
@@ -1634,7 +1634,14 @@ export const failExpiredConfigurationDeployment = internalMutation({
   },
 });
 
-export const retryConfigurationDeployment = mutation({
+export const { browser: retryConfigurationDeployment, delegated: retryConfigurationDeploymentForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/configurationDeployment:retryConfigurationDeployment",
+    description:
+      "Tries again a change to a running Evidence Community that failed on its way live, for an owner: a draft put live, a software update, a version restored, a domain or address change. `operationId` is the failed one's, from `failed` in evidenceLibraries/assistant:draft, where `retryable` says it can be, or from evidenceLibraries/versions:listVersionRows. " +
+      "It sends the same change again, so nothing saved since goes with it. One that can't be tried again is refused: put the draft live again instead. It runs on, and evidenceLibraries/assistant:draft shows how it stands.",
+    outsideEffect: true,
+  },
   args: {
     libraryId: v.id("evidenceLibraries"),
     operationId: v.id("evidenceLibraryConfigOperations"),

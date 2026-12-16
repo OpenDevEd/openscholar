@@ -53,6 +53,7 @@ import { Evidence, Matrix, Said } from "./screen";
 import type { Open } from "./store";
 import { useTranslations } from "next-intl";
 import { useRtl, useWords } from "./words";
+import { CheckedMark, CheckedSentence } from "./settled-check";
 import { searchHistory, useOpenInAddress } from "./address";
 import { givenReason, NOTE_LENGTH, OTHER_REASON } from "@/lib/screening/rules";
 import type { ExportTab } from "./dialogs";
@@ -89,7 +90,7 @@ const SORTS = ["added", "title", "title-desc", "result", "newest", "split", "poi
 type Sort = (typeof SORTS)[number];
 /** Each order's sign: an arrow for the way a title runs, and what the others go by. */
 const SORT_ICON: Record<Sort, AppIcon> = { added: Clock, title: ArrowDown, "title-desc": ArrowUp, result: ListChecks, newest: CalendarDays, split: GitCompare, points: Award };
-const VOTED = ["any", ...DECISIONS, "none", "settled", "failed"] as const;
+const VOTED = ["any", ...DECISIONS, "none", "settled", "failed", "differs"] as const;
 type Voted = (typeof VOTED)[number];
 
 /**
@@ -163,6 +164,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   const id = screening.id;
   const workspaceId = usePageWorkspace();
   const t = useTranslations("screening.papers");
+  const checkWords = useTranslations("screening.check");
   const screenWords = useTranslations("screening.screen");
   const words = useWords();
   const pieces = useTranslations("screening.pieces");
@@ -449,7 +451,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
     who
       ? {
           key: "reviewer",
-          label: voted === "any" ? (everyone.length > 1 ? t("chip.votedOnBy", { names: namesOf(everyone) }) : pieces("votesBy", someone)) : voted === "none" ? t("chip.waitingFor", someone) : voted === "settled" ? t("settledBy", someone) : voted === "failed" ? t("chip.couldNotRead", someone) : t("chip.voted", { ...someone, decision: words.decision(voted) }),
+          label: voted === "any" ? (everyone.length > 1 ? t("chip.votedOnBy", { names: namesOf(everyone) }) : pieces("votesBy", someone)) : voted === "none" ? t("chip.waitingFor", someone) : voted === "settled" ? t("settledBy", someone) : voted === "failed" ? t("chip.couldNotRead", someone) : voted === "differs" ? checkWords("chip", someone) : t("chip.voted", { ...someone, decision: words.decision(voted) }),
           clear: { reviewer: null, voted: null, with: null },
         }
       : null,
@@ -468,7 +470,10 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   const tally = reviewers.find((one) => one.id === who)?.tally;
   // Their counts are of every paper of theirs: beside another narrowing (a source, a reason, a check, a result tab) they would promise more than the choice gives, so none is shown.
   const narrowedElsewhere = from !== "all" || Boolean(reason) || added !== "all" || filter !== "all";
-  const countVoted = (kind: Voted) => (!tally || kind === "settled" || narrowedElsewhere ? undefined : kind === "any" ? tally.cast : kind === "none" ? tally.waiting : tally[kind]);
+  const checking = screening.reviewers.find((one) => one.id === who)?.checking;
+  // The settled papers they checked and voted on another way: the ones that went back to be settled again, and the ones whose result stands.
+  const differs = checking?.back === undefined ? undefined : checking.back + (checking.marked ?? 0);
+  const countVoted = (kind: Voted) => (!tally || kind === "settled" || narrowedElsewhere ? undefined : kind === "any" ? tally.cast : kind === "none" ? tally.waiting : kind === "differs" ? differs : tally[kind]);
   // The filters, in the row over the table and in a phone's sheet.
   const filters = (trigger: string) => (
     <>
@@ -525,6 +530,8 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
             ...(tally?.failed || voted === "failed" ? [{ value: "failed" as Voted, label: words.t("noVote.failed"), icon: <TriangleAlert />, tone: "destructive" as const, count: countVoted("failed"), group: t("filter.noVote") }] : []),
             // Papers settled by hand, where the rule can leave a paper split: under "first vote decides" the votes settle every paper, and the list would be of none.
             ...(settles(who) && splitsIn(screening, open.counts.conflict, open.invited) ? [{ value: "settled" as Voted, label: t("filter.settled"), icon: <GitCompare />, tone: "info" as const, count: countVoted("settled"), group: t("filter.decisions") }] : []),
+            // The settled papers they checked and voted on another way than they were settled, where how they voted shows.
+            ...(differs || voted === "differs" ? [{ value: "differs" as Voted, label: checkWords("filterChoice"), icon: <GitCompare />, tone: "info" as const, count: countVoted("differs"), group: t("filter.decisions") }] : []),
           ]}
         />
       ) : null}
@@ -588,6 +595,18 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
           />
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:w-full">
+          {/* Each reviewer checking the settled papers who voted on some another way than they were settled: those papers, a press away. */}
+          {screening.reviewers.flatMap((one) => {
+            const count = one.checking?.back === undefined ? 0 : one.checking.back + (one.checking.marked ?? 0);
+            if (!count || one.left) return [];
+            const on = who === one.id && voted === "differs";
+            return [
+              <Button key={one.id} variant="outline" size="sm" aria-pressed={on} className={cn(PILL, "shrink-0", on && FILTER_ON)} onClick={() => go(on ? { reviewer: null, voted: null, with: null } : { reviewer: one.id, voted: "differs", with: null })}>
+                <GitCompare />{checkWords("filter", { name: one.kind === "person" ? words.firstName(one.name) : one.name })}
+                <span className={cn("tabular-nums", on ? "" : "text-muted-foreground")}>{count}</span>
+              </Button>,
+            ];
+          })}
           <ListSearch box="min-w-0 flex-1 @2xl/papers:max-w-md" value={query} onChange={(event) => void setPlace({ q: event.target.value || null }, searchHistory(query, event.target.value))} placeholder={t("find")} aria-label={t("findLabel")} className={SEARCH_PILL} />
           {/* The included papers can go to extraction from the list that shows them, whether or not every other paper is settled: the Overview offers the same once they all are. */}
           {/* An extraction reads a screening of the workspace it runs in: a guest's own workspace has none of this one's. */}
@@ -841,6 +860,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
                                 <ResultChip result={state.result} />
                               )}
                             </span>
+                            <CheckedMark screening={screening} paper={one} className="mt-1 flex w-fit ms-auto" />
                           </TableCell>
                         </TableRow>
                       );
@@ -1148,6 +1168,8 @@ function PaperPanel({ paper, open, notes, setNotes, talk, onTalk, onClose, onSte
         {score ? <Chip><Stars count={score.stars} />{t("pointsOf", { points: score.points, max: score.of })}</Chip> : null}
         <PaperFacts paper={paper} source={from && source ? { name: source.name, kind: source.kind, href: from.href, on: from.on, current: from["aria-current"] } : undefined} added={added && paper.addedAt !== undefined ? { at: paper.addedAt, href: added.href, on: added.on, current: added["aria-current"] } : undefined} />
       </div>
+      {/* What a check of the settled papers did to this one, in full. */}
+      <CheckedSentence screening={open.screening} paper={paper} />
       {paper.pdf ? <PdfRoom pages={1} shape={paper.pdf.shape}><PaperPdf id={open.screening.id} paper={paper} terms={terms} firstPage /></PdfRoom> : <p dir="auto" className="text-sm leading-6">{sentences.map((sentence, i) => <Sentence key={i} at={i} text={sentence} quoted={quoted === i} terms={terms} lit={[]} />)}</p>}
 
       {/* Your own vote, where the paper is yours to vote on. While it waits for you, it is the one thing here that needs you. */}

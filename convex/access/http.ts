@@ -1,8 +1,8 @@
 import { digestOpaqueToken as hash } from "../lib/opaqueTokenDigest";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
-import { MANY_MAX, bulkable, injected, isCall, mayHold, operations, retryKeys, standingYes, toldCall, uploadNeeds, withheld } from "../../lib/access-operations";
-import { permissionIds } from "../../lib/agent-access";
+import { MANY_MAX, administers, bulkable, injected, isCall, mayHold, noAction, operations, retryKeys, standingYes, toldCall, uploadNeeds, withheld } from "../../lib/access-operations";
+import { offered, permissionIds } from "../../lib/agent-access";
 import { agentBrief } from "../../lib/agent-brief";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -121,13 +121,18 @@ export const call = endpoint(async (ctx, body, request) => {
   const { operation, requestId, maxCredits, args = {} } = body;
   if (typeof operation !== "string" || !record(args)) throw invalid("Supply the action's name as operation and its arguments as args.");
   const own = isCall(operation) ? operation : undefined;
-  const entry = own ? undefined : operations.get(operation);
-  if (!own && !entry) throw invalid(withheld[operation] ? `${operation} isn't run through a connection. ${withheld[operation]}` : `No action is named ${operation.slice(0, 200)}. The call find lists the actions this connection can run.`);
+  const digest = await hash(bearer);
+  // Site administration exists only for an admin. To anyone else's call an action of it, named by itself or inside
+  // run_many, is a name no action has: it is answered where such a name is, in the same words.
+  const about = own === "run_many" && typeof args.name === "string" ? args.name : operation;
+  const hidden = administers(operations.get(about)) && !(await ctx.runQuery(internal.access.calls.admin, { digest }));
+  const entry = own || hidden ? undefined : operations.get(operation);
+  if (!own && !entry) throw invalid(withheld[operation] ? `${operation} isn't run through a connection. ${withheld[operation]}` : noAction(operation));
   const each = own === "run_many" && Array.isArray(args.each) ? args.each.filter(record) : [];
   if (own === "run_many") {
     if (typeof args.name !== "string" || !Array.isArray(args.each) || !args.each.length || each.length !== args.each.length) throw invalid('run_many takes "name", an action\'s name, and "each", one set of arguments for each change.');
     if (each.length > MANY_MAX) throw invalid(`run_many makes up to ${MANY_MAX.toLocaleString("en")} changes in one call.`);
-    if (!bulkable(args.name)) throw invalid(operations.has(args.name) ? "run_many runs an action that makes one change and spends nothing. Run this one by its own name, once for each. To save, collect, rate or remove many papers, use change_papers." : `No action is named ${args.name.slice(0, 200)}. The call find lists the actions this connection can run.`);
+    if (hidden || !bulkable(args.name)) throw invalid(!hidden && operations.has(args.name) ? "run_many runs an action that makes one change and spends nothing. Run this one by its own name, once for each. To save, collect, rate or remove many papers, use change_papers." : noAction(args.name));
   }
   const given = own === "run_many" ? each : [args];
   const set = given.flatMap((one) => Object.keys(one)).find((key) => injected.has(key));
@@ -150,7 +155,7 @@ export const call = endpoint(async (ctx, body, request) => {
   if (named.length > NAMED_MAX || destinations.length > NAMED_MAX) throw invalid(`One call names up to ${NAMED_MAX} communities, invitations, applications, profiles or workspaces. Make the rest in further calls.`);
   const helper = request.headers.get("User-Agent")?.match(/^Openscholar-Agent\/([\w.-]{1,32})/)?.[1];
   const auth = {
-    digest: await hash(bearer), operation, workspaceId,
+    digest, operation, workspaceId,
     ...(changes && { requestId: String(requestId), fingerprint: await hash(JSON.stringify(body)) }),
     ...(operation.startsWith("screening/") && typeof args.jobId === "string" && { screening: args.jobId as Id<"screeningJobs"> }),
     ...(operation.startsWith("reports/") && typeof args.key === "string" && { report: args.key }),
@@ -177,7 +182,7 @@ export const call = endpoint(async (ctx, body, request) => {
     const reached = await workspaces(BRIEF_WORKSPACES);
     return response({
       result: {
-        brief: agentBrief({ person: access.person, name: access.name, held: access.permissions, monthlyCredits: access.monthlyCredits, used: access.used, settings: settingsUrl(), organizations: reached.page.flatMap((workspace) => (workspace.kind === "organization" && workspace.slug ? [{ name: workspace.name, slug: workspace.slug }] : [])) }),
+        brief: agentBrief({ person: access.person, name: access.name, held: access.permissions, monthlyCredits: access.monthlyCredits, used: access.used, settings: settingsUrl(), limited: access.limited === true, organizations: reached.page.flatMap((workspace) => (workspace.kind === "organization" && workspace.slug ? [{ name: workspace.name, slug: workspace.slug }] : [])) }),
         workspaces: reached.page,
         ...(reached.isDone ? {} : { moreWorkspaces: { operation: "workspaces", args: { cursor: reached.continueCursor } } }),
         connection: { name: access.name, permissions: access.permissions, monthlyCredits: access.monthlyCredits, used: access.used, ...(access.expires ? { expires: new Date(access.expires).toISOString() } : {}) },
@@ -186,7 +191,7 @@ export const call = endpoint(async (ctx, body, request) => {
   }
   if (own === "find") {
     const names = strings(args.names);
-    return response({ result: await ctx.runQuery(internal.access.catalogue.find, { permissions: access.permissions, ...(typeof args.keywords === "string" ? { keywords: args.keywords } : {}), ...(names.length ? { names } : {}), ...(args.missing === true ? { missing: true } : {}) }) });
+    return response({ result: await ctx.runQuery(internal.access.catalogue.find, { permissions: access.permissions, ...(access.admin && { admin: true }), ...(typeof args.keywords === "string" ? { keywords: args.keywords } : {}), ...(names.length ? { names } : {}), ...(args.missing === true ? { missing: true } : {}) }) });
   }
   if (own === "undo") return response({ result: await undoBulk(ctx, { call: access.undoes!, userId, workspaceId }) });
   let result: unknown;
@@ -221,7 +226,7 @@ export const call = endpoint(async (ctx, body, request) => {
     const reply = failure(error);
     // Arguments that didn't fit come back with what the action takes.
     if (entry && record(reply.body) && reply.body.error === "invalid_arguments") {
-      const action = await ctx.runQuery(internal.access.catalogue.describe, { permissions: access.permissions, name: operation }).catch(() => null);
+      const action = await ctx.runQuery(internal.access.catalogue.describe, { permissions: access.permissions, ...(access.admin && { admin: true }), name: operation }).catch(() => null);
       Object.assign(reply.body, { message: misfit(error) ?? "The arguments don't fit this action.", ...(action && { action }) });
     } else if (own === "change_papers" && record(reply.body) && reply.body.error === "VALIDATION_ERROR") {
       const action = await ctx.runQuery(internal.access.catalogue.describe, { permissions: access.permissions, name: own }).catch(() => null);
@@ -247,7 +252,8 @@ export const actions = httpAction(async (ctx, request) => {
     const asked = new URL(request.url).searchParams;
     const names = asked.get("names")?.split(",").filter(Boolean);
     const keywords = asked.get("keywords");
-    const result = await ctx.runQuery(internal.access.catalogue.find, { permissions: [...permissionIds], ...(keywords ? { keywords } : {}), ...(names?.length ? { names } : {}) });
+    // As a connection holding every permission anyone is offered would see it: site administration is no part of it.
+    const result = await ctx.runQuery(internal.access.catalogue.find, { permissions: offered(permissionIds, false), ...(keywords ? { keywords } : {}), ...(names?.length ? { names } : {}) });
     return Response.json(result, { headers: { "Cache-Control": "public, max-age=300" } });
   } catch (error) {
     const reply = failure(error);

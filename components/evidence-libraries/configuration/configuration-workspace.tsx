@@ -82,6 +82,7 @@ import {
 } from "@/lib/evidence-libraries/configuration/rules";
 import { AI_PROVIDER_CREDENTIAL_KEY } from "@/lib/evidence-libraries/configuration/ai";
 import { shortCommit } from "@/lib/evidence-libraries/configuration/versions";
+import { isOperationUnderway } from "@/lib/evidence-libraries/setup/steps";
 import {
   namesHostingProvider,
   publicOperationErrorMessage,
@@ -136,15 +137,6 @@ type DraftResult = NonNullable<
   FunctionReturnType<typeof api.evidenceLibraries.queries.getDraft>
 >;
 type Operation = DraftResult["operation"];
-/**
- * A new library's setup operation is created queued and only starts once the
- * owner activates; until it holds a revision it is waiting, not running.
- */
-function isOperationRunning(operation: Operation): boolean {
-  if (!operation) return false;
-  if (operation.kind === "setup" && !operation.revisionId) return false;
-  return operation.status === "queued" || operation.status === "running";
-}
 
 /** Rail entries: the page cards in their groups, then versions, the team and the danger zone. */
 type RailKey = PageSectionKey | "publication" | "domain" | "listing" | "versions" | "team" | "danger";
@@ -389,7 +381,7 @@ function Workspace({
     const sections = group.sections.filter((key) => isPageSection(key) || key === "team");
     return sections.length ? [{ ...group, sections }] : [];
   });
-  const operationRunning = isOperationRunning(operation);
+  const operationRunning = isOperationUnderway(operation);
   const runtimeRefreshKey =
     operation?.runtimeUpdate && !operationRunning
       ? `${operation._id}:${operation.status}:${operation.updatedAt}`

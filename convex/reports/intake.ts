@@ -3,7 +3,8 @@
 // activating one refuse while it is closed; the Publish page works out the same from what `forAuthors` sends.
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { mutation, query, type QueryCtx } from "../lib/functions";
+import type { QueryCtx } from "../lib/functions";
+import { sessionMutation, sessionQuery } from "../lib/userActions";
 import { requireAdmin } from "../admins/access";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -51,7 +52,13 @@ export async function refuseClosed(ctx: QueryCtx, intake: Intake, limits: Id<"wo
  * What the admin's New reports section shows: the settings, and for each limit the activations counted in its period
  * at `now`, which the page gives to the minute, and its `nth`.
  */
-export const admin = query({
+export const { browser: admin, delegated: adminForAccess } = sessionQuery({
+  connection: {
+    path: "reports/intake:admin",
+    description:
+      "Reads whether new reports are open and under what limits, for the series or with `workspace` a workspace whose New reports section is its own. `intake.mode` is off, on, or dates, which opens them from `opensAt` to `closesAt` (times in milliseconds, null for no start or no end), read in `timezone`, and with `hours` only between those minutes after midnight on those weekdays (0 is Sunday). " +
+      "`limits` each stop new reports once `count` of them have been activated in a `period` (day, week, month, or window for the whole time open), counted over the last 24 hours, 7 or 30 days (`reset` rolling) or from midnight, Monday or the 1st (calendar). `meeting` is a live session authors are shown on the Publish page. `uses` says how many activations each limit counts at `now`, the time in milliseconds to count at, which a call gives as the present.",
+  },
   args: { now: v.number(), workspace: scopeValidator },
   returns: v.object({ intake: intakeValidator, uses: limitUsesValidator }),
   handler: async (ctx, { now, workspace: workspaceId }) => {
@@ -68,7 +75,14 @@ export const admin = query({
  * Saves what changed of New reports, over what is saved: an admin changing one part never puts back another that a
  * second admin changed meanwhile. The whole is checked once merged, as its parts depend on each other (`intakeProblem`).
  */
-export const save = mutation({
+export const { browser: save, delegated: saveForAccess } = sessionMutation({
+  connection: {
+    path: "reports/intake:save",
+    description:
+      "Changes whether new reports are open, for the series or with `workspace` a workspace's own New reports section: only what is given changes, and reports/intake:admin says what each part means. While they are closed nobody signs a new report or activates one, and the Publish page says why and until when. " +
+      "`limits` is given whole, each with an `id` of its own that it keeps: a limit that stays keeps counting from when it was first added, and one left out is removed. `hours` and `meeting` are removed with null. Refused with why when the whole doesn't hold together, such as a closing time before the opening one.",
+    outsideEffect: true,
+  },
   args: {
     workspace: scopeValidator,
     mode: v.optional(intakeFields.mode),

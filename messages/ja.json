@@ -2873,6 +2873,7 @@
         "platform-host": "そのアドレスは、すでにプラットフォームが使っています",
         "host-taken": "そのドメインは、すでに別のサイトで使われています",
         "too-many": "このコミュニティには、これ以上ドメインを追加できません",
+        "no-zone": "そのドメインが見つかりません。つづりを確認するか、先にドメインを登録してください。",
         "check-failed": "ドメインを確認できませんでした。もう一度試してください。"
       },
       "tlsActive": "TLS: 有効",
@@ -8183,6 +8184,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "結果が確定した論文も確認する",
+      "reads": "{kind, select, model {{name} が} other {{name} が}}{count, plural, other {結果が確定した論文 # 件}}を{kind, select, model {読みます} other {投票します}}。",
+      "adviceNote": "その投票は助言なので、結果は変わりません。",
+      "firstVoteNote": "最初の投票ですでにそれぞれ確定しているので、結果は変わりません。",
+      "majorityNote": "ほかの投票がどれでも過半数を保つので、結果は変わりません。",
+      "back": "意見が異なる場合、最大{count, plural, other {# 件}}の論文が不一致に戻り、{you, select, true {あなた} other {{resolver}}}が確定します。",
+      "marked": "変わらない結果と意見が異なる場合、その論文に印が付きます。",
+      "handKeep": "{count, plural, other {手動で確定した論文 # 件は結果を保ちます。}}",
+      "offNone": "{name} は未確定の論文と新しい論文だけを{kind, select, model {読みます} other {受け取ります}}。今は未確定の論文がないため、新しい論文が届くまで何もすることはありません。",
+      "offSome": "{name} は{count, plural, other {未確定の論文 # 件}}と新しい論文だけを{kind, select, model {読みます} other {受け取ります}}。",
+      "rowButton": "{count, plural, other {結果が確定した論文 # 件}}を確認",
+      "edit": "{name} が結果の確定した論文を確認",
+      "checking": "{name} が結果の確定した論文を確認中",
+      "checked": "{name} が結果の確定した論文を確認しました",
+      "progress": "{count, number} 件中 {done, number} 件",
+      "backChip": "{count, number} 件が不一致に戻りました",
+      "markedChip": "{count, number} 件に印",
+      "seeThem": "論文で見る",
+      "agrees": "すべての結果に同意",
+      "voted": "{name} は{decision, select, include {採用} maybe {保留} other {除外}}に投票",
+      "filter": "{name} が異議",
+      "filterChoice": "確定した結果に異議",
+      "chip": "{you, select, true {あなたが異議を示した確定済みの論文} other {{name} が異議を示した確定済みの論文}}",
+      "wasSettled": "{name} が{decision, select, include {採用} maybe {保留} other {除外}}に投票するまで{result, select, include {採用} maybe {保留} other {除外}}で確定していました",
+      "stands": "{name} は確認で{decision, select, include {採用} maybe {保留} other {除外}}に投票しました。{why, select, hand {手動で確定したため} advice {その投票は助言のため} first {最初の投票で決まったため} other {ほかの投票が過半数を保つため}}、結果は変わりません。",
+      "checkingYou": "結果が確定した論文の確認",
+      "checkingYouSays": "この論文はあなたの投票なしで確定しました。投票するとほかの投票が表示されます。"
+    },
     "effects": {
       "counting": "これで起きることを計算中",
       "countFailed": "これで起きることを計算できませんでした",
@@ -8198,7 +8228,8 @@
         "invited": "{name} にメールで招待が届き、参加すると論文が割り当てられます",
         "invitedNoneOpen": "{name} にメールで招待が届き、参加後に届いた論文が割り当てられます。このスクリーニングに今ある論文はすべて結果が確定しているため、その人には割り当てられません",
         "dealt": "{name} に{count, plural, other {未確定の論文 # 件}}が均等に割り当てられ、そのことがメールで届きます",
-        "joinsWithNone": "{name} が参加し、そのことがメールで届きます。未確定の論文にはすべてレビュアーがいるため、まだ割り当てはありません"
+        "joinsWithNone": "{name} が参加し、そのことがメールで届きます。未確定の論文にはすべてレビュアーがいるため、まだ割り当てはありません",
+        "joins": "{name} が参加し、そのことがメールで届きます"
       },
       "votesStay": "投票済みの票はそのまま残ります",
       "modelVotes": {
@@ -8344,7 +8375,14 @@
         "reads": "{count, plural, other {論文 # 件}}を読みます",
         "papersMovedBy": "{count, plural, other {論文 # 件}}を移しました {detail}",
         "left": "{count, plural, other {論文 # 件}}がスクリーニングから外れました",
-        "rechecked": "{count, plural, other {結果が確定した論文 # 件}}を再確認しました"
+        "rechecked": "{count, plural, other {結果が確定した論文 # 件}}を再確認しました",
+        "checksSettled": "{name} に確認用として{count, plural, other {結果が確定した論文 # 件}}が渡されました"
+      },
+      "check": {
+        "model": "{name} が確認のため{count, plural, other {結果が確定した論文 # 件}}を読みます",
+        "person": "{name} に確認用として{count, plural, other {結果が確定した論文 # 件}}が届きます",
+        "back": "{name} の意見が異なる場合、最大{count, plural, other {# 件}}の論文が不一致に戻ります",
+        "noMove": "結果は変わりません。{name} が異議を示した論文に印が付きます"
       }
     },
     "files": {

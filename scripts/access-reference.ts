@@ -5,7 +5,7 @@
 // actions that exist. The catalogue itself is served live (convex/access/catalogue.ts).
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { adminOnly, calls, operations, personal, retryKeys, withheld } from "../lib/access-operations";
+import { calls, operations, personal, retryKeys, withheld } from "../lib/access-operations";
 import { HELPER_VERSION } from "../lib/agent-access";
 import { misworded, undescribed } from "../convex/access/catalogue";
 import { CONNECTION_ACTIONS } from "../convex/lib/connectionActions";
@@ -30,9 +30,12 @@ const HELPERS = "scripts/agent-helper-versions.json";
 /** The site's files that name actions literally: the skill, the worked examples and the reference. */
 const CITING = ["data/research-skills.mjs", "data/agent-estimates.mjs", "components/ApiExamples.astro", "pages/api.md.js"];
 
+/** A value written out with its fields in order, to compare two that were built in different orders. */
+const sorted = (value: unknown) => JSON.stringify(value, (_key, part) => (part && typeof part === "object" && !Array.isArray(part) ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => a.localeCompare(b))) : part));
+
 export function checkAccess(endpoints: Map<string, Endpoint>, problems: string[]) {
   const registered = new Map(USER_ACTIONS.map((entry) => [entry.path, entry]));
-  const connection = new Set(CONNECTION_ACTIONS.map((entry) => entry.path));
+  const connection = new Map(CONNECTION_ACTIONS.map((entry) => [entry.path, entry]));
   for (const [operation, entry] of operations) {
     const fn = endpoints.get(entry.target);
     if (!fn?.isInternal || !fn.exportArgs || !fn.exportReturns || !(entry.method === "query" ? fn.isQuery : entry.method === "mutation" ? fn.isMutation : fn.isAction)) {
@@ -44,6 +47,9 @@ export function checkAccess(endpoints: Map<string, Endpoint>, problems: string[]
     const action = registered.get(operation);
     if (entry.twin !== !!action) problems.push(operation + (entry.twin ? ": reaches an assistant twin, but isn't a registered action." : ": a registered action, so reach it through its ForAssistant twin."));
     if (!entry.twin && !connection.has(operation)) problems.push(operation + ": describe it in convex/lib/connectionActions.ts.");
+    // A Node action is listed apart from its function (`listing`), so the arguments it is told to take are checked against the function's own.
+    const listed = entry.twin ? undefined : connection.get(operation);
+    if (listed && sorted(listed.args()) !== sorted(args)) problems.push(operation + ": its listing in convex/lib/connectionActions.ts takes other arguments than " + entry.target + ".");
     if (!action) continue;
     // What it costs is held to the call's maxCredits, from the action's own estimate.
     const spends = action.kind !== "query" && !!action.spendsCredits;
@@ -54,13 +60,13 @@ export function checkAccess(endpoints: Map<string, Endpoint>, problems: string[]
     if (retryKey !== retryKeys.get(operation)) problems.push(operation + ": its retry key is " + (retryKey ?? "none") + "; say so in retryKeys.");
   }
   for (const path of registered.keys()) {
-    const places = [operations.has(path), path in withheld, adminOnly.has(path)].filter(Boolean).length;
+    const places = [operations.has(path), path in withheld].filter(Boolean).length;
     if (places === 0) problems.push(path + ": a registered action a connection can neither run nor is told why not. Add it to lib/access-operations.ts with the permission it needs, or to `withheld` with the reason.");
     if (places > 1) problems.push(path + ": listed more than once in lib/access-operations.ts.");
   }
-  for (const path of [...Object.keys(withheld), ...adminOnly]) if (!registered.has(path)) problems.push(path + ": withheld in lib/access-operations.ts, but no longer a registered action; remove it.");
+  for (const path of Object.keys(withheld)) if (!registered.has(path)) problems.push(path + ": withheld in lib/access-operations.ts, but no longer a registered action; remove it.");
   for (const path of personal) if (!operations.has(path)) problems.push(path + ": listed as the person's own in lib/access-operations.ts, but not an action a connection runs; remove it.");
-  for (const path of connection) if (!operations.has(path)) problems.push(path + ": described in convex/lib/connectionActions.ts, but not in lib/access-operations.ts.");
+  for (const path of connection.keys()) if (!operations.has(path)) problems.push(path + ": described in convex/lib/connectionActions.ts, but not in lib/access-operations.ts.");
   for (const name of calls) if (operations.has(name) || registered.has(name)) problems.push(name + ": an action has the name of one of the endpoint's own calls.");
   for (const path of undescribed()) problems.push(path + ": a connection may run it, but nothing describes it.");
   for (const found of misworded()) problems.push(found + ": its description speaks to the built-in assistant. Reword it for a connection in convex/access/catalogue.ts `told`.");

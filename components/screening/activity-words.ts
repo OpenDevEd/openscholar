@@ -66,6 +66,7 @@ const effectSays = ({ t }: EffectsSay): Record<string, (one: Line) => string> =>
   joined: (one) => t("activity.joined", { count: one.count ?? 0 }),
   left: (one) => t("activity.left", { count: one.count ?? 0 }),
   rechecked: (one) => t("activity.rechecked", { count: one.count ?? 0 }),
+  checksSettled: (one) => t("activity.checksSettled", { name: one.detail ?? "", count: one.count ?? 0 }),
 });
 
 /** Where a change opens: the papers a check brought, the setting it changed, the reviewers, or the paper it is about. */

@@ -68,6 +68,8 @@ const HEAVY = [
       /^convex\/maintenance\/mutations\.ts$/,
       // Tells a connection the actions it can run, from the registry (see above).
       /^convex\/access\/catalogue\.ts$/,
+      // Lists the actions only a connection runs, some of them a community's. Only the catalogue loads it.
+      /^convex\/lib\/connectionActions\.ts$/,
       // Validate, migrate or publish a configuration, or read one migrated to the current version.
       /^convex\/evidenceLibraries\/(addressRecovery|applicationSetup|applications|assistant|configurationDeployment|configurationMigration|configurationSnapshot|databaseSetup|deploymentSetup|directory|mutations|operations|queries|readinessSetup|releases|revisionConfiguration|setupNaming|setupOperation|storageSetup|versions)\.ts$/,
       /^convex\/migrations\/(communityDirectory|versionChangedSections)\.ts$/,

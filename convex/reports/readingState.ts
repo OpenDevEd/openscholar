@@ -5,7 +5,8 @@ import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
 import { byKey, changing, detailsOf, forget, keepFor, keptDetails, touch } from "./flow";
-import { requireAdmin } from "../admins/access";
+import { requireAdmin, requireAdminAs } from "../admins/access";
+import { actingArg } from "../lib/userActions";
 import { actorValidator } from "../workspaces/actor";
 import { createError } from "../lib/errors";
 import { notify } from "./mail";
@@ -233,10 +234,10 @@ export const pageToRedo = internalQuery({
 
 /** For a reviewer's edit: the page Openscholar added to the report's PDF, to write with the edit before it is saved, and its licence. */
 export const pageForEdit = internalQuery({
-  args: { key: v.string() },
+  args: { key: v.string(), ...actingArg },
   returns: v.union(v.null(), v.object({ page: addedPageValidator, licence: licenceValidator })),
-  handler: async (ctx, { key }) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { key, actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     const report = await byKey(ctx, key);
     // A new PDF the edit puts live has its own page (./nextPdf.ts `reviewerPage`): the one it replaces isn't written.
     const page = report && !report.nextPdf && (await addedPage(ctx, report));

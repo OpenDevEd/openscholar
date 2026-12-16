@@ -7,6 +7,7 @@ import {
 import { v } from "convex/values";
 import { createError } from "../lib/errors";
 import { requireEvidenceLibraryAccess, requireLibraryWorkspace } from "./access";
+import { actingArg, signedInAs } from "../lib/userActions";
 import {
   isEvidenceLibraryAddressFree,
   readEvidenceLibraryAddressCandidates,
@@ -72,12 +73,27 @@ export const readPlatformMoveCandidates = internalQuery({
   handler: async (ctx, args) => await readMoveCandidates(ctx, args.libraryId),
 });
 
-/** Candidates for a move an owner asked for. */
+/**
+ * An owner moves an address only once it has stopped answering as the community's. The address it leaves stops
+ * answering, with nothing sending its visitors on, so the page offers a move only beside its notice that the address is
+ * not the community's any more, and this holds every caller to the same.
+ */
+export function requireStoppedAddress(binding: Pick<Doc<"evidenceLibraryRuntimeBindings">, "addressState">) {
+  if (binding.addressState === "not-ours" || binding.addressState === "unreachable") return;
+  throw createError(
+    "CONFLICT",
+    "This community's address answers as its own, so there is nothing to move. An address is moved only once it stops answering.",
+  );
+}
+
+/** Candidates for a move an owner asked for, refused before anything is looked up while the address still answers. */
 export const readOwnerMoveCandidates = internalQuery({
-  args: { libraryId: v.id("evidenceLibraries") },
+  args: { libraryId: v.id("evidenceLibraries"), ...actingArg },
   returns: evidenceLibraryMoveCandidatesValidator,
   handler: async (ctx, args) => {
-    await requireEvidenceLibraryAccess(ctx, args.libraryId, "manage");
+    const { library } = await requireEvidenceLibraryAccess(await signedInAs(ctx, args.actingAs), args.libraryId, "manage");
+    const binding = library.runtimeBindingId ? await ctx.db.get("evidenceLibraryRuntimeBindings", library.runtimeBindingId) : null;
+    if (binding) requireStoppedAddress(binding);
     return await readMoveCandidates(ctx, args.libraryId);
   },
 });

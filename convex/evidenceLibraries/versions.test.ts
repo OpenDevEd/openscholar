@@ -6,6 +6,7 @@ import type { Id } from "../_generated/dataModel";
 import {
   createReadySetupFixture,
   essentialSetupSections,
+  stopAnswering,
   TEST_RUNTIME_IMAGE,
   toSectionRows,
 } from "../../tests/helpers/evidence-library-setup-fixture";
@@ -172,6 +173,9 @@ describe("Evidence Library versions", () => {
     });
     expect(state.library?.activeRevisionId).toBe(second.revisionId);
     expect(state.library?.latestRevisionId).toBe(restored.revisionId);
+    // The community is called what its draft names it, on Openscholar's own
+    // pages too: the version comes back with the name it had.
+    expect(state.library?.name).toBe(essentialSetupSections.identity.name);
 
     const { page: versionsWhileDeploying } = await fixture.admin.query(
       api.evidenceLibraries.versions.listVersionRows,
@@ -789,6 +793,7 @@ describe("Evidence Library address move", () => {
     const fixture = await createReadySetupFixture("address-live-move");
     const movedTo = "https://climate-evidence-2-lib.libraries.example.test";
     stubAddressChecks(fixture.created.publicAddress);
+    await stopAnswering(fixture);
 
     const moved = await fixture.admin.action(
       api.evidenceLibraries.addressActions.moveLibraryAddress,
@@ -880,6 +885,7 @@ describe("Evidence Library address move", () => {
     const canonicalBaseUrl = "https://library.example.org";
     const movedTo = "https://climate-evidence-2-lib.libraries.example.test";
     stubAddressChecks(fixture.created.publicAddress);
+    await stopAnswering(fixture);
     await fixture.t.run(async (ctx) => {
       await ctx.db.patch(fixture.created.runtimeBindingId, {
         canonicalBaseUrl,
@@ -944,6 +950,7 @@ describe("Evidence Library address move", () => {
   it("refuses a second move while the first one is still running", async () => {
     const fixture = await createReadySetupFixture("address-live-busy");
     stubAddressChecks(fixture.created.publicAddress);
+    await stopAnswering(fixture);
     await fixture.admin.action(
       api.evidenceLibraries.addressActions.moveLibraryAddress,
       { libraryId: fixture.created.libraryId },
@@ -959,6 +966,7 @@ describe("Evidence Library address move", () => {
   it("keeps the numbering going when the next address is taken", async () => {
     const fixture = await createReadySetupFixture("address-live-taken");
     stubAddressChecks(fixture.created.publicAddress);
+    await stopAnswering(fixture);
     await fixture.t.run(async (ctx) => {
       const other = await ctx.db.insert("evidenceLibraries", {
         workspaceId: await organizationWorkspaceOf(ctx, fixture.organizationId),

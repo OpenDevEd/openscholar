@@ -9,6 +9,8 @@ import { createCoolifyClient } from "./coolifyClient";
 import { SERVED_HOSTS_BATCH } from "../lib/queryBounds";
 import { addressReservationValidator, evidenceLibrarySetupIdentityFields, nameTakenValidator, unavailableValidator } from "./validators";
 import { refuseApps } from "../lib/auth";
+import { sessionAction } from "../lib/userActions";
+import { MOVE_ADDRESS } from "./connectionListings";
 
 const PROBE_TIMEOUT_MS = 8_000;
 // How long the list of hosts Coolify serves may be reused.
@@ -260,8 +262,8 @@ export const reserveAddressFor = internalAction({
  * serves, then the host itself. Nothing is written until the publish that
  * follows has changed Coolify's domain.
  */
-export const moveLibraryAddress = action({
-  args: { libraryId: v.id("evidenceLibraries") },
+export const { browser: moveLibraryAddress, delegated: moveLibraryAddressForAccess } = sessionAction({
+  ...MOVE_ADDRESS,
   returns: v.union(
     v.object({
       status: v.literal("moving"),
@@ -273,6 +275,7 @@ export const moveLibraryAddress = action({
   handler: async (
     ctx,
     args,
+    acting,
   ): Promise<
     | { status: "moving"; movedFrom: string; movedTo: string }
     | { status: "unavailable"; reason: "check-failed" | "no-address" }
@@ -280,7 +283,7 @@ export const moveLibraryAddress = action({
     await refuseApps(ctx);
     const plan = await ctx.runQuery(
       internal.evidenceLibraries.addressRecovery.readOwnerMoveCandidates,
-      { libraryId: args.libraryId },
+      { libraryId: args.libraryId, ...acting },
     );
     let candidate: { publicAddress: string; slug: string } | null;
     try {
@@ -291,7 +294,7 @@ export const moveLibraryAddress = action({
     if (!candidate) return { status: "unavailable", reason: "no-address" };
     const moved = await ctx.runMutation(
       internal.evidenceLibraries.versions.startAddressMove,
-      { libraryId: args.libraryId, candidate },
+      { libraryId: args.libraryId, candidate, ...acting },
     );
     return {
       status: "moving",

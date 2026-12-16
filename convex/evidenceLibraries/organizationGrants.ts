@@ -6,7 +6,8 @@
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { query, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { sessionMutation, sessionQuery } from "../lib/userActions";
 import { createError } from "../lib/errors";
 import { getCurrentUser } from "../lib/auth";
 import { paginationResultValidator } from "convex/server";
@@ -41,7 +42,15 @@ export async function giveOrganization(ctx: MutationCtx, library: Doc<"evidenceL
 }
 
 /** Shares a community with an organization its owner is an admin of. */
-export const grant = mutation({
+export const { browser: grant, delegated: grantForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/organizationGrants:grant",
+    description:
+      "Shares an Evidence Community with a whole organization, for an owner of the community who is an admin of that organization: every active member of it, its admins included, gets `role` on the community and loses it on leaving the organization: editor (reviews and publishes its records and manages its content) or creator (adds and edits records and sends them for review). Neither changes its settings or its team, which are its owners'. " +
+      `evidenceLibraries/organizationGrants:grantable lists the organizations it can be shared with this way. A community is shared with up to ${MAX_ORGANIZATION_GRANTS_PER_LIBRARY}. ` +
+      "An organization the person isn't an admin of is invited instead, by an email to one of its admins, with evidenceLibraries/invitationActions:inviteOrganization. It answers with nothing: evidenceLibraries/assistant:team shows the organizations a community is shared with.",
+    outsideEffect: true,
+  },
   args: grantArgs,
   returns: v.null(),
   handler: async (ctx, { libraryId, organizationId, role }) => {
@@ -56,7 +65,12 @@ export const grant = mutation({
 });
 
 /** Changes the role a community gives an organization it's shared with. */
-export const changeRole = mutation({
+export const { browser: changeRole, delegated: changeRoleForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/organizationGrants:changeRole",
+    description: "Changes the role an Evidence Community gives the members of an organization it is shared with, to editor or creator, for an owner of the community. evidenceLibraries/assistant:team lists those organizations.",
+    outsideEffect: true,
+  },
   args: grantArgs,
   returns: v.null(),
   handler: async (ctx, { libraryId, organizationId, role }) => {
@@ -70,7 +84,12 @@ export const changeRole = mutation({
 });
 
 /** Stops sharing a community with an organization: its members keep only what they were given themselves. */
-export const remove = mutation({
+export const { browser: remove, delegated: removeForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/organizationGrants:remove",
+    description: "Stops sharing an Evidence Community with an organization, for an owner of the community: its members keep only the role each was given themselves, if any. evidenceLibraries/assistant:team lists the organizations it is shared with.",
+    outsideEffect: true,
+  },
   args: removeArgs,
   returns: v.null(),
   handler: async (ctx, { libraryId, organizationId }) => {
@@ -101,7 +120,11 @@ const organizationRow = async (ctx: QueryCtx, organization: Doc<"organizations">
 });
 
 /** The organizations the signed-in owner can share the community with straight away: those they're an admin of that don't own it or have it. */
-export const grantable = query({
+export const { browser: grantable, delegated: grantableForAccess } = sessionQuery({
+  connection: {
+    path: "evidenceLibraries/organizationGrants:grantable",
+    description: "Lists the organizations an Evidence Community's owner can share it with straight away, with evidenceLibraries/organizationGrants:grant: the ones they're an admin of that neither own it nor have it already. Each by its `organizationId` and name.",
+  },
   args: { libraryId: v.id("evidenceLibraries") },
   // One page: a person is in at most MAX_ORGANIZATIONS_PER_PERSON organizations, which reading them enforces.
   returns: paginationResultValidator(v.object({ organizationId: v.id("organizations"), workspaceId: v.union(v.id("workspaces"), v.null()), name: v.string(), imageUrl: v.union(v.string(), v.null()), colour: v.union(v.string(), v.null()) })),

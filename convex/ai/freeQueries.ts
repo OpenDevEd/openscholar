@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { internalMutation, mutation } from "../lib/functions";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { internalMutation } from "../lib/functions";
+import { sessionMutation, sessionQuery } from "../lib/userActions";
 import { requireAdmin } from "../admins/access";
 import { createError } from "../lib/errors";
 import { rateLimit } from "../lib/rateLimit";
@@ -85,7 +86,12 @@ const dayValidator = v.object({ calls: v.number(), failed: v.number(), costUsd: 
 const limitFields = { perAddress: v.number(), perPerson: v.number(), signedOutPerDay: v.number(), signedInPerDay: v.number() };
 
 /** What the admin page shows: the model, the limits and `day`'s calls, the day being the page's so this query doesn't read the clock. */
-export const settings = query({
+export const { browser: settings, delegated: settingsForAccess } = sessionQuery({
+  connection: {
+    path: "ai/freeQueries:settings",
+    description:
+      "Gives how the free writing of a search query from a research question is set up, for people who can't pay for it (signed out, out of credits, or on a key that failed): the model and effort it runs on, the four daily limits (`perAddress` for one signed-out address, `perPerson` for one signed-in person, and `signedOutPerDay` and `signedInPerDay` across everyone), and for `day`, a UTC date as YYYY-MM-DD, how many calls signed-in and signed-out people made, how many failed and what they cost in US dollars. Whether it runs at all is the switch search.freeQuestions (featureFlags/admin:switches).",
+  },
   args: { day: v.string() },
   returns: v.object({
     ...limitFields,
@@ -121,7 +127,13 @@ async function saveSettings(ctx: MutationCtx, fields: Partial<{ modelId: string;
   else await ctx.db.insert("freeQuerySettings", next);
 }
 
-export const setPick = mutation({
+export const { browser: setPick, delegated: setPickForAccess } = sessionMutation({
+  connection: {
+    path: "ai/freeQueries:setPick",
+    description:
+      "Sets the model, and optionally the reasoning effort, the free writing of search queries runs on, from the next call: `modelId` is a model's `_id` from models/admin:listModels. Openscholar pays for these calls itself, so read the model's prices first. Refused for a model that's hidden or retired, an effort it doesn't take, or a model that can't write structured answers.",
+    outsideEffect: true,
+  },
   args: { modelId: v.id("models"), effort: v.optional(effortValidator) },
   returns: v.null(),
   handler: async (ctx, { modelId, effort }) => {
@@ -135,7 +147,13 @@ export const setPick = mutation({
   },
 });
 
-export const setLimits = mutation({
+export const { browser: setLimits, delegated: setLimitsForAccess } = sessionMutation({
+  connection: {
+    path: "ai/freeQueries:setLimits",
+    description:
+      "Sets the four daily limits on the free writing of search queries, all four at once, each a whole number from 1 to 10,000,000 per UTC day: `perAddress`, `perPerson`, `signedOutPerDay` and `signedInPerDay`, as ai/freeQueries:settings gives them. A changed total applies to today too. The limits cap what Openscholar pays in a day; stopping it altogether is the switch search.freeQuestions, not a limit.",
+    outsideEffect: true,
+  },
   args: limitFields,
   returns: v.null(),
   handler: async (ctx, limits) => {

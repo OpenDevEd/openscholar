@@ -16,6 +16,8 @@ export type Difference =
   | { field: "reviewers"; kind: "added" | "removed"; reviewers: Reviewer[] }
   /** Invitations taken back on Save, by address. */
   | { field: "reviewers"; kind: "uninvited"; emails: string[] }
+  /** A reviewer on it already, asked to check the papers settled before they came: one at a time, as each is named. */
+  | { field: "reviewers"; kind: "checks"; reviewer: Reviewer }
   /** When the votes are seen is a change of its own: it settles no paper differently. */
   | { field: "rule"; kind: "settling" | "seeing" };
 
@@ -63,6 +65,7 @@ export function differencesOf(before: Screening, after: Screening): Difference[]
   if (gone(is, was).length) out.push({ field: "reviewers", kind: "added", reviewers: gone(is, was) });
   if (gone(was, is).length) out.push({ field: "reviewers", kind: "removed", reviewers: gone(was, is) });
   if (after.uninviting?.length) out.push({ field: "reviewers", kind: "uninvited", emails: after.uninviting });
+  for (const reviewer of is) if (after.checkFor?.[reviewer.id] && was.some((one) => one.id === reviewer.id)) out.push({ field: "reviewers", kind: "checks", reviewer });
   const { blind: blindBefore, ...ruleBefore } = before.rule;
   const { blind: blindAfter, ...ruleAfter } = after.rule;
   if (JSON.stringify(ruleBefore) !== JSON.stringify(ruleAfter)) out.push({ field: "rule", kind: "settling" });

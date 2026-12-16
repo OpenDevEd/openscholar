@@ -2874,6 +2874,7 @@
         "platform-host": "Diese Adresse gehört bereits zur Plattform",
         "host-taken": "Diese Domain wird bereits von einer anderen Website genutzt",
         "too-many": "Diese Community hat bereits so viele Domains, wie sie aufnehmen kann",
+        "no-zone": "Wir können diese Domain nicht finden. Prüfen Sie die Schreibweise, oder registrieren Sie sie zuerst.",
         "check-failed": "Wir konnten die Domain nicht prüfen. Versuchen Sie es erneut."
       },
       "tlsActive": "TLS: aktiv",
@@ -8184,6 +8185,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Auch die entschiedenen Artikel prüfen",
+      "reads": "{kind, select, model {{name} liest} other {{name} stimmt ab über}} {count, plural, one {den # entschiedenen Artikel} other {die # entschiedenen Artikel}}.",
+      "adviceNote": "Seine Stimmen sind Ratschläge, daher ändert sich kein Ergebnis.",
+      "firstVoteNote": "Die erste Stimme hat jeden bereits entschieden, daher ändert sich kein Ergebnis.",
+      "majorityNote": "Die anderen Stimmen behalten bei jedem eine Mehrheit, daher ändert sich kein Ergebnis.",
+      "back": "Wo {kind, select, model {es widerspricht} other {sie widersprechen}}, {count, plural, one {geht bis zu # Artikel} other {gehen bis zu # Artikel}} zurück in den Konflikt, zu {you, select, true {Ihnen} other {{resolver}}}.",
+      "marked": "Wo {kind, select, model {es einem Ergebnis widerspricht} other {sie einem Ergebnis widersprechen}}, das bestehen bleibt, wird der Artikel markiert.",
+      "handKeep": "{count, plural, one {Der # von Hand entschiedene Artikel behält sein Ergebnis.} other {Die # von Hand entschiedenen Artikel behalten ihr Ergebnis.}}",
+      "offNone": "{kind, select, model {{name} liest} other {{name} erhält}} nur offene und neue Artikel. Derzeit ist keiner offen, daher {kind, select, model {hat es} other {haben sie}} nichts zu tun, bis neue Artikel eintreffen.",
+      "offSome": "{kind, select, model {{name} liest} other {{name} erhält}} nur {count, plural, one {den # offenen Artikel} other {die # offenen Artikel}} und neue.",
+      "rowButton": "{count, plural, one {Den # entschiedenen Artikel prüfen} other {Die # entschiedenen Artikel prüfen}}",
+      "edit": "{name} prüft die entschiedenen Artikel",
+      "checking": "{name} prüft gerade die entschiedenen Artikel",
+      "checked": "{name} hat die entschiedenen Artikel geprüft",
+      "progress": "{done, number} von {count, number}",
+      "backChip": "{count, number} zurück im Konflikt",
+      "markedChip": "{count, number} markiert",
+      "seeThem": "Unter Artikel ansehen",
+      "agrees": "Stimmt jedem Ergebnis zu",
+      "voted": "{name} hat für {decision, select, include {Einschließen} maybe {Vielleicht} other {Ausschließen}} gestimmt",
+      "filter": "{name} widerspricht",
+      "filterChoice": "Widerspricht dem entschiedenen Ergebnis",
+      "chip": "{you, select, true {Entschiedene Artikel, denen Sie widersprechen} other {Entschiedene Artikel, denen {name} widerspricht}}",
+      "wasSettled": "Entschieden als {result, select, include {Einschließen} maybe {Vielleicht} other {Ausschließen}}, bis {name} für {decision, select, include {Einschließen} maybe {Vielleicht} other {Ausschließen}} gestimmt hat",
+      "stands": "{name} hat beim Prüfen für {decision, select, include {Einschließen} maybe {Vielleicht} other {Ausschließen}} gestimmt. Das Ergebnis bleibt, {why, select, hand {da es von Hand entschieden wurde} advice {da seine Stimmen Ratschläge sind} first {da die erste Stimme es entschieden hat} other {da die anderen eine Mehrheit behalten}}.",
+      "checkingYou": "Die entschiedenen Artikel prüfen",
+      "checkingYouSays": "Dieser Artikel wurde ohne Ihre Stimme entschieden. Die anderen Stimmen werden angezeigt, sobald Sie abgestimmt haben."
+    },
     "effects": {
       "counting": "Es wird ermittelt, was dies bewirkt",
       "countFailed": "Was dies bewirkt, ließ sich nicht ermitteln",
@@ -8199,7 +8229,8 @@
         "invited": "{name} erhält eine Einladung per E-Mail und nach dem Beitritt Artikel",
         "invitedNoneOpen": "{name} erhält eine Einladung per E-Mail und die Artikel, die nach dem Beitritt hinzukommen. Alle Artikel, die das Screening jetzt hat, sind entschieden, daher geht keiner davon an diese Person",
         "dealt": "{name} erhält {count, plural, one {# offenen Artikel} other {# offene Artikel}}, einen gleichen Anteil, und eine E-Mail dazu",
-        "joinsWithNone": "{name} tritt bei und erhält eine E-Mail dazu. Alle offenen Artikel haben schon ihre Reviewer, daher geht vorerst keiner an diese Person"
+        "joinsWithNone": "{name} tritt bei und erhält eine E-Mail dazu. Alle offenen Artikel haben schon ihre Reviewer, daher geht vorerst keiner an diese Person",
+        "joins": "{name} kommt hinzu und erhält eine E-Mail dazu"
       },
       "votesStay": "Bereits abgegebene Stimmen bleiben, wie sie sind",
       "modelVotes": {
@@ -8345,7 +8376,14 @@
         "reads": "Es liest {count, plural, one {# Artikel} other {# Artikel}}",
         "papersMovedBy": "{count, plural, one {# Artikel} other {# Artikel}} verschoben {detail}",
         "left": "{count, plural, one {# Artikel hat} other {# Artikel haben}} das Screening verlassen",
-        "rechecked": "{count, plural, one {# entschiedener Artikel wurde} other {# entschiedene Artikel wurden}} erneut geprüft"
+        "rechecked": "{count, plural, one {# entschiedener Artikel wurde} other {# entschiedene Artikel wurden}} erneut geprüft",
+        "checksSettled": "{name} hat {count, plural, one {den # entschiedenen Artikel} other {die # entschiedenen Artikel}} zum Prüfen erhalten"
+      },
+      "check": {
+        "model": "{name} liest {count, plural, one {den # entschiedenen Artikel} other {die # entschiedenen Artikel}}, um sie zu prüfen",
+        "person": "{name} erhält {count, plural, one {den # entschiedenen Artikel} other {die # entschiedenen Artikel}} zum Prüfen",
+        "back": "Bis zu {count, plural, one {# Artikel geht} other {# Artikel gehen}} zurück in den Konflikt, wo {name} widerspricht",
+        "noMove": "Kein Ergebnis ändert sich. Die Artikel, denen {name} widerspricht, werden markiert"
       }
     },
     "files": {

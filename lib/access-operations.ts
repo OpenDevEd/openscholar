@@ -1,4 +1,4 @@
-import type { Permission } from "./agent-access";
+import { ADMIN, type Permission } from "./agent-access";
 
 // What a connection may run, and the permission each action needs. An action is either a
 // registered user action (convex/lib/userActionRegistry.ts), reached through the twin the
@@ -137,8 +137,24 @@ include("evidenceLibraries/assistant", "libraries invitations submissions", "que
 include("evidenceLibraries/assistant", "draft revision team sources screeningRequest", "query", ["communities"]);
 include("evidenceLibraries/assistant", "editDraft addMember setVisibility changeRole removeMember changeInvitation gradeSource connectCollection putLive", "mutation", ["communities"]);
 include("evidenceLibraries/assistant", "invite answerInvitation startLibrary syncSource trySourceSubject addPapers removeAddedPaper setAddedPapersSettings", "action", ["communities"]);
+include("evidenceLibraries/assistant", "shape", "query", ["communities"], "ForAccess");
 include("evidenceLibraries/assistant", "runningCollections runningInstitutions runningPublications runningPublication previewPapers addedPapers", "action", ["communities"], "ForAssistant", false);
 include("evidenceLibraries/uploads", "place clear", "action", ["communities"], "ForAccess");
+// Launching a community, its addresses, domains and versions, and sharing it with an organization: the pages' own functions, run for the person.
+include("evidenceLibraries/mutations", "retrySetup", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/configurationDeployment", "retryConfigurationDeployment", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/addressActions", "moveLibraryAddress", "action", ["communities"], "ForAccess");
+include("evidenceLibraries/domains", "listDomains", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/domains", "chooseMainAddress stageMainDomainRemoval", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/domainActions", "addDomain checkDomains removeDomain", "action", ["communities"], "ForAccess");
+include("evidenceLibraries/versions", "listVersionRows", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/versions", "startRuntimeUpdate restoreRevision setDomainPrimary", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/updates", "check", "action", ["communities"], "ForAccess", false);
+include("evidenceLibraries/updates", "getAddressNotice", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/digests/manualActions", "send", "action", ["communities"], "ForAccess");
+include("evidenceLibraries/organizationGrants", "grantable", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/organizationGrants", "grant changeRole remove", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/invitationActions", "inviteOrganization", "action", ["communities"], "ForAccess");
 include("evidenceLibraries/applications", "apply withdraw hide accept decline setOpen", "mutation", ["communities"]);
 include("evidenceLibraries/applications", "mine standing", "query", ["read"]);
 include("evidenceLibraries/applications", "waiting waitingCounts", "query", ["communities"]);
@@ -192,21 +208,43 @@ export const withheld: Record<string, string> = {
   "extraction/mutations:duplicateJob": "Charges as it reads, with no figure to hold it to. A connection reads the extraction's set and questions and starts another with extraction/start:extract.",
 };
 
-/**
- * Site administration, which only Openscholar's admins do. No connection runs it yet, and a
- * call that names one is answered as an unknown action: who isn't an admin isn't told they exist.
- */
-export const adminOnly = new Set([
-  "admins/queries:listAdmins",
-  "admins/queries:countAdmins",
-  "admins/queries:listCandidates",
-  "models/admin:listModels",
-  "models/admin:summary",
-  "organizations/libraryAccess:list",
-  "organizations/libraryAccess:count",
-  "organizations/libraryAccess:listPeople",
-  "organizations/libraryAccess:countPeople",
-]);
+// Site administration: what Openscholar's admins do on the admin pages, run for one of them. It needs the admin
+// permission alone, which only an admin is offered, and is checked against the admin list on every call
+// (convex/access/calls.ts). To anyone else these are names no action has: not found, not listed, not in the public catalogue.
+include("reports/review", "page get agreement", "query", ["admin"], "ForAccess");
+include("reports/review", "file", "action", ["admin"], "ForAccess", false);
+include("reports/review", "decide decideChanges setFileAccess", "mutation", ["admin"], "ForAccess");
+include("reports/checks", "editDetails", "action", ["admin"], "ForAccess");
+include("reports/nextPdf", "attachNextPdfAsReviewer dropNextPdfAsReviewer", "mutation", ["admin"], "ForAccess");
+include("reports/registration", "retry", "mutation", ["admin"], "ForAccess");
+include("reports/activation", "codes", "action", ["admin"], "ForAccess", false);
+include("reports/activation", "setCode", "action", ["admin"], "ForAccess");
+include("reports/settings", "admin workspace", "query", ["admin"], "ForAccess");
+include("reports/settings", "update follow setMetadataModel saveCheck switchCheck removeCheck setAgreement", "mutation", ["admin"], "ForAccess");
+include("reports/intake", "admin", "query", ["admin"], "ForAccess");
+include("reports/intake", "save", "mutation", ["admin"], "ForAccess");
+include("reports/publicationActions", "save", "action", ["admin"], "ForAccess");
+include("organizations/libraryAccess", "list count listPeople countPeople", "query", ["admin"]);
+include("organizations/libraryAccess", "set setPerson", "mutation", ["admin"], "ForAccess");
+include("admins/queries", "listAdmins countAdmins listCandidates", "query", ["admin"]);
+include("admins/queries", "links", "query", ["admin"], "ForAccess");
+include("admins/mutations", "addUser remove", "mutation", ["admin"], "ForAccess");
+include("admins/invitations", "invite resend", "action", ["admin"], "ForAccess");
+include("models/admin", "listModels summary", "query", ["admin"]);
+include("models/admin", "setOffered", "mutation", ["admin"], "ForAccess");
+include("aiModelConfig/queries", "presetPicks", "query", ["admin"], "ForAccess");
+include("aiModelConfig/admin", "setPresetPick", "mutation", ["admin"], "ForAccess");
+include("ai/freeQueries", "settings", "query", ["admin"], "ForAccess");
+include("ai/freeQueries", "setPick setLimits", "mutation", ["admin"], "ForAccess");
+include("featureFlags/admin", "switches", "query", ["admin"], "ForAccess");
+include("featureFlags/admin", "setEnabled", "mutation", ["admin"], "ForAccess");
+include("evidenceLibraries/releases", "overview", "query", ["admin"], "ForAccess");
+include("evidenceLibraries/releases", "setChannel startRollout", "action", ["admin"], "ForAccess");
+include("evidenceLibraries/releases", "steerRollout", "mutation", ["admin"], "ForAccess");
+/** Whether an action is site administration: an admin's alone, and about all of Openscholar whatever workspace a call names. */
+export const administers = (entry: Pick<Operation, "needs"> | undefined) => entry?.needs.includes(ADMIN) === true;
+/** What a call is told of a name no action has, and of site administration when its person isn't an admin. */
+export const noAction = (name: string) => `No action is named ${name.slice(0, 200)}. The call find lists the actions this connection can run.`;
 
 /**
  * Actions about what is the person's own wherever it is, and not the workspace a call names: what waits for their
@@ -263,9 +301,10 @@ export const bulkNeeds = (of: string) => (of === "change_papers" ? CHANGE_PAPERS
 
 /**
  * Actions told the call of the connection that runs them, where no policy tells them already (convex/access/http.ts):
- * a report's PDF sent or read again by a connection emails nobody that its details are ready (convex/reports/flow.ts `sentBy`).
+ * a report's PDF sent or read again by a connection emails nobody that its details are ready (convex/reports/flow.ts `sentBy`),
+ * and a draft community put live by one is launched, which the built-in assistant leaves to its page (convex/evidenceLibraries/assistant.ts `putLive`).
  */
-export const toldCall = new Set(["reports/flow:attachPdf", "reports/flow:readAgain", "reports/flow:addByline"]);
+export const toldCall = new Set(["reports/flow:attachPdf", "reports/flow:readAgain", "reports/flow:addByline", "evidenceLibraries/assistant:putLive"]);
 
 // Only the adapter may set these arguments.
 export const injected = new Set(["userId", "actingAs", "workspaceId", "stepId", "fromStep", "approved", "approvedCredits", "accessCall", "actor", "author", "__proto__", "constructor"]);

@@ -1,7 +1,9 @@
 "use node";
 
 import { v } from "convex/values";
-import { action, type ActionCtx } from "../_generated/server";
+import type { ActionCtx } from "../_generated/server";
+import { sessionAction } from "../lib/userActions";
+import { INVITE_ADMIN, RESEND_ADMIN_INVITE } from "./connectionListings";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { requireInvitationMail, sendInvitationEmail } from "../lib/invitationDelivery";
@@ -13,23 +15,23 @@ const escape = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Invites an email as an admin and sends the invitation. They're an admin from their first sign-in. */
-export const invite = action({
-  args: { email: v.string() },
+export const { browser: invite, delegated: inviteForAccess } = sessionAction({
+  ...INVITE_ADMIN,
   returns: v.id("admins"),
-  handler: async (ctx, { email }): Promise<Id<"admins">> => {
+  handler: async (ctx, { email }, acting): Promise<Id<"admins">> => {
     await refuseApps(ctx);
-    const adminId: Id<"admins"> = await ctx.runMutation(internal.admins.mutations.prepareInvite, { email });
+    const adminId: Id<"admins"> = await ctx.runMutation(internal.admins.mutations.prepareInvite, { email, ...acting });
     await deliver(ctx, adminId);
     return adminId;
   },
 });
 
-export const resend = action({
-  args: { adminId: v.id("admins") },
+export const { browser: resend, delegated: resendForAccess } = sessionAction({
+  ...RESEND_ADMIN_INVITE,
   returns: v.null(),
-  handler: async (ctx, { adminId }) => {
+  handler: async (ctx, { adminId }, acting) => {
     await refuseApps(ctx);
-    await ctx.runMutation(internal.admins.mutations.prepareResend, { adminId });
+    await ctx.runMutation(internal.admins.mutations.prepareResend, { adminId, ...acting });
     await deliver(ctx, adminId);
     return null;
   },

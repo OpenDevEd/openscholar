@@ -26,7 +26,7 @@ import { dealable, firstCheck, inWhole, invitationsTo, laterChecks, modelName, m
 import { noticeOf } from "./notices";
 import { NO_RESULTS } from "./settling";
 import { askedWhereValidator, ruleValidator, invitedViewValidator, libraryWriteProblemValidator, retiredCriteriaValidator, unreadSourcesValidator, modelVotesValidator, checkSourcesValidator, criteriaValidator, ELSEWHERE_MAX, elsewhereValidator, everyValidator, figuresValidator, leftOutWhyValidator, PAIRS_MAX, reviewerViewsValidator, reviewerViewValidator, sourceViewsValidator, starsValidator } from "./validators";
-import { castSince, excludedFor, tallyOfReviewer, tallyUnder } from "./facets";
+import { castSince, checkOfReviewer, excludedFor, tallyOfReviewer, tallyUnder } from "./facets";
 
 
 const personValidator = v.object({ id: v.id("users"), name: v.string(), imageUrl: v.optional(v.string()) });
@@ -133,7 +133,10 @@ function keeps(job: Pick<Doc<"screeningJobs">, "rule" | "finishedAt">, waiting: 
 async function reviewerView(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">, reviewer: Doc<"screeningReviewers">, counts: Counts | undefined, members: Map<Id<"users">, boolean>, kept = false): Promise<ReviewerView> {
   const tally = { cast: counts?.cast ?? 0, include: kept ? 0 : (counts?.include ?? 0), maybe: kept ? 0 : (counts?.maybe ?? 0), exclude: kept ? 0 : (counts?.exclude ?? 0), failed: counts?.failed ?? 0, closed: counts?.closed ?? 0, spent: counts?.spent ?? 0, missed: kept ? 0 : (counts?.missed ?? 0), ...(kept ? { kept: true as const } : {}) };
   const waiting = waitingOf(reviewer, tally);
-  const base = { row: reviewer._id, addedAt: reviewer.addedAt, ...(reviewer.left === undefined ? {} : { left: reviewer.left }), ...(reviewer.discarded === undefined ? {} : { discarded: reviewer.discarded }), ...(reviewer.reminded === undefined ? {} : { reminded: reviewer.reminded }), dealt: reviewer.dealt, ...tally, waiting };
+  // Their check of the settled papers, where they were given one: how far it is, and what it moved where how they voted shows.
+  const check = reviewer.checkAt === undefined ? null : await checkOfReviewer(ctx as QueryCtx, reviewer._id);
+  const checking = check?.papers ? { checking: { papers: check.papers, done: check.done, ...(kept ? {} : { back: check.back, marked: check.marked }) } } : {};
+  const base = { ...checking, row: reviewer._id, addedAt: reviewer.addedAt, ...(reviewer.left === undefined ? {} : { left: reviewer.left }), ...(reviewer.discarded === undefined ? {} : { discarded: reviewer.discarded }), ...(reviewer.reminded === undefined ? {} : { reminded: reviewer.reminded }), dealt: reviewer.dealt, ...tally, waiting };
   if (reviewer.kind === "model") {
     const model = reviewer.modelId ? await ctx.db.get("models", reviewer.modelId) : null;
     return { ...base, id: reviewer._id, kind: "model", name: modelName(model), ...(model ? { model: { _id: model._id, modelId: model.modelId, name: modelName(model), inputPricePerMillion: model.inputPricePerMillion, outputPricePerMillion: model.outputPricePerMillion, ...(model.longPrompt ? { longPrompt: model.longPrompt } : {}), ...(model.contextLength === undefined ? {} : { contextLength: model.contextLength }), ...(reviewer.effort ? { effort: reviewer.effort } : {}), available: availableModel(model), files: readsPdfs(model.inputModalities) } } : {}) };

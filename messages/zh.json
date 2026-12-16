@@ -2873,6 +2873,7 @@
         "platform-host": "该地址已属于平台",
         "host-taken": "该域名已被另一个网站使用",
         "too-many": "此文献社区已达到可添加域名的上限",
+        "no-zone": "找不到该域名。请检查拼写，或先注册该域名。",
         "check-failed": "无法检查该域名。请重试。"
       },
       "tlsActive": "TLS：已启用",
@@ -8183,6 +8184,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "同时检查已定案的论文",
+      "reads": "{name} {kind, select, model {阅读} other {投票}}{count, plural, other {# 篇已定案论文}}。",
+      "adviceNote": "它的投票只是建议，因此结果不会改变。",
+      "firstVoteNote": "第一票已经定下了每一篇，因此结果不会改变。",
+      "majorityNote": "其他投票在每一篇上都保持多数，因此结果不会改变。",
+      "back": "意见不同时，最多{count, plural, other {# 篇论文}}会回到冲突，由{you, select, true {你} other {{resolver}}}裁决。",
+      "marked": "与保持不变的结果意见不同时，论文会被标记。",
+      "handKeep": "{count, plural, other {手动裁决的 # 篇论文保持原结果。}}",
+      "offNone": "{name} 只{kind, select, model {阅读} other {接收}}未定案和新的论文。目前没有未定案的论文，因此在新论文到来前无事可做。",
+      "offSome": "{name} 只{kind, select, model {阅读} other {接收}}{count, plural, other {# 篇未定案论文}}和新论文。",
+      "rowButton": "检查{count, plural, other {# 篇已定案论文}}",
+      "edit": "{name} 检查已定案的论文",
+      "checking": "{name} 正在检查已定案的论文",
+      "checked": "{name} 已检查已定案的论文",
+      "progress": "{done, number}/{count, number}",
+      "backChip": "{count, number} 篇回到冲突",
+      "markedChip": "{count, number} 篇已标记",
+      "seeThem": "在论文中查看",
+      "agrees": "同意每个结果",
+      "voted": "{name} 投了{decision, select, include {入选} maybe {待定} other {排除}}",
+      "filter": "{name} 有异议",
+      "filterChoice": "对定案结果有异议",
+      "chip": "{you, select, true {你有异议的已定案论文} other {{name} 有异议的已定案论文}}",
+      "wasSettled": "原定案为{result, select, include {入选} maybe {待定} other {排除}}，直到 {name} 投了{decision, select, include {入选} maybe {待定} other {排除}}",
+      "stands": "{name} 在检查时投了{decision, select, include {入选} maybe {待定} other {排除}}。结果不变，{why, select, hand {因为它是手动裁决的} advice {因为它的投票只是建议} first {因为第一票已决定} other {因为其他人保持多数}}。",
+      "checkingYou": "检查已定案的论文",
+      "checkingYouSays": "这篇论文在没有你投票的情况下已定案。你投票后即可看到其他投票。"
+    },
     "effects": {
       "counting": "正在计算此操作的影响",
       "countFailed": "无法计算此操作的影响",
@@ -8198,7 +8228,8 @@
         "invited": "{name} 会通过邮件收到邀请，加入后分到论文",
         "invitedNoneOpen": "{name} 会通过邮件收到邀请，并分到加入后新进的论文。此筛选目前的所有论文都已定案，因此不会分给对方",
         "dealt": "{name} 平均分到 {count, plural, other {# 篇未定案论文}}，并会收到邮件通知",
-        "joinsWithNone": "{name} 加入并会收到邮件通知。每篇未定案的论文都已有审核人，因此暂时不会分给对方"
+        "joinsWithNone": "{name} 加入并会收到邮件通知。每篇未定案的论文都已有审核人，因此暂时不会分给对方",
+        "joins": "{name} 加入，并会收到邮件通知"
       },
       "votesStay": "已投的票保持不变",
       "modelVotes": {
@@ -8344,7 +8375,14 @@
         "reads": "它阅读 {count, plural, other {# 篇论文}}",
         "papersMovedBy": "{count, plural, other {# 篇论文}}{detail}",
         "left": "{count, plural, other {# 篇论文}}离开了筛选",
-        "rechecked": "{count, plural, other {# 篇已定案论文}}被重新检查"
+        "rechecked": "{count, plural, other {# 篇已定案论文}}被重新检查",
+        "checksSettled": "{name} 收到{count, plural, other {# 篇已定案论文}}进行检查"
+      },
+      "check": {
+        "model": "{name} 阅读{count, plural, other {# 篇已定案论文}}进行检查",
+        "person": "{name} 收到{count, plural, other {# 篇已定案论文}}进行检查",
+        "back": "{name} 有异议时，最多{count, plural, other {# 篇论文}}回到冲突",
+        "noMove": "结果不会改变。{name} 有异议的论文会被标记"
       }
     },
     "files": {

@@ -45,7 +45,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
   it("changes values unasked with an undo that puts them back, two undone in turn, and keeps uploads and prototypes out of reach", async () => {
     const { t, as, libraryId, admin } = await setup();
     const read = () => t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"] });
-    type Change = { sectionKey: "identity" | "analytics" | "localization"; path: Array<string | number>; value?: unknown };
+    type Change = { sectionKey: "identity" | "home" | "localization"; path: Array<string | number>; value?: unknown };
     const edit = (changes: Change[], check: { expectedEditVersion: number } | { unchanged: string }, approved?: true) =>
       t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, { ...as, libraryId, changes, ...check, ...(approved ? { approved } : {}) });
     const undo = (result: Awaited<ReturnType<typeof edit>>) => edit(result.undo!.args.changes as Change[], { unchanged: result.undo!.args.unchanged }, true);
@@ -81,8 +81,37 @@ describe("an Evidence Library's draft, for the assistant", () => {
     await expect(edit([{ sectionKey: "identity", path: [], value: identity }], { expectedEditVersion: version })).rejects.toThrow(/uploaded file/);
     // A path reaches settings, never an object's prototype.
     await expect(edit([{ sectionKey: "identity", path: ["__proto__", "polluted"], value: true }], { expectedEditVersion: version })).rejects.toThrow(/has no \W+__proto__/);
-    // A section the draft hasn't got can't be taken back out, so it's asked about first.
-    await expect(edit([{ sectionKey: "analytics", path: [], value: {} }], { expectedEditVersion: version })).rejects.toThrow(/say first/);
+    // The homepage's answers stay out of a draft until one is given, and can't be taken back out, so it's asked about first.
+    await expect(edit([{ sectionKey: "home", path: ["intro"], value: "What we publish" }], { expectedEditVersion: version })).rejects.toThrow(/say first/);
+  });
+
+  it("reads a section nobody saved as the page shows it, changes it by path and puts it back", async () => {
+    const { t, as, libraryId } = await setup();
+    const read = (sectionKey: "features" | "home") => t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: [sectionKey] });
+    const stored = () => t.run(async (ctx) => (await ctx.db.query("evidenceLibraryConfigSections").collect()).filter((row) => row.kind === "draft").map((row) => row.sectionKey));
+    // A new community's draft holds its name and languages, and its page shows every card.
+    expect(await stored()).not.toContain("features");
+    const before = await read("features");
+    const features = before.sections[0].payload as Record<string, unknown>;
+    expect(features).toMatchObject({ collections: true });
+
+    const edited = await t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, {
+      ...as, libraryId, expectedEditVersion: before.editVersion, changes: [{ sectionKey: "features", path: ["homePage"], value: true }],
+    });
+    expect((await read("features")).sections[0].payload).toEqual({ ...features, homePage: true });
+    // The page's first Save writes every section a community can't go live without, and so does this one.
+    expect(await stored()).toEqual(expect.arrayContaining(["features", "theme", "footer"]));
+    expect(await stored()).not.toContain("home");
+
+    await t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, { ...as, libraryId, approved: true, changes: edited.undo!.args.changes as never, unchanged: edited.undo!.args.unchanged });
+    expect((await read("features")).sections[0].payload).toEqual(features);
+    // The homepage's answers read as the page shows them before any is given, and one given by path is kept.
+    const home = await read("home");
+    const said = await t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, {
+      ...as, libraryId, approved: true, expectedEditVersion: home.editVersion, changes: [{ sectionKey: "home", path: ["intro"], value: "What we publish" }],
+    });
+    expect(said.undo).toBeUndefined();
+    expect((await read("home")).sections[0].payload).toMatchObject({ intro: "What we publish" });
   });
 
   it("puts a picture a connection sent in its place in the draft, deletes the one it replaced, and takes it out again", async () => {
@@ -156,7 +185,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
     const fail = (kind: "publish" | "teardown", after: number) =>
       t.run((ctx) => ctx.db.insert("evidenceLibraryConfigOperations", { libraryId, kind, idempotencyKey: `${kind}-failed`, status: "failed", stage: "validating", attemptCount: 1, error: { code: "CONFIGURATION_INVALID", message: "The configuration has problems.", stage: "validating" }, issues: [{ pointer: "/contact/email", message: "Enter a contact email." }], requestedByClerkUserId: "user_drafts", createdAt: Date.now() + after, updatedAt: Date.now() + after }));
     await fail("publish", 1_000);
-    expect(await read()).toEqual({ kind: "publish", error: "The configuration has problems.", issues: [{ pointer: "/contact/email", message: "Enter a contact email." }] });
+    expect(await read()).toEqual({ kind: "publish", operationId: expect.any(String), retryable: false, error: "The configuration has problems.", issues: [{ pointer: "/contact/email", message: "Enter a contact email." }] });
     await fail("teardown", 2_000);
     expect(await read()).toBeUndefined();
   });

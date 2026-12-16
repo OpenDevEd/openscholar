@@ -5,8 +5,13 @@
 
 import { decide, fillPlaces, isFinal, readersFor, settle, takesOver, type Answer, type Ballot, type Criterion, type Decision, type Result, type Rule } from "./rules";
 
-/** A reviewer's place on a paper. `reviewer` is whatever names them wherever this runs: a row's ID, or a name for someone not on the screening yet. */
-export type Place = { reviewer: string; kind: "person" | "model"; status: Ballot["status"]; decision?: Decision; reason?: string; at?: number; answers?: Record<string, Answer> };
+/**
+ * A reviewer's place on a paper. `reviewer` is whatever names them wherever this runs: a row's ID, or a name for someone not on the screening yet.
+ * `check`: a place given on a paper settled before they came, for them to check it (convex/screening/reviewers.ts `checkSettled`), with the result the paper had then. Until they vote from it, it is theirs and nothing else: the paper stands on the other votes, and is neither filled, closed nor emptied around it.
+ */
+export type Place = { reviewer: string; kind: "person" | "model"; status: Ballot["status"]; decision?: Decision; reason?: string; at?: number; answers?: Record<string, Answer>; check?: Decision };
+/** A place given to check a settled paper that its reviewer hasn't voted from yet (`Place` `check`). */
+export const checking = (place: Pick<Place, "check" | "status">) => place.check !== undefined && place.status === "waiting";
 
 /** Who papers go to: the people they are dealt to, in the order they joined, and the models that read. `invited`: people asked by email who haven't answered yet, whom the rule waits for as for anyone on it. */
 export type Team = { people: string[]; models: string[]; invited?: number };
@@ -56,17 +61,20 @@ export function ballotOf(place: Place, criteria: Pick<Criterion, "key" | "must">
  * paper gets one. Once it is settled, the places nobody voted from are closed. A model taken off the screening reads
  * nothing more: the places it hadn't read from go, however the paper stands. With `refill`, a paper that comes back
  * with the votes it had and none of its open places is given those places before its votes are counted: the votes of
- * some of its reviewers are not the whole paper's.
+ * some of its reviewers are not the whole paper's. A place given to check a settled paper counts once it is voted from:
+ * until then the paper stands on its other votes, and the place waits, held or not, until its holder votes or leaves.
  */
 export function project(paper: PaperState, places: Place[], team: Team, rule: Pick<Rule, "each" | "settle" | "models">, criteria: Pick<Criterion, "key" | "must">[], { models, refill = false }: { models: boolean; refill?: boolean }): Projected {
   // A paper isn't settled on fewer people than its rule asks for, counting whoever is invited and hasn't answered: "everyone agrees" with two people means both, and a model alone doesn't settle papers its people haven't joined to read yet. Under "first vote decides" one person is enough. A split nobody can mend stays one.
   const wanted = Math.min(rule.settle === "one" ? 1 : Infinity, readersFor(rule.each, team.people.length + (team.invited ?? 0)));
+  // A person checking it is one of its people, though the paper doesn't wait for their vote.
   const short = (list: Place[]) => list.filter((place) => place.kind === "person" && place.status !== "discarded").length < wanted;
   const on = (list: Place[]) => {
-    const result = settle(rule.settle, list.map((place) => ballotOf(place, criteria)), rule.models);
+    const result = settle(rule.settle, list.filter((place) => !checking(place)).map((place) => ballotOf(place, criteria)), rule.models);
     return (isFinal(result) || (result === "conflict" && rule.settle === "most")) && short(list) ? "waiting" : result;
   };
-  const off = places.filter((place) => place.kind === "model" && place.status === "waiting" && !team.models.includes(place.reviewer));
+  // A model taken off reads nothing more, and a person taken off checks nothing more.
+  const off = places.filter((place) => place.status === "waiting" && (place.kind === "model" ? !team.models.includes(place.reviewer) : checking(place) && !team.people.includes(place.reviewer)));
   const stay = off.length ? places.filter((place) => !off.includes(place)) : places;
   if (paper.held) return { result: paper.result, places: stay, made: [], gone: off, reopened: [], closed: [] };
   let now: Result = paper.resolved ?? on(stay);
@@ -76,7 +84,8 @@ export function project(paper: PaperState, places: Place[], team: Team, rule: Pi
   const splitForGood = now === "conflict" && rule.settle === "all";
   if (!splitForGood && (!isFinal(now) || (refill && !paper.resolved))) {
     const persons = list.filter((place) => place.kind === "person" && place.status !== "discarded");
-    const open = persons.filter((place) => place.status === "waiting" || place.status === "closed");
+    // A place given to check it stays as it is: its holder keeps it, and nobody else is given it.
+    const open = persons.filter((place) => (place.status === "waiting" || place.status === "closed") && !checking(place));
     // A place whose holder has left the screening is free again.
     const kept = open.filter((place) => team.people.includes(place.reviewer));
     // Whoever voted counts toward the rule's number, though they have since left. The places still free are for the people who haven't.
@@ -97,7 +106,8 @@ export function project(paper: PaperState, places: Place[], team: Team, rule: Pi
   }
   // Settled: the places nobody voted from are closed, and their people's queues let go of the paper. A model that hasn't read it yet doesn't either, where its vote would count for nothing and be paid for: under "first vote decides", where its votes are advice on a paper its people settled, and on a paper a person settled by hand.
   const advised = rule.models === "advice" && list.some((place) => place.kind === "person" && place.status !== "discarded");
-  const closed = isFinal(now) ? list.filter((place) => place.status === "waiting" && (place.kind === "person" || rule.settle === "one" || advised || paper.resolved !== undefined)) : [];
+  // A place given to check it stays open: checking a settled paper is what it is for.
+  const closed = isFinal(now) ? list.filter((place) => place.status === "waiting" && !checking(place) && (place.kind === "person" || rule.settle === "one" || advised || paper.resolved !== undefined)) : [];
   return { result: now, places: list.map((place) => (closed.includes(place) ? { ...place, status: "closed" as const } : place)), made, gone, reopened, closed };
 }
 

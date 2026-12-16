@@ -8,7 +8,7 @@ import {
   type MutationCtx,
 } from "../lib/functions";
 import { internal } from "../_generated/api";
-import { actingArg, signedInAs } from "../lib/userActions";
+import { actingArg, sessionMutation, signedInAs } from "../lib/userActions";
 import { SERVED_HOSTS_BATCH } from "../lib/queryBounds";
 import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
@@ -1051,7 +1051,14 @@ export const activateConfiguration = mutation({
   },
 });
 
-export const retrySetup = mutation({
+export const { browser: retrySetup, delegated: retrySetupForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/mutations:retrySetup",
+    description:
+      "Tries an Evidence Community's first launch again after it failed, for an owner: evidenceLibraries/assistant:draft shows that as `failed` with kind setup. It starts again from the draft that was launched, on the current software, and takes a few minutes. " +
+      "Returns the launch's `operationId`. It runs on: evidenceLibraries/assistant:draft shows it as `underway` with the step it is at, then `state` active once the site answers, or `failed` again.",
+    outsideEffect: true,
+  },
   args: { libraryId: v.id("evidenceLibraries") },
   returns: v.object({
     operationId: v.id("evidenceLibraryConfigOperations"),

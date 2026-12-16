@@ -10,7 +10,7 @@
 
 import { ConvexError, v } from "convex/values";
 import { getDomain } from "tldts";
-import { action, internalAction, type ActionCtx } from "../_generated/server";
+import { internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { servedAmong } from "./addressActions";
@@ -60,6 +60,8 @@ import {
 } from "./runtimeActionConfig";
 import { checkedDomainResultsValidator } from "./validators";
 import { refuseApps } from "../lib/auth";
+import { sessionAction, type Acted } from "../lib/userActions";
+import { ADD_DOMAIN, CHECK_DOMAINS, REMOVE_DOMAIN } from "./connectionListings";
 
 /** A step that could not run. Nothing is written and no state moves. */
 class DomainCheckUnavailable extends Error {
@@ -106,6 +108,7 @@ type AddDomainResult =
         | "platform-host"
         | "host-taken"
         | "too-many"
+        | "no-zone"
         | "check-failed";
     };
 
@@ -142,11 +145,11 @@ const checkedDomainsValidator = v.object({
 async function syncDomainRoutes(
   ctx: ActionCtx,
   libraryId: Id<"evidenceLibraries">,
-  platform?: true,
+  by: Acted & { platform?: true },
 ): Promise<"routed" | "unsupported" | "busy"> {
   const claim = await ctx.runMutation(
     internal.evidenceLibraries.domains.claimDomainRoutes,
-    { libraryId, ...(platform ? { platform } : {}) },
+    { libraryId, ...by },
   );
   if (claim.status === "busy") return "busy";
   try {
@@ -181,8 +184,12 @@ function coolify() {
   });
 }
 
-/** Finds the closest DNS zone that owns a host, without following its CNAME. */
-async function readVerificationHost(host: string): Promise<string> {
+/**
+ * Finds the closest DNS zone that owns a host, without following its CNAME.
+ * Null when every lookup ran and no zone holds the name: the domain it is
+ * under isn't registered, or was misspelt. A lookup that could not run throws.
+ */
+async function readVerificationHost(host: string): Promise<string | null> {
   for (const candidate of caaScanNames(host)) {
     // A public suffix such as `co.uk` is a DNS zone, but no customer can add
     // an ownership record there.
@@ -191,7 +198,7 @@ async function readVerificationHost(host: string): Promise<string> {
       return candidate;
     }
   }
-  throw new DnsLookupError("The domain could not be checked");
+  return null;
 }
 
 /**
@@ -199,8 +206,8 @@ async function readVerificationHost(host: string): Promise<string> {
  * before a row exists at all: not held by another library, and not already
  * served by anything on our own servers.
  */
-export const addDomain = action({
-  args: { libraryId: v.id("evidenceLibraries"), host: v.string() },
+export const { browser: addDomain, delegated: addDomainForAccess } = sessionAction({
+  ...ADD_DOMAIN,
   returns: v.union(
     v.object({
       status: v.literal("added"),
@@ -214,11 +221,12 @@ export const addDomain = action({
         v.literal("platform-host"),
         v.literal("host-taken"),
         v.literal("too-many"),
+        v.literal("no-zone"),
         v.literal("check-failed"),
       ),
     }),
   ),
-  handler: async (ctx, args): Promise<AddDomainResult> => {
+  handler: async (ctx, args, acting): Promise<AddDomainResult> => {
     await refuseApps(ctx);
     let host: string;
     try {
@@ -228,7 +236,7 @@ export const addDomain = action({
     }
     const context = await ctx.runQuery(
       internal.evidenceLibraries.domains.readDomainContext,
-      { libraryId: args.libraryId },
+      { libraryId: args.libraryId, ...acting },
     );
     const platformHost = new URL(context.platformAddress).hostname;
     // A name we already serve is not a custom domain; it is one of ours.
@@ -252,7 +260,12 @@ export const addDomain = action({
     let isApex: boolean;
     let verificationHost: string;
     try {
-      verificationHost = await readVerificationHost(host);
+      const zone = await readVerificationHost(host);
+      // Nothing to try again: no record can be set under a name no zone holds.
+      if (zone === null) {
+        return { status: "refused" as const, reason: "no-zone" as const };
+      }
+      verificationHost = zone;
       isApex = verificationHost === host;
       if (isApex) readCustomDomainApexIpv4();
     } catch {
@@ -260,7 +273,7 @@ export const addDomain = action({
     }
     const claimed = await ctx.runMutation(
       internal.evidenceLibraries.domains.claimDomainHost,
-      { libraryId: args.libraryId, host, isApex, verificationHost },
+      { libraryId: args.libraryId, host, isApex, verificationHost, ...acting },
     );
     if (claimed.status !== "added") {
       return { status: "refused" as const, reason: claimed.status };
@@ -342,6 +355,7 @@ async function readRecordGates(
  */
 async function attachDomains(
   ctx: ActionCtx,
+  acting: Acted,
   input: {
     libraryId: Id<"evidenceLibraries">;
     platformAddress: string;
@@ -374,7 +388,7 @@ async function attachDomains(
     for (const change of changes) {
       await holdDomain(ctx, change.domainId, change.token);
     }
-    const synced = await syncDomainRoutes(ctx, input.libraryId);
+    const synced = await syncDomainRoutes(ctx, input.libraryId, acting);
     if (synced === "unsupported") return false;
     // Recorded as owing a deployment, so the next check carries on from here.
     if (synced === "busy") throw new DomainCheckUnavailable();
@@ -386,6 +400,7 @@ async function attachDomains(
           domainId: change.domainId,
           token: change.token,
           attached: true,
+          ...acting,
         },
       );
     }
@@ -465,6 +480,7 @@ async function attachDomains(
           token: change.token,
           attached: true,
           deploymentPending: true,
+          ...acting,
         },
       );
     }
@@ -477,6 +493,7 @@ async function attachDomains(
           token: change.token,
           attached: false,
           deploymentPending: false,
+          ...acting,
         },
       );
     }
@@ -510,6 +527,7 @@ async function attachDomains(
           host,
           token,
         })),
+        ...acting,
       },
     );
     return {
@@ -538,6 +556,7 @@ async function attachDomains(
         host,
         token,
       })),
+      ...acting,
     },
   );
   return {
@@ -554,6 +573,7 @@ async function attachDomains(
  */
 async function queueDomainDeployment(
   ctx: ActionCtx,
+  acting: Acted,
   input: {
     libraryId: Id<"evidenceLibraries">;
     domainId: Id<"evidenceLibraryDomains">;
@@ -572,6 +592,7 @@ async function queueDomainDeployment(
       token: input.token,
       host: input.host,
       reason: input.reason,
+      ...acting,
     },
   );
   // The change stays owed until that deployment succeeds. Only the
@@ -634,14 +655,14 @@ async function readAnswerGate(input: {
 }
 
 /** Checks every incomplete domain and batches all verified hosts into one deploy. */
-export const checkDomains = action({
-  args: { libraryId: v.id("evidenceLibraries") },
+export const { browser: checkDomains, delegated: checkDomainsForAccess } = sessionAction({
+  ...CHECK_DOMAINS,
   returns: checkedDomainsValidator,
-  handler: async (ctx, args): Promise<CheckDomainsResult> => {
+  handler: async (ctx, args, acting): Promise<CheckDomainsResult> => {
     await refuseApps(ctx);
     const first = await ctx.runQuery(
       internal.evidenceLibraries.domains.readDomainContext,
-      { libraryId: args.libraryId },
+      { libraryId: args.libraryId, ...acting },
     );
     const targetIds = first.domains
       .filter((row) => row.state !== "active" && !row.removing)
@@ -652,7 +673,7 @@ export const checkDomains = action({
     try {
       claimed = await ctx.runMutation(
         internal.evidenceLibraries.domains.claimDomainTransitions,
-        { libraryId: args.libraryId, domainIds: targetIds },
+        { libraryId: args.libraryId, domainIds: targetIds, ...acting },
       );
     } catch (error) {
       if (isRateLimited(error)) {
@@ -664,7 +685,7 @@ export const checkDomains = action({
 
     const context = await ctx.runQuery(
       internal.evidenceLibraries.domains.readDomainContext,
-      { libraryId: args.libraryId },
+      { libraryId: args.libraryId, ...acting },
     );
     const claims = new Map(
       claimed.claims.map((claim) => [claim.domainId, claim]),
@@ -708,6 +729,7 @@ export const checkDomains = action({
           token: claim.token,
           state: outcome.state,
           ...(failure ? { failure } : {}),
+          ...acting,
         },
       );
       record({
@@ -769,6 +791,7 @@ export const checkDomains = action({
                 domainId: row.domainId,
                 token: claim.token,
                 expectedGeneration: claim.generation,
+                ...acting,
               },
             );
             held.delete(row.domainId);
@@ -875,7 +898,7 @@ export const checkDomains = action({
       }
       let attached: Awaited<ReturnType<typeof attachDomains>>;
       try {
-        attached = await attachDomains(ctx, {
+        attached = await attachDomains(ctx, acting, {
           libraryId: args.libraryId,
           platformAddress: context.platformAddress,
           applicationUuid: context.applicationUuid,
@@ -932,11 +955,8 @@ export const checkDomains = action({
  * live does the row go. Doing it the other way round would take a working
  * site down between the steps.
  */
-export const removeDomain = action({
-  args: {
-    libraryId: v.id("evidenceLibraries"),
-    domainId: v.id("evidenceLibraryDomains"),
-  },
+export const { browser: removeDomain, delegated: removeDomainForAccess } = sessionAction({
+  ...REMOVE_DOMAIN,
   returns: v.object({
     status: v.union(
       v.literal("removed"),
@@ -947,9 +967,10 @@ export const removeDomain = action({
   handler: async (
     ctx,
     args,
+    acting,
   ): Promise<{ status: "removed" | "removing" | "busy" }> => {
     await refuseApps(ctx);
-    return await removeLibraryDomain(ctx, args);
+    return await removeLibraryDomain(ctx, args, acting);
   },
 });
 
@@ -975,6 +996,7 @@ export const removeStagedDomains = internalAction({
         await removeLibraryDomain(
           ctx,
           { libraryId: args.libraryId, domainId },
+          {},
           { stagedBefore: args.stagedBefore },
         );
       } catch (error) {
@@ -995,10 +1017,13 @@ async function removeLibraryDomain(
     libraryId: Id<"evidenceLibraries">;
     domainId: Id<"evidenceLibraryDomains">;
   },
+  /** The person a connection removes it for; nothing for the page's own call and the platform's. */
+  acting: Acted,
   /** Set for the platform's own work, which only takes what is still staged. */
   staged?: { stagedBefore: number },
 ): Promise<{ status: "removed" | "removing" | "busy" }> {
   const platform = staged ? (true as const) : undefined;
+  const by = { ...acting, ...(platform ? { platform } : {}) };
   // The same lease every other change to this domain takes, so a removal
   // never starts under a running check or attach.
   const claimed = await ctx.runMutation(
@@ -1007,7 +1032,7 @@ async function removeLibraryDomain(
       libraryId: args.libraryId,
       domainId: args.domainId,
       kind: "remove",
-      ...(platform ? { platform } : {}),
+      ...by,
     },
   );
   if (claimed.status === "busy") return { status: "busy" as const };
@@ -1023,7 +1048,8 @@ async function removeLibraryDomain(
         libraryId: args.libraryId,
         domainId: args.domainId,
         token,
-        ...(staged ? { platform, stagedBefore: staged.stagedBefore } : {}),
+        ...by,
+        ...(staged ? { stagedBefore: staged.stagedBefore } : {}),
       },
     );
     if (started.status === "gone") return { status: "removed" as const };
@@ -1035,7 +1061,7 @@ async function removeLibraryDomain(
       {
         libraryId: args.libraryId,
         domainId: args.domainId,
-        ...(platform ? { platform } : {}),
+        ...by,
       },
     );
     const row = context.domain;
@@ -1073,7 +1099,7 @@ async function removeLibraryDomain(
           token,
           attached: false,
           deploymentPending: true,
-          ...(platform ? { platform } : {}),
+          ...by,
         },
       );
     }
@@ -1087,7 +1113,7 @@ async function removeLibraryDomain(
       // The row already says the proxy lost the host, so the route file
       // written from the records leaves it out.
       await holdDomain(ctx, args.domainId, token);
-      const synced = await syncDomainRoutes(ctx, args.libraryId, platform);
+      const synced = await syncDomainRoutes(ctx, args.libraryId, by);
       if (synced === "routed") {
         await ctx.runMutation(
           internal.evidenceLibraries.domains.settleRoutedDomain,
@@ -1096,7 +1122,7 @@ async function removeLibraryDomain(
             domainId: args.domainId,
             token,
             attached: false,
-            ...(platform ? { platform } : {}),
+            ...by,
           },
         );
         await ctx.runMutation(
@@ -1108,7 +1134,7 @@ async function removeLibraryDomain(
       // Pressing Remove again carries on from here. The platform's own work
       // has no owner to queue a deployment for, so it leaves the rest to them.
       if (synced === "busy" || platform) return { status: "busy" as const };
-      await queueDomainDeployment(ctx, {
+      await queueDomainDeployment(ctx, acting, {
         libraryId: args.libraryId,
         domainId: args.domainId,
         token,

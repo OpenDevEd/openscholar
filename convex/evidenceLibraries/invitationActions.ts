@@ -9,6 +9,8 @@ import { internal } from "../_generated/api";
 import { requireInvitationMail, sendInvitationEmail, verifiedEmailsOf, verifiedInvitationEmails } from "../lib/invitationDelivery";
 import { requireAppUrl } from "../lib/env";
 import { createError } from "../lib/errors";
+import { forConnections } from "../lib/userActions";
+import { INVITE_ORGANIZATION } from "./connectionListings";
 
 // `toOrganization`: for an organization the invited person is an admin of (#1091).
 const inviteArgs = { libraryId: v.id("evidenceLibraries"), email: v.string(), role: v.union(v.literal("editor"), v.literal("creator")), toOrganization: v.optional(v.boolean()) };
@@ -56,6 +58,22 @@ export const inviteFor = internalAction({
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => await sendInvitation(ctx, args),
 });
+
+/**
+ * A connection's invitation of a whole organization: the page sends one from its Team section, and the registered
+ * action invites only a person (./assistant.ts `invite`).
+ */
+export const inviteOrganizationForAccess = forConnections(
+  INVITE_ORGANIZATION.connection,
+  internalAction({
+    args: { ...INVITE_ORGANIZATION.args, userId: v.id("users"), workspaceId: v.id("workspaces") },
+    returns: v.null(),
+    handler: async (ctx, { userId, workspaceId, ...args }): Promise<null> => {
+      await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
+      return await sendInvitation(ctx, { ...args, toOrganization: true, actingAs: userId });
+    },
+  }),
+);
 
 // `organizationId`: on accepting one for an organization, which of the person's gets it (#1091).
 const answerArgs = { invitationId: v.id("itemInvitations"), accept: v.boolean(), organizationId: v.optional(v.id("organizations")) };

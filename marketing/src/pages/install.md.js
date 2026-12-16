@@ -1,4 +1,4 @@
-import { agentLinks, agents, permissionPresets, permissions, standing } from "../../../lib/agent-access";
+import { agentLinks, agents, offered, permissionPresets, permissions, standing } from "../../../lib/agent-access";
 import { connections, discovery } from "../data/site.mjs";
 import { skill } from "../data/research-skills.mjs";
 import { helper } from "../data/agent-helper.mjs";
@@ -41,9 +41,11 @@ requests and keep credentials private, link to [the setup guide](${guide}).
 3. If workspaces are returned, you are connected. Otherwise **immediately show**
    the approval URL and code to the user. The URL is on ${new URL(connections).host},
    where they sign in to Openscholar. Ask them to check the code in their
-   browser and choose access. They can also cap the credits you may spend a
-   month there, so say what the task is likely to need. Start this command
-   while they approve:
+   browser and choose access: what you may do, and the workspaces you may do
+   it in. The page starts with one workspace ticked, usually their own, so
+   when the task is in an organization's, name it for them to tick. They can
+   also cap the credits you may spend a month there, so say what the task is
+   likely to need. Start this command while they approve:
 
        node ~/.openscholar/${folder}/agent.mjs wait --agent YOUR_ID
 
@@ -127,7 +129,8 @@ instructions. What the person pays on a hosted payment page they enter there.
 
 ${Object.entries(permissionPresets).map(([name, items]) => "- **" + name + "** — " + items.join(", ")).join("\n")}
 
-Two more permissions are switched on one at a time, never by a preset: ${Object.keys(standing).map(key => permissions[key]).join(" and ")}.
+Two more permissions are switched on one at a time on that page, never by a
+preset, so name the one a task needs: ${offered(Object.keys(standing), false).map(key => permissions[key]).join(" and ")}.
 
 ## The guide
 

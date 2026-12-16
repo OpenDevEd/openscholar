@@ -33,6 +33,7 @@ export const permissions = {
   spend: "Spend credits",
   people: "Manage people and sharing",
   communities: "Set up communities",
+  admin: "Administer Openscholar",
 };
 
 // Switched on one at a time, never by a preset: each reaches other people or the public
@@ -40,6 +41,7 @@ export const permissions = {
 export const standing: Partial<Record<keyof typeof permissions, string>> = {
   people: "Invites, removes and changes roles of members and guests, and moves items between workspaces, without asking you each time.",
   communities: "Edits, launches and changes the public site of your communities, and manages their teams, without asking you each time.",
+  admin: "Reviews reports and changes publishing rules, prices, models, releases and admins for all of Openscholar, not only the workspaces above, without asking you each time.",
 };
 
 // Brand marks in marketing/public/agents are from Lobe Icons (MIT).
@@ -72,6 +74,14 @@ export function presetFor(allowed: string[]) {
 
 export type Permission = keyof typeof permissions;
 export const permissionIds = Object.keys(permissions) as Permission[];
+/**
+ * Site administration, which only Openscholar's admins have: the permission is offered to an admin alone, and what
+ * needs it is checked against the admin list on every call (convex/access/calls.ts). To anyone else neither it nor
+ * its actions exist.
+ */
+export const ADMIN: Permission = "admin";
+/** The permissions a person is offered, and a connection of theirs holds. */
+export const offered = <Key extends string>(keys: readonly Key[], admin: boolean) => (admin ? [...keys] : keys.filter((key) => key !== ADMIN));
 export const expiryDays = [30, 90, 365] as const;
 export const maxConnections = 100;
 export const maxWorkspaces = 1000;

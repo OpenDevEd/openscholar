@@ -289,6 +289,16 @@ export async function createReadySetupFixture(suffix: string) {
   return fixture;
 }
 
+/**
+ * The last check found nothing answering at the library's address, which is the only time an owner is offered a move
+ * off it.
+ */
+export async function stopAnswering(fixture: Awaited<ReturnType<typeof createDeployedSetupFixture>>) {
+  await fixture.t.run(async (ctx) => {
+    await ctx.db.patch(fixture.created.runtimeBindingId, { addressState: "unreachable", addressCheckedAt: Date.now() });
+  });
+}
+
 /** The organization whose workspace a library is in. */
 export async function organizationOfLibrary(ctx: Pick<QueryCtx, "db">, libraryId: Id<"evidenceLibraries">) {
   const library = (await ctx.db.get("evidenceLibraries", libraryId))!;

@@ -6,7 +6,7 @@
  * and a refused call's arguments read it, never an ordinary call.
  */
 import { v } from "convex/values";
-import { mayHold, CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
+import { mayHold, CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, administers, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
 import { permissions, type Permission } from "../../lib/agent-access";
 import { ranked, toolName } from "../../lib/assistant/actions";
 import { CHANGE_PAPERS_ARGUMENTS, changePapersTakes } from "../assistant/paperChanges";
@@ -42,6 +42,9 @@ export const told = (description: string) =>
     .replace(/which runs after the reply/g, "which goes on running after the call returns")
     .replace(/Uploaded files \(logos, photos, documents\) are changed on the page: a change can't replace a value holding one or write one in\./g, "A change can't replace a value holding an uploaded picture (a logo, an icon, a photo) or write one in: evidenceLibraries/uploads:place puts a picture in and evidenceLibraries/uploads:clear takes one out.")
     .replace(/The rest of it is filled in on its page\./g, "The rest of it, and its photo, is filled in with authors/photos:save.")
+    .replace(/Nothing is public until the draft is put live, on the community's page\./g, "Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive, which launches it.")
+    .replace(/Puts a running Evidence Community's saved draft settings live/g, "Puts an Evidence Community's saved draft settings live")
+    .replace(/A community not yet live is set up on its own page\./g, "On a community not yet live this is its launch: its site is built at the address its draft reserved, which takes a few minutes, and evidenceLibraries/assistant:draft shows it as `underway`, then `state` active once it answers.")
     .replace(/the workspace the reply runs in/g, "the workspace the call names")
     .replace(/\b[a-z]+(?:_[a-zA-Z]+)+\b/g, (word) => TOOLS.get(word) ?? word)
     .trim();
@@ -55,6 +58,14 @@ const ALSO: Record<string, string> = {
   "library/mutations:setPaperInCollection": "With a paper's ID and no more of its record, library/papers:save with `collectionId` saves it into a collection, and library/papers:collect puts a saved one in or takes it out.",
   "library/collections:addToCollection": "library/papers:collect does the same by the paper's ID or key, with no library item ID to find first.",
   "evidenceLibraries/assistant:addPapers": "A report of the person's own whose PDF only Openscholar's readers may get goes without its PDF until reports/communityPdf:answer says yes for that community.",
+  "evidenceLibraries/assistant:draft":
+    "A setting that is switched off or was never given can be left out of what is read: evidenceLibraries/assistant:shape says everything a section takes. " +
+    "`state` provisioning is a community that isn't live yet, launched or not: `underway` says whether a launch is running. `underway` is what is being done to it now, with the step it is at. A `failed` one that is `retryable` is tried again, as on its page, with evidenceLibraries/mutations:retrySetup when its `kind` is setup, and otherwise with evidenceLibraries/configurationDeployment:retryConfigurationDeployment by its `operationId`.",
+  "evidenceLibraries/assistant:putLive":
+    "A community's site answers people's browsers and turns a script's request away with 403 and the header `x-ode-library-shield`, which says nothing is wrong with it: `state` active in evidenceLibraries/assistant:draft is what says it is up, at `liveAddress`. " +
+    "A site with no sources connected is live and empty, which nothing flags.",
+  "evidenceLibraries/assistant:startLibrary": "Where the workspace can't have one it is refused with nothing reserved: communities come with a workspace's plan, or are switched on for it by Openscholar.",
+  "evidenceLibraries/assistant:team": "A community is shared with a whole organization by evidenceLibraries/organizationGrants:grant, or by evidenceLibraries/invitationActions:inviteOrganization where the person isn't an admin of it.",
   "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. With `paying`, reports/activation:terms gives the page that payment waits on, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again.",
 };
 
@@ -122,6 +133,12 @@ function listed(): Listed[] {
   return all;
 }
 
+/**
+ * The actions that exist for a connection: site administration only where its person is one of Openscholar's admins
+ * (./calls.ts `authorize`). Anyone else, and the public catalogue, is told nothing of it under any search or name.
+ */
+const listedFor = (admin: boolean | undefined) => (admin ? listed() : listed().filter((entry) => !administers(entry.operation)));
+
 /** The names the catalogue has nothing to say about: for the check that every operation is described. */
 export const undescribed = () => {
   const known = new Set(listed().map((entry) => entry.path));
@@ -186,10 +203,10 @@ function whole(entry: Listed, held: readonly string[]) {
  * permissions don't reach, each with what it would need.
  */
 export const find = internalQuery({
-  args: { permissions: v.array(v.string()), keywords: v.optional(v.string()), names: v.optional(v.array(v.string())), missing: v.optional(v.boolean()) },
+  args: { permissions: v.array(v.string()), /** The person is an admin (./calls.ts `authorize`). */ admin: v.optional(v.boolean()), keywords: v.optional(v.string()), names: v.optional(v.array(v.string())), missing: v.optional(v.boolean()) },
   returns: v.object({ actions: v.optional(v.array(actionOut)), more: v.optional(v.array(v.string())), unknown: v.optional(v.array(v.string())), index: v.optional(v.array(lineOut)) }),
-  handler: async (_ctx, { permissions: held, keywords, names, missing }) => {
-    const all = listed();
+  handler: async (_ctx, { permissions: held, admin, keywords, names, missing }) => {
+    const all = listedFor(admin);
     const open = missing ? all : all.filter((entry) => !lacking(held, entry.operation.needs).length);
     // Words that are each an action's own name ask for those actions, and get them alone: a search by them would bring others whole too.
     const words = keywords?.trim().split(/[\s,]+/).filter(Boolean) ?? [];
@@ -223,10 +240,10 @@ export const find = internalQuery({
 
 /** One action whole, for a call it refused: what it takes comes back with the refusal. Null for a name that isn't an action's. */
 export const describe = internalQuery({
-  args: { permissions: v.array(v.string()), name: v.string() },
+  args: { permissions: v.array(v.string()), admin: v.optional(v.boolean()), name: v.string() },
   returns: v.union(v.null(), actionOut),
-  handler: async (_ctx, { permissions: held, name }) => {
-    const entry = listed().find((candidate) => candidate.path === name);
+  handler: async (_ctx, { permissions: held, admin, name }) => {
+    const entry = listedFor(admin).find((candidate) => candidate.path === name);
     return entry ? whole(entry, held) : null;
   },
 });

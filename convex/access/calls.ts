@@ -1,10 +1,11 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
-import { CHANGE_PAPERS_NEEDS, bulkNeeds, bulkable, isCall, operations, personal, uploadNeeds } from "../../lib/access-operations";
-import { permissions, usedThisMonth, type Permission } from "../../lib/agent-access";
+import { CHANGE_PAPERS_NEEDS, administers, bulkNeeds, bulkable, isCall, noAction, operations, personal, uploadNeeds } from "../../lib/access-operations";
+import { ADMIN, offered, permissions, usedThisMonth, type Permission } from "../../lib/agent-access";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../lib/functions";
+import { isAdmin } from "../admins/access";
 import { requireActiveUser } from "../lib/auth";
 import { writeAuditLogRecord } from "../lib/audit";
 import { createError } from "../lib/errors";
@@ -62,6 +63,10 @@ export const authorize = internalMutation({
     /** The call of the bulk change an undo puts back. */
     undoes: v.optional(v.id("accessCalls")),
     name: v.string(), person: v.string(), permissions: scope.fields.permissions, monthlyCredits: v.optional(v.number()), used: v.number(), expires: v.optional(v.number()),
+    /** Given some of the person's workspaces, not every one they are in. */
+    limited: v.optional(v.boolean()),
+    /** The person is one of Openscholar's admins: site administration exists for this connection. */
+    admin: v.optional(v.boolean()),
   }),
   handler: async (ctx, { digest, operation, workspaceId, requestId, fingerprint, maximum, screening, report, organize, charge, readsModels, sends, of, change, named, destinations, helper }) => {
     const grant = await ctx.db.query("accessGrants").withIndex("by_digest", q => q.eq("digest", digest)).unique();
@@ -71,6 +76,11 @@ export const authorize = internalMutation({
     const entry = operations.get(operation);
     const own = isCall(operation) ? operation : undefined;
     const bulk = own === "run_many" || own === "change_papers";
+    // Site administration is an admin's alone, by the admin list as it stands at this call: for anyone else it is a
+    // name no action has, whatever their connection was once given.
+    const admin = await isAdmin(ctx, user._id);
+    const site = administers(entry);
+    if (!admin && (site || administers(of === undefined ? undefined : operations.get(of)))) throw createError("VALIDATION_ERROR", noAction(of ?? operation));
     let undoes: Id<"accessCalls"> | undefined;
     // workspaces, brief and find are about the connection itself, and name no workspace.
     if (entry || bulk || own === "undo") {
@@ -86,7 +96,9 @@ export const authorize = internalMutation({
         undoes = made._id;
       }
       if (!needs) throw denied();
-      for (const key of needs) requirePermission(grant, key);
+      // A reviewer sends a report's files as its author does (reports/nextPdf:attachNextPdfAsReviewer): for sending one, site administration stands in for Prepare reports.
+      const sendsAsReviewer = admin && grant.permissions.includes(ADMIN) && operation.startsWith("files/uploads:");
+      for (const key of needs) if (!(sendsAsReviewer && key === "prepare")) requirePermission(grant, key);
       if (charge) requirePermission(grant, "card");
       if (organize) requirePermission(grant, "organize");
       if (readsModels) requirePermission(grant, "spend");
@@ -94,14 +106,15 @@ export const authorize = internalMutation({
       if (entry?.policy === "upload") {
         const need = uploadNeeds.get(sends ?? "");
         if (!need) throw denied();
-        requirePermission(grant, need);
+        if (!(sendsAsReviewer && need === "prepare")) requirePermission(grant, need);
       }
       if (screening && (await ctx.db.get("screeningJobs", screening))?.workspaceId !== workspaceId) throw denied();
-      if (report) {
+      // Site administration is about all of Openscholar: the workspace its call names limits nothing it reaches.
+      if (report && !site) {
         const row = await ctx.db.query("reports").withIndex("by_key", q => q.eq("key", report)).unique();
         if (row && row.workspaceId !== workspaceId) throw denied();
       }
-      if (grant.workspaces) {
+      if (grant.workspaces && !site) {
         // A move's destination is a workspace this connection was given too.
         for (const to of destinations ?? []) {
           const destination = ctx.db.normalizeId("workspaces", to);
@@ -125,7 +138,7 @@ export const authorize = internalMutation({
     }
     const info = {
       userId: user._id, grant: grant._id, name: grant.name, person: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
-      permissions: grant.permissions, monthlyCredits: grant.monthlyCredits, used: usedThisMonth(grant, new Date(Date.now())), ...(grant.expires ? { expires: grant.expires } : {}), ...(undoes ? { undoes } : {}),
+      permissions: offered(grant.permissions, admin), monthlyCredits: grant.monthlyCredits, used: usedThisMonth(grant, new Date(Date.now())), ...(grant.expires ? { expires: grant.expires } : {}), ...(undoes ? { undoes } : {}), ...(grant.workspaces ? { limited: true } : {}), ...(admin ? { admin: true } : {}),
     };
     const changes = entry?.write || bulk;
     if (changes) {
@@ -156,6 +169,18 @@ export const workspaces = internalQuery({
     const actor = await actorFor(ctx, user, await personalWorkspaceOf(ctx, row.owner));
     const result = await workspacesAction.run(ctx, { ...actor, author: "user" }, { paginationOpts });
     return { ...result, page: result.page.filter(w => !row.workspaces || row.workspaces.includes(w.workspaceId)) };
+  },
+});
+
+/**
+ * Whether a credential's person is one of Openscholar's admins, asked before a call that names site administration is
+ * looked at any further (./http.ts): no for a credential that no longer counts, as for anyone else.
+ */
+export const admin = internalQuery({
+  args: { digest: v.string() }, returns: v.boolean(),
+  handler: async (ctx, { digest }) => {
+    const grant = await ctx.db.query("accessGrants").withIndex("by_digest", q => q.eq("digest", digest)).unique();
+    return !!grant && grant.revoked === undefined && !(grant.expires && grant.expires <= Date.now()) && (await isAdmin(ctx, grant.owner));
   },
 });
 

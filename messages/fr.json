@@ -2873,6 +2873,7 @@
         "platform-host": "Cette adresse appartient déjà à la plateforme",
         "host-taken": "Ce domaine est déjà utilisé par un autre site",
         "too-many": "Cette communauté a déjà autant de domaines qu’elle peut en contenir",
+        "no-zone": "Nous ne trouvons pas ce domaine. Vérifiez son orthographe ou enregistrez-le d’abord.",
         "check-failed": "Nous n’avons pas pu vérifier le domaine. Réessayez."
       },
       "tlsActive": "TLS : actif",
@@ -8183,6 +8184,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Vérifier aussi les articles tranchés",
+      "reads": "{kind, select, model {{name} lit} other {{name} vote sur}} {count, plural, one {l’article tranché} other {les # articles tranchés}}.",
+      "adviceNote": "Ses votes sont des avis, donc aucun résultat ne change.",
+      "firstVoteNote": "Le premier vote a déjà tranché chacun, donc aucun résultat ne change.",
+      "majorityNote": "Les autres votes gardent la majorité sur chacun, donc aucun résultat ne change.",
+      "back": "En cas de désaccord, jusqu’à {count, plural, one {# article repasse} other {# articles repassent}} en désaccord pour {you, select, true {vous} other {{resolver}}}.",
+      "marked": "Là où {kind, select, model {il conteste} other {cette personne conteste}} un résultat qui reste, l’article est marqué.",
+      "handKeep": "{count, plural, one {L’article tranché à la main garde son résultat.} other {Les # articles tranchés à la main gardent leur résultat.}}",
+      "offNone": "{kind, select, model {{name} lit} other {{name} reçoit}} seulement les articles ouverts et nouveaux. Aucun n’est ouvert pour l’instant, donc rien à faire avant l’arrivée de nouveaux articles.",
+      "offSome": "{kind, select, model {{name} lit} other {{name} reçoit}} seulement {count, plural, one {l’article ouvert} other {les # articles ouverts}} et les nouveaux.",
+      "rowButton": "Vérifier {count, plural, one {l’article tranché} other {les # articles tranchés}}",
+      "edit": "{name} vérifie les articles tranchés",
+      "checking": "{name} vérifie les articles tranchés",
+      "checked": "{name} a vérifié les articles tranchés",
+      "progress": "{done, number} sur {count, number}",
+      "backChip": "{count, number} de nouveau en désaccord",
+      "markedChip": "{count, number} marqués",
+      "seeThem": "Les voir dans Articles",
+      "agrees": "D’accord avec chaque résultat",
+      "voted": "{name} a voté {decision, select, include {Inclure} maybe {Peut-être} other {Exclure}}",
+      "filter": "{name} conteste",
+      "filterChoice": "Conteste le résultat tranché",
+      "chip": "{you, select, true {Articles tranchés que vous contestez} other {Articles tranchés que {name} conteste}}",
+      "wasSettled": "Tranché en {result, select, include {Inclure} maybe {Peut-être} other {Exclure}} jusqu’au vote {decision, select, include {Inclure} maybe {Peut-être} other {Exclure}} de {name}",
+      "stands": "{name} a voté {decision, select, include {Inclure} maybe {Peut-être} other {Exclure}} en le vérifiant. Le résultat reste, {why, select, hand {car il a été tranché à la main} advice {car ses votes sont des avis} first {car le premier vote l’a décidé} other {car les autres gardent la majorité}}.",
+      "checkingYou": "Vérification des articles tranchés",
+      "checkingYouSays": "Cet article a été tranché sans votre vote. Les autres votes s’affichent une fois que vous avez voté."
+    },
     "effects": {
       "counting": "Calcul de ce que cela fait",
       "countFailed": "Impossible de calculer ce que cela fait",
@@ -8198,7 +8228,8 @@
         "invited": "{name} reçoit une invitation par e-mail, puis des articles après avoir rejoint",
         "invitedNoneOpen": "{name} reçoit une invitation par e-mail, puis les articles qui arrivent après avoir rejoint. Tous les articles actuels du criblage sont tranchés, aucun ne lui est donc confié",
         "dealt": "{name} reçoit {count, plural, one {# article ouvert} other {# articles ouverts}}, une part égale, et un e-mail qui le lui annonce",
-        "joinsWithNone": "{name} rejoint le criblage et reçoit un e-mail qui le lui annonce. Chaque article ouvert a déjà ses évaluateurs, aucun ne lui est donc confié pour l'instant"
+        "joinsWithNone": "{name} rejoint le criblage et reçoit un e-mail qui le lui annonce. Chaque article ouvert a déjà ses évaluateurs, aucun ne lui est donc confié pour l'instant",
+        "joins": "{name} rejoint et reçoit un e-mail qui le lui annonce"
       },
       "votesStay": "Les votes déjà émis restent tels quels",
       "modelVotes": {
@@ -8344,7 +8375,14 @@
         "reads": "Il lit {count, plural, one {# article} other {# articles}}",
         "papersMovedBy": "{count, plural, one {# article déplacé} other {# articles déplacés}} {detail}",
         "left": "{count, plural, one {# article a quitté} other {# articles ont quitté}} le criblage",
-        "rechecked": "{count, plural, one {# article tranché a été revérifié} other {# articles tranchés ont été revérifiés}}"
+        "rechecked": "{count, plural, one {# article tranché a été revérifié} other {# articles tranchés ont été revérifiés}}",
+        "checksSettled": "{name} a reçu {count, plural, one {l’article tranché} other {les # articles tranchés}} à vérifier"
+      },
+      "check": {
+        "model": "{name} lit {count, plural, one {l’article tranché} other {les # articles tranchés}} pour les vérifier",
+        "person": "{name} reçoit {count, plural, one {l’article tranché} other {les # articles tranchés}} à vérifier",
+        "back": "Jusqu’à {count, plural, one {# article repasse} other {# articles repassent}} en désaccord là où {name} conteste",
+        "noMove": "Aucun résultat ne change. Les articles que {name} conteste sont marqués"
       }
     },
     "files": {

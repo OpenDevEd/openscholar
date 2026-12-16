@@ -8,6 +8,8 @@
  * - `${reviewerId}`: each paper a reviewer is on, by how they stand on it and where the paper stands:
  *   `include|conflict` is a paper they voted include on that is in conflict.
  * - `${reviewerId}:at`: each vote they cast, by when.
+ * - `${reviewerId}:settled`: each place they were given to check a settled paper, by how their check of it stands
+ *   (`Checked`): `other|exclude|conflict` is a paper settled another way that they voted exclude on, now in conflict.
  *
  * A paper that left with its source counts nowhere but in its reviewers' votes by when, as its card does
  * (./cards.ts). Triggers on screeningResults and screeningVotes keep them, queued once per mutation
@@ -36,6 +38,14 @@ export type Way = "include" | "maybe" | "exclude" | "cast" | "waiting" | "failed
 
 const reviewerOf = (reviewerId: Id<"screeningReviewers">) => `${reviewerId}`;
 const castOf = (reviewerId: Id<"screeningReviewers">) => `${reviewerId}:at`;
+const checkedOf = (reviewerId: Id<"screeningReviewers">) => `${reviewerId}:settled`;
+/**
+ * How a reviewer's check of a paper settled before they came stands (`screeningVotes.check`): their vote still to
+ * come (`waiting`), a model's reading that failed, a vote cast before the bookkeeping worked out its decision
+ * (`cast`), one that agrees with what the paper was settled as (`same`), or one that doesn't, by the vote and where
+ * the paper stands now: `other|<vote>|<result>`.
+ */
+export type Checked = "waiting" | "failed" | "cast" | "same" | `other|${"include" | "maybe" | "exclude"}|${Result}`;
 /**
  * What a count is narrowed to beside its screening or its reviewer: a source, a check, both, or neither. Every one
  * of them is counted, with and without a reason to exclude, so Papers narrowed any way at all reads a few counts.
@@ -76,13 +86,22 @@ export function paperEntries(paper: Paper | null): Entry[] {
   ]);
 }
 
-type Vote = Pick<Doc<"screeningVotes">, "_id" | "reviewerId" | "status" | "decision" | "at">;
+type Vote = Pick<Doc<"screeningVotes">, "_id" | "reviewerId" | "status" | "decision" | "at" | "check">;
+/** Where a reviewer's check of a settled paper stands (`Checked`), for a place given to check one, on a paper still counted. */
+const checkedKey = (vote: Vote, paper: Pick<Paper, "place" | "withdrawn" | "result"> | null): Checked | null => {
+  if (!vote.check || !counted(paper)) return null;
+  if (vote.status === "waiting" || vote.status === "failed") return vote.status;
+  if (vote.status !== "cast") return null;
+  if (!vote.decision) return "cast";
+  return vote.decision === vote.check ? "same" : `other|${vote.decision}|${resultOf(paper)}`;
+};
 /** A vote's entries: how its reviewer stands on its paper with where the paper stands, and, cast, when it was. */
 export function voteEntries(vote: Vote | null, paper: Pick<Paper, "place" | "withdrawn" | "result" | "sourceId" | "checkId" | "reason"> | null): Entry[] {
   if (!vote) return [];
   // A place nobody will vote from (closed) or one that counts for nothing (discarded) is no way any count reads (`Way`).
   const way = vote.status === "cast" ? (vote.decision ?? "cast") : vote.status === "closed" || vote.status === "discarded" ? null : vote.status;
   const on = way && counted(paper) ? `${way}|${resultOf(paper)}` : null;
+  const checked = checkedKey(vote, paper);
   return [
     // How they stand on it, under each narrowing of the paper, and why it is excluded under each.
     ...(on ? narrowingsOf(paper!).flatMap((narrow) => [
@@ -90,6 +109,7 @@ export function voteEntries(vote: Vote | null, paper: Pick<Paper, "place" | "wit
       ...(resultOf(paper!) === "exclude" ? [{ namespace: `${under(reviewerOf(vote.reviewerId), narrow)}:reason`, key: `${way}|${paper!.reason ?? NO_REASON}`, id: vote._id }] : []),
     ]) : []),
     ...(vote.status === "cast" && vote.at !== undefined ? [{ namespace: castOf(vote.reviewerId), key: vote.at, id: vote._id }] : []),
+    ...(checked ? [{ namespace: checkedOf(vote.reviewerId), key: checked, id: vote._id }] : []),
   ];
 }
 
@@ -132,7 +152,7 @@ export async function countPaperFacets(ctx: QueueingCtx, change: Change<DataMode
 /** Keeps a vote's entries where how it stands, or when it was cast, changed. */
 export async function countVoteFacets(ctx: QueueingCtx, change: Change<DataModel, "screeningVotes">) {
   const [was, now] = [change.oldDoc, change.newDoc];
-  if (was && now && was.reviewerId === now.reviewerId && was.status === now.status && was.decision === now.decision && was.at === now.at) return;
+  if (was && now && was.reviewerId === now.reviewerId && was.status === now.status && was.decision === now.decision && was.at === now.at && was.check === now.check) return;
   const paper = await paperOf(ctx, (now ?? was)!.resultId);
   await move(ctx, voteEntries(was, paper), voteEntries(now, paper));
 }
@@ -149,8 +169,7 @@ export const staleWaiting = (vote: Vote, paper: Pick<Paper, "place" | "withdrawn
   const kept = new Set(voteEntries(vote, paper).map((entry) => `${entry.namespace}\n${entry.key}`));
   // Under every narrowing of its paper, its reasons included: the reading counted it under all of them.
   const spaces = counted(paper) ? narrowingsOf(paper as Paper).map((narrow) => under(reviewerOf(vote.reviewerId), narrow)) : [reviewerOf(vote.reviewerId)];
-  return spaces
-    .flatMap((namespace) => [...RESULTS.map((result) => ({ namespace, key: `waiting|${result}` })), { namespace: `${namespace}:reason`, key: `waiting|${paper?.reason ?? NO_REASON}` }])
+  return [...spaces.flatMap((namespace) => [...RESULTS.map((result) => ({ namespace, key: `waiting|${result}` })), { namespace: `${namespace}:reason`, key: `waiting|${paper?.reason ?? NO_REASON}` }]), ...(vote.check ? [{ namespace: checkedOf(vote.reviewerId), key: "waiting" }] : [])]
     .filter((entry) => !kept.has(`${entry.namespace}\n${entry.key}`))
     .map((entry) => ({ ...entry, id: vote._id }));
 };
@@ -194,6 +213,31 @@ export async function tallyOfReviewer(ctx: QueryCtx, reviewerId: Id<"screeningRe
   const tally = none();
   keys.forEach((key, at) => (tally[key.split("|")[1] as Result] += counts[at]!));
   return tally;
+}
+
+const DECIDED = ["include", "maybe", "exclude"] as const;
+const CHECKED: Checked[] = ["waiting", "failed", "cast", "same", ...DECIDED.flatMap((decision) => RESULTS.map((result): Checked => `other|${decision}|${result}`))];
+/**
+ * Where one reviewer's check of the settled papers stands: the papers they were given to check, the ones they have got
+ * through (voted on, or a model couldn't read), the ones they voted on another way than they were settled (`differs`,
+ * by where each stands now), how many of those that sent back to be settled again (`back`, in conflict or waiting
+ * for votes), and how many kept their result (`marked`: settled by hand, or a vote that is advice or comes after the
+ * one that decided). A few counted reads.
+ */
+export async function checkOfReviewer(ctx: QueryCtx, reviewerId: Id<"screeningReviewers">) {
+  const counts = await countEach(ctx, checkedOf(reviewerId), CHECKED);
+  const of = (key: Checked) => counts[CHECKED.indexOf(key)]!;
+  const differs = none();
+  let marked = 0;
+  for (const decision of DECIDED) {
+    for (const result of RESULTS) {
+      const n = of(`other|${decision}|${result}`);
+      differs[result] += n;
+      if (result !== "conflict" && result !== "waiting" && result !== decision) marked += n;
+    }
+  }
+  const papers = counts.reduce((sum, n) => sum + n, 0);
+  return { papers, done: papers - of("waiting"), differs, back: differs.conflict + differs.waiting, marked };
 }
 
 /** How many votes a reviewer cast from `since` on. */

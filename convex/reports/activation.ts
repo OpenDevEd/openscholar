@@ -1,4 +1,4 @@
-import { sharedQuery, forConnections } from "../lib/userActions";
+import { actingArg, sharedQuery, forConnections, sessionAction } from "../lib/userActions";
 // Activating a report (#1261): what makes its DOI live. Only an admin of the report's workspace activates. A report
 // costs its licence's price, in US dollars, set on Admin > Publications (`priceOf`). It is paid from the workspace's
 // publication balance, which Autumn keeps (lib/billing/plans.ts PUBLICATION_FEATURE): plans and balances given in
@@ -33,7 +33,7 @@ import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costLines, costOf, 
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { MOVED_ON, activatingOwner, byKey, changing, keptVoucher, mayChange, paymentOf, touch } from "./flow";
-import { requireAdmin } from "../admins/access";
+import { requireAdminAs } from "../admins/access";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { standingFor } from "./ownDoi";
@@ -1124,12 +1124,17 @@ async function offFor(ctx: ActionCtx, { workspaceId, userId, code: typed, amount
  * The promotion codes for what a card buys for a report that Stripe takes now, with what each takes off: what a
  * reviewer picks a report's voucher from. A coupon for no plan in particular is for this one too.
  */
-export const codes = action({
+export const { browser: codes, delegated: codesForAccess } = sessionAction({
+  connection: {
+    path: "reports/activation:codes",
+    description:
+      "Lists the promotion codes that take something off publishing a report and still work, for a reviewer to pick a report's voucher from (reports/activation:setCode): each `code` with its coupon's `name`, what it takes `off` (a `share` of the price from 0 to 1, or so many `dollars`), and `once` for an event's code that each person uses one time. Codes are made in the billing dashboard, not here.",
+  },
   args: {},
   returns: reportCodesValidator,
-  handler: async (ctx): Promise<Infer<typeof reportCodesValidator>> => {
+  handler: async (ctx, _args, acting): Promise<Infer<typeof reportCodesValidator>> => {
     await refuseApps(ctx);
-    await ctx.runQuery(internal.reports.activation.reviewer, {});
+    await ctx.runQuery(internal.reports.activation.reviewer, acting);
     const [{ coupons }, usable] = await Promise.all([autumn.coupons(), usablePromotionCodes()]);
     return coupons
       .filter((coupon) => !coupon.plan_ids?.length || coupon.plan_ids.includes(PUBLICATION_TOP_UP_PLAN))
@@ -1148,10 +1153,10 @@ export const codes = action({
 
 /** Refuses anyone but a reviewer, for an action. */
 export const reviewer = internalQuery({
-  args: {},
+  args: actingArg,
   returns: v.null(),
-  handler: async (ctx) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     return null;
   },
 });
@@ -1162,24 +1167,30 @@ export const reviewer = internalQuery({
  * applied makes the card what pays: one taking all of it off leaves nothing to pay, and approving the report then puts
  * it live (`activateApproved`).
  */
-export const setCode = action({
+export const { browser: setCode, delegated: setCodeForAccess } = sessionAction({
+  connection: {
+    path: "reports/activation:setCode",
+    description:
+      "Sets the promotion code a report that isn't live yet is paid with, as a reviewer, or takes it off with `code` null: the code is one reports/activation:codes lists. A code is for what a card pays, so setting one makes the card what pays for the report. One that takes everything off leaves nothing to pay, and approving the report then puts it live at once. Refused for a live report, for a code that takes nothing off this report, and while a payment for it is under way.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), code: v.union(v.string(), v.null()) },
   returns: v.null(),
-  handler: async (ctx, { key, code }) => {
+  handler: async (ctx, { key, code }, acting) => {
     await refuseApps(ctx);
-    const report = await ctx.runQuery(internal.reports.activation.codeFor, { key });
+    const report = await ctx.runQuery(internal.reports.activation.codeFor, { key, ...acting });
     const voucher = code === null ? null : { code: code.trim(), off: await offFor(ctx, { workspaceId: report.workspaceId, userId: report.ownerId, code, amount: report.price }) };
-    await ctx.runMutation(internal.reports.activation.keepCode, { key, voucher });
+    await ctx.runMutation(internal.reports.activation.keepCode, { key, voucher, ...acting });
     return null;
   },
 });
 
 /** A report whose code a reviewer sets, as `setCode` quotes it: refused for anyone but a reviewer, and for one already live. */
 export const codeFor = internalQuery({
-  args: { key: v.string() },
+  args: { key: v.string(), ...actingArg },
   returns: v.object({ workspaceId: v.id("workspaces"), ownerId: v.id("users"), price: v.number() }),
-  handler: async (ctx, { key }) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { key, actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     const report = await byKey(ctx, key);
     if (!report) throw createError("NOT_FOUND", "This report was discarded.");
     if (report.status === "live") throw createError("CONFLICT", MOVED_ON);
@@ -1188,10 +1199,10 @@ export const codeFor = internalQuery({
 });
 
 export const keepCode = internalMutation({
-  args: { key: v.string(), voucher: v.union(voucherValidator, v.null()) },
+  args: { key: v.string(), voucher: v.union(voucherValidator, v.null()), ...actingArg },
   returns: v.null(),
-  handler: async (ctx, { key, voucher }) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { key, voucher, actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     const report = await byKey(ctx, key);
     if (!report) throw createError("NOT_FOUND", "This report was discarded.");
     if (report.status === "live") throw createError("CONFLICT", MOVED_ON);

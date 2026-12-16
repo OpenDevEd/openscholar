@@ -9,6 +9,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "../_generated/server";
 import { getCurrentUser, getIdentity } from "../lib/auth";
 import { appClientId } from "../lib/appCalls";
+import { actingArg, signedInAs } from "../lib/userActions";
 import { isAdmin } from "../admins/access";
 import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
@@ -73,9 +74,11 @@ async function downloadName(ctx: QueryCtx, report: Doc<"reports">, part: "pdf" |
  * held by an app would otherwise open every report's.
  */
 export const keptFile = internalQuery({
-  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover"), v.literal("next")) },
+  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover"), v.literal("next")), ...actingArg },
   returns: namedFile,
-  handler: async (ctx, { key, part }) => {
+  handler: async (caller, { key, part, actingAs }) => {
+    // A reviewer's connection asks as the admin it acts for (./review.ts `fileForAccess`).
+    const ctx = await signedInAs(caller, actingAs);
     const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
     const report = user ? await byKey(ctx, key) : null;
     const file = part === "pdf" ? report?.pdf?.file : part === "next" ? report?.nextPdf?.file : report?.cover?.file;

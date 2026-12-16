@@ -284,6 +284,9 @@ the admin permission in phase 4, and deleting an organization (section 5).
 
 ### Site administration (9)
 
+"No" was the state when this list was written. Since phase 4 (16 December
+2026) each runs for an admin whose connection holds Administer Openscholar.
+
 | Action | Needs | In the API today | Notes |
 |---|---|---|---|
 | `organizations/libraryAccess:list` | admin | no |  |
@@ -334,11 +337,24 @@ which differ from the page's own where one action replaced several calls.
 | Publishing | `reports/flow:discardChanges`, `reports/communityPdf:answer` (and `question`, a read) | publish | same |
 | Publishing | `reports/nextPdf:dropNextPdfFor` | prepare + publish | same |
 | People | `organizations/manage:setLogo`, `billing/seats:counts` | people, read | an upload from the page; the billing page's count |
-| Community setup (phase 3) | `evidenceLibraries/mutations:retrySetup`, `activateConfiguration`, `evidenceLibraries/operations:queueOperation`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
-| Community setup (phase 3) | `evidenceLibraries/addressActions:checkAddress`, `reserveAddress`, `moveLibraryAddress`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain`, `evidenceLibraries/domains:chooseMainAddress`, `stageMainDomainRemoval` | communities | same |
-| Community setup (phase 3) | `evidenceLibraries/versions:startRuntimeUpdate`, `restoreRevision`, `setDomainPrimary`, `evidenceLibraries/digests/manualActions:send` | communities | same |
-| Community setup (phase 3) | `evidenceLibraries/organizationGrants:grant`, `changeRole`, `remove` | communities | "where its owner sees which organizations it reaches" |
+| Community setup (phase 3) | `evidenceLibraries/assistant:putLive` run by a connection on a community not yet live, which is its launch; `evidenceLibraries/mutations:retrySetup`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
+| Community setup (phase 3) | `evidenceLibraries/addressActions:moveLibraryAddress`, `evidenceLibraries/updates:getAddressNotice`, `evidenceLibraries/domains:listDomains`, `chooseMainAddress`, `stageMainDomainRemoval`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain` | communities | same |
+| Community setup (phase 3) | `evidenceLibraries/versions:listVersionRows`, `startRuntimeUpdate`, `restoreRevision`, `setDomainPrimary`, `evidenceLibraries/updates:check`, `evidenceLibraries/digests/manualActions:send` | communities | same |
+| Community setup (phase 3) | `evidenceLibraries/organizationGrants:grantable`, `grant`, `changeRole`, `remove`, `evidenceLibraries/invitationActions:inviteOrganization` | communities | "where its owner sees which organizations it reaches" |
 | Community setup | `evidenceLibraries/uploads:place`, `clear`, `authors/photos:save` | communities | "The assistant has no file of its own to upload" |
+
+Phase 3 as it shipped (16 December 2026) differs from the rows first planned.
+The page's one button both launches a draft and puts a later draft live, so a
+connection has one action for both, `putLive`, and the built-in assistant still
+leaves a first launch to the page (answer 3). The draft now shows a launch or a
+change that is `underway`, and for a failed one its `operationId` and whether it
+can be tried again. `checkAddress` and `reserveAddress` stay with the page:
+`startLibrary` reserves the address a name gives. `operations:queueOperation`
+stays closed: no page calls it and nothing runs what it queues. Four reads were
+added because the changes need what they return: the domains with their DNS
+records, the versions, the address notice and the organizations a community can
+be shared with. A domain of the person's own still needs DNS records set where
+that domain is managed, which no connection can do.
 
 Uploads for all of these go through one action, `files/uploads:start`, with a
 purpose: `report-pdf`, `report-supplement`, `report-cover`, `screening-file`,
@@ -370,14 +386,42 @@ Needs Administer Openscholar. Offered, found and listed only for an admin.
 
 | Admin page | Actions |
 |---|---|
-| Publishing | `reports/review:page`, `get`, `agreement`, `decide`, `decideChanges`, `setFileAccess`, `reports/checks:editDetails`, `reports/nextPdf:attachNextPdfAsReviewer`, `dropNextPdfAsReviewer`, `reports/registration:retry`, `reports/activation:codes`, `setCode` |
+| Publishing | `reports/review:page`, `get`, `agreement`, `file`, `decide`, `decideChanges`, `setFileAccess`, `reports/checks:editDetails`, `reports/nextPdf:attachNextPdfAsReviewer`, `dropNextPdfAsReviewer`, `reports/registration:retry`, `reports/activation:codes`, `setCode` |
 | Publishing settings | `reports/settings:admin`, `update`, `follow`, `setMetadataModel`, `saveCheck`, `switchCheck`, `removeCheck`, `setAgreement`, `reports/intake:admin`, `save`, `reports/publicationActions:save` |
 | Workspace publishing | `reports/settings:workspace`, `organizations/libraryAccess:list`, `count`, `listPeople`, `countPeople`, `set`, `setPerson` |
 | Admins | `admins/queries:listAdmins`, `countAdmins`, `listCandidates`, `amI`, `links`. Adding and removing too (`admins/mutations:addUser`, `remove`, `admins/invitations:invite`, `resend`): answer 1 in the plan |
 | Models | `models/admin:listModels`, `summary`, `setOffered`, `aiModelConfig/queries:presetPicks`, `aiModelConfig/admin:setPresetPick` |
-| AI | `ai/freeQueries:settings`, `setPick`, `setLimits`, `featureFlags/admin:setEnabled` |
+| AI | `ai/freeQueries:settings`, `setPick`, `setLimits`, `featureFlags/admin:switches`, `setEnabled` |
 | Community releases | `evidenceLibraries/releases:overview`, `setChannel`, `startRollout`, `steerRollout` |
 | Communities | the community actions in sections 1 and 3, for any community |
+
+As built on 16 December 2026 (#1864), where the code differed from this table:
+
+- **No reach over other people's communities.** The last row assumed an admin
+  can edit any community. No page gives them that: an admin's only say over
+  communities is which workspaces may create them
+  (`organizations/libraryAccess:set`, `setPerson`) and the software releases.
+  A connection gets what the pages have and no more.
+- **`admins/queries:amI` is left out.** It is true for everyone who could call
+  it: the brief and `find` already say whether the connection administers.
+- **`reports/review:file` is new.** The reviewer's page shows a report's PDF
+  through the browser's session. A connection gets an address that works for
+  15 minutes instead, for the PDF, the new PDF waiting on a live report, or
+  the cover.
+- **`featureFlags/admin:switches` is new.** The page names each switch in its
+  own text, so a connection had no way to read the keys `setEnabled` takes.
+- **Registrar accounts are saved without their secrets.**
+  `reports/publicationActions:save` takes the settings and uses the tokens
+  already saved. An account that has none is connected on the page (section 5).
+- **Two actions name a person as `personId`.** `admins/mutations:addUser` and
+  `organizations/libraryAccess:setPerson` take `userId` on their pages, which
+  through a connection is whom the call acts for and never an argument.
+- **A reviewer's upload needs no Prepare reports.** With Administer
+  Openscholar, `files/uploads:start` and `finish` take a report's file, for
+  `reports/nextPdf:attachNextPdfAsReviewer`.
+- **The workspace a call names limits nothing.** Admin actions are about all
+  of Openscholar, so a connection given one workspace still reviews every
+  report. The dialog says so beside the permission.
 
 ## 5. Stays on Openscholar's own pages for every agent
 

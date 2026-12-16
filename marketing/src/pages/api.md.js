@@ -1,5 +1,5 @@
 import { discovery } from "../data/site.mjs";
-import { permissions, agentLinks } from "../../../lib/agent-access";
+import { permissions, agentLinks, offered } from "../../../lib/agent-access";
 import { helper } from "../data/agent-helper.mjs";
 
 // How to call the API. What each action does isn't here: the server tells it, to a connection
@@ -115,7 +115,7 @@ args.cursor set to the continueCursor it returned.
 
 ## Permissions
 
-${Object.entries(permissions).map(([k, v]) => "- " + k + " — " + v).join("\n")}
+${offered(Object.keys(permissions), false).map((k) => "- " + k + " — " + permissions[k]).join("\n")}
 
 ## Done on Openscholar's own pages
 

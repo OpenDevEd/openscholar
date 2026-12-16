@@ -1,4 +1,4 @@
-import { query } from "../_generated/server";
+import { sessionQuery } from "../lib/userActions";
 import { taskModels } from "../ai/serverModel";
 import { PRESET_KEYS, type PresetKey } from "../../lib/ai/tasks";
 import { presetPicksValidator } from "./validators";
@@ -6,7 +6,12 @@ import { presetSettings } from "./settings";
 import { refuseApps } from "../lib/auth";
 
 /** What each preset runs every task on. A missing or unavailable model shows as null. */
-export const presetPicks = query({
+export const { browser: presetPicks, delegated: presetPicksForAccess } = sessionQuery({
+  connection: {
+    path: "aiModelConfig/queries:presetPicks",
+    description:
+      "Gives what each of the four presets people choose between (cheap, fast, balanced, intelligent) runs every AI task on: for each task the model, with its `_id`, name and prices, and the reasoning effort. A task whose model is missing, hidden or retired shows `model: null`, and people on that preset then run it on Balanced's.",
+  },
   args: {},
   returns: presetPicksValidator,
   handler: async (ctx) => {
