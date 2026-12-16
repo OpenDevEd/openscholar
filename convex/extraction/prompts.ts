@@ -5,6 +5,8 @@
  * No `"use node"` directive: this file is pure TS (string + regex).
  */
 
+import { TITLE_EVIDENCE_ID } from "../../lib/extraction/evidence-policy";
+
 export interface ExtractionQuestion {
   key: string;
   question: string;
@@ -145,7 +147,7 @@ ${safeDescription}
   // Strong instructions
   prompt += `INSTRUCTIONS - FOLLOW EXACTLY:
 1. Use ONLY the provided evidence${safeTitle ? ", abstract and title" : " and abstract"}. Do not use outside knowledge.
-2. ${hasEvidence ? "You may cite only evidence IDs listed above." : "In ABSTRACT-ONLY mode, supportEvidenceIds must always be []."}${safeTitle && hasEvidence ? " The title has no evidence ID: where it alone supports the answer, give the answer with supportEvidenceIds []." : ""}
+2. ${hasEvidence ? "You may cite only evidence IDs listed above." : "In ABSTRACT-ONLY mode, supportEvidenceIds must always be []."}${safeTitle && hasEvidence ? ` The title's evidence ID is "${TITLE_EVIDENCE_ID}": cite it, alone or beside passages, where the title supports the answer.` : ""}
 3. ${hasEvidence ? "Do NOT invent IDs and do NOT quote text that is not in the evidence list." : "Do not invent evidence IDs."}
 4. Prefer a best-effort answer when support is suggestive but incomplete.
 5. If there is no support at all, set answer to null and supportEvidenceIds to [].

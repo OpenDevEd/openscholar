@@ -143,6 +143,12 @@ export function normalizeExtractionOutputForQuestion(
   };
 }
 
+/**
+ * The ID a model cites for the paper's title (convex/extraction/prompts.ts). The title is no passage of the
+ * paper's text: an answer that rests on it alone is kept and shows no citation.
+ */
+export const TITLE_EVIDENCE_ID = "title";
+
 export function validateSupportEvidenceIds(
   supportEvidenceIds: string[],
   evidencePool: RetrievalCandidate[],
@@ -179,6 +185,18 @@ export function applyEvidencePolicy(params: {
       citationStatus: "grounded",
       strictNull: false,
       selectedCandidates: params.validated,
+    };
+  }
+
+  // The title bears the answer out and no passage does. An uncited answer is shown beside the nearest passages;
+  // beside this one they would read as its evidence, and they are not.
+  if (params.extracted.answer !== null && params.extracted.supportEvidenceIds.includes(TITLE_EVIDENCE_ID)) {
+    return {
+      answer: params.extracted.answer,
+      confidence: Math.min(params.extracted.confidence, BEST_EFFORT_CONFIDENCE_CAP),
+      citationStatus: "best_effort",
+      strictNull: false,
+      selectedCandidates: [],
     };
   }
 

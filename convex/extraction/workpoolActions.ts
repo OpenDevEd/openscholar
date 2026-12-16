@@ -59,6 +59,7 @@ import {
   normalizeExtractionOutputForQuestion,
   sanitizeArrayAnswer,
   STRICT_NULL_CONFIDENCE_CAP,
+  TITLE_EVIDENCE_ID,
   validateSupportEvidenceIds,
   type Citation,
   type CitationStatus,
@@ -386,7 +387,7 @@ async function extractQuestionAnswerFromAbstract(params: {
     );
     const byId = new Map(evidence.units.map(unit => [unit.evidenceId, unit]));
     const supportIds = dedupeEvidenceIds(extracted.supportEvidenceIds);
-    const rejectedEvidenceIds = supportIds.filter(id => !byId.has(id));
+    const rejectedEvidenceIds = supportIds.filter(id => !byId.has(id) && id !== TITLE_EVIDENCE_ID);
     if (rejectedEvidenceIds.length) console.warn("[extractAbstractOnly] rejected evidence IDs", { paperId: params.paperId, questionKey: question.key, rejectedCount: rejectedEvidenceIds.length, rejectedEvidenceIds });
     const selected = extracted.answer === null ? [] : supportIds.flatMap(id => byId.has(id) ? [byId.get(id)!] : []).slice(0, MAX_CITATIONS);
     const policy = applyAbstractOnlyPolicy({ extracted, pdfEnabled: params.pdfEnabled, validatedCount: selected.length });
