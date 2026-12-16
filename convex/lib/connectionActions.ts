@@ -1,0 +1,39 @@
+/**
+ * The actions only connections run (lib/access-operations.ts), in one list: each is the internal
+ * function a call reaches, which carries what an agent is told about it (`forConnections`).
+ * The built-in assistant has no tool for these, so none is in `userActionRegistry.ts`.
+ * `npm run check:user-actions` fails when an operation that isn't a registered action is missing here.
+ */
+import { estimateJobForAccess } from "../extraction/queries/costs";
+import { finishForAccess as finishUploadForAccess, startForAccess as startUploadForAccess } from "../files/uploads";
+import { activateForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess } from "../reports/activation";
+import { runForAccess as runChecksForAccess } from "../reports/checks";
+import {
+  addBylineForAccess, agreementForAccess, attachPdfForAccess, backToChecksForAccess, chooseLandingForAccess, choosePaymentForAccess, goToForAccess, mintAgainForAccess, readAgainForAccess,
+  requestChangesReviewForAccess, requestReviewForAccess, saveDetailsForAccess, setFileAccessForAccess, signForAccess, startUploadForAccess as startReportUploadForAccess, typeChangesForAccess,
+} from "../reports/flow";
+import { attachNextPdfForAccess, startNextUploadForAccess } from "../reports/nextPdf";
+import { changeForAccess as changeDoiForAccess, recheckForAccess as recheckDoiForAccess } from "../reports/ownDoi";
+import { forAuthorsForAccess } from "../reports/settings";
+import { sayForAccess } from "../screening/discussion";
+import { createForAccess, estimateForAccess as estimateScreeningForAccess, finishForAccess, modelsForAccess, pauseForAccess, resumeForAccess, syncForAccess } from "../screening/screenings";
+import { setupForAccess } from "../screening/view";
+import { resolveForAccess, voteForAccess, voteManyForAccess } from "../screening/voting";
+import type { ForConnections } from "./userActions";
+
+/** A function a connection's call reaches, as the list reads it: what it is told, and the arguments it checks. */
+type Told = Partial<ForConnections> & { exportArgs?: () => string };
+
+const FUNCTIONS: readonly object[] = [
+  forAuthorsForAccess, agreementForAccess, signForAccess, mintAgainForAccess, setFileAccessForAccess, saveDetailsForAccess, chooseLandingForAccess, goToForAccess, choosePaymentForAccess,
+  backToChecksForAccess, readAgainForAccess, addBylineForAccess, startReportUploadForAccess, attachPdfForAccess, requestReviewForAccess, requestChangesReviewForAccess, typeChangesForAccess,
+  changeDoiForAccess, recheckDoiForAccess, startNextUploadForAccess, attachNextPdfForAccess, startUploadForAccess, finishUploadForAccess, runChecksForAccess, quoteCodeForAccess,
+  estimateActivationForAccess, activateForAccess, setupForAccess, modelsForAccess, estimateScreeningForAccess, syncForAccess, createForAccess, pauseForAccess, resumeForAccess, finishForAccess,
+  voteForAccess, voteManyForAccess, resolveForAccess, sayForAccess, estimateJobForAccess,
+];
+
+export const CONNECTION_ACTIONS = FUNCTIONS.map((fn) => {
+  const { connection, exportArgs } = fn as Told;
+  if (!connection || !exportArgs) throw new Error("A function in CONNECTION_ACTIONS says nothing of itself: define it with `forConnections`, or give its shared definition a `connection`.");
+  return { ...connection, args: () => JSON.parse(exportArgs.call(fn)) as import("./actionSchema").Json };
+});

@@ -3,6 +3,7 @@ import { api, internal } from "../_generated/api";
 import { give, paper } from "../screening/reviewers.test-support";
 import { setupScreeningWorkpool } from "../screening/workpool.test-support";
 import { setup, uploaded, type World } from "../reports/reports.test-support";
+import { permissions } from "../../lib/agent-access";
 import type { Scope } from "./validators";
 
 beforeEach(() => {
@@ -260,4 +261,112 @@ it("retires expired keys and limits setup per source", async () => {
   expect((await send(w, "/device", { name: "Laptop" })).status).toBe(429);
   const second = await w.t.fetch("/access/device", { method: "POST", headers: { "X-Forwarded-For": "192.0.2.44" }, body: JSON.stringify({ name: "Second" }) });
   expect(second.status).toBe(200);
+});
+
+const grantOf = async (w: World) => (await w.author.query(api.access.grants.list, { paginationOpts: { numItems: 100, cursor: null } })).page[0];
+const collectionsOf = async (w: World, token: string) => (await send(w, "", { operation: "library/collections:listCollections", workspaceId: w.own, args: { paginationOpts: { numItems: 50, cursor: null } } }, token)).result.page as Array<{ name: string }>;
+
+it("tells a connection what it may run, and refuses the rest by the permission it lacks", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read"]);
+  const brief = await send(w, "", { operation: "brief" }, token);
+  expect(brief.status).toBe(200);
+  expect(brief.result.workspaces.map((workspace: { workspaceId: string }) => workspace.workspaceId)).toEqual([w.own]);
+  expect(brief.result.brief).toContain("Notebook");
+  const names = (found: { result: { actions?: Array<{ name: string }>; more?: string[]; index?: Array<{ name: string }> } }) => [...(found.result.actions ?? []), ...(found.result.index ?? [])].map((action) => action.name).concat(found.result.more ?? []);
+  const all = names(await send(w, "", { operation: "find" }, token));
+  expect(all).toContain("library/collections:listCollections");
+  expect(all).not.toContain("library/collections:createCollection");
+  expect(names(await send(w, "", { operation: "find", args: { keywords: "invite member organization" } }, token))).not.toContain("organizations/manage:invite");
+  const whole = await send(w, "", { operation: "find", args: { names: ["library/collections:createCollection"] } }, token);
+  expect(whole.result.actions[0]).toMatchObject({ name: "library/collections:createCollection", changes: true, arguments: expect.stringContaining("name: string"), missing: [permissions.organize] });
+  const refused = await send(w, "", { operation: "library/collections:createCollection", workspaceId: w.own, requestId: "c1", args: { name: "Tutoring" } }, token);
+  expect(refused).toMatchObject({ status: 403, message: expect.stringMatching(/https:\/\/openscholar\.test\/settings\/connections\?connection=\w+&allow=organize/) });
+  // A name that isn't an action's says how to find one. A registered action no connection runs says why. Site administration is answered as unknown.
+  expect((await send(w, "", { operation: "library/collections:nope", workspaceId: w.own }, token)).message).toContain("find");
+  expect((await send(w, "", { operation: "organizations/manage:deleteOrganization", workspaceId: w.own }, token)).message).toContain("settings page");
+  expect((await send(w, "", { operation: "admins/queries:listAdmins", workspaceId: w.own }, token)).message).toContain("No action is named");
+});
+
+it("runs what the built-in assistant would stop to ask about, under the permission the person gave", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "organize"]);
+  const made = await send(w, "", { operation: "library/collections:createCollection", workspaceId: w.own, requestId: "c1", args: { name: "Tutoring" } }, token);
+  // What reverses a change comes back as a call to send.
+  expect(made).toMatchObject({ status: 200, result: { undo: { operation: "library/collections:deleteCollection", args: { collectionId: made.result.id } } } });
+  // Deleting a collection can't be undone, so the assistant asks first. A connection's permission is the person's standing yes.
+  expect(await send(w, "", { operation: "library/collections:deleteCollection", workspaceId: w.own, requestId: "d1", args: { collectionId: made.result.id } }, token)).toMatchObject({ status: 200 });
+  expect(await collectionsOf(w, token)).toEqual([]);
+});
+
+it("makes a bulk change as one call, answers a retry from it, and undoes it by its requestId", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "organize"]);
+  const many = { operation: "run_many", workspaceId: w.own, requestId: "bulk-1", args: { name: "library/collections:createCollection", each: [{ name: "One" }, { name: "Two" }, { name: "" }] } };
+  const first = await send(w, "", many, token);
+  expect(first).toMatchObject({ status: 200, result: { made: 2, failed: 1, undo: { operation: "undo", args: { change: "bulk-1" } } } });
+  expect(await send(w, "", many, token)).toEqual(first);
+  expect((await collectionsOf(w, token)).map((collection) => collection.name).sort()).toEqual(["One", "Two"]);
+  // An action that reads, spends, or isn't one change of a registered action can't be run many times in a call.
+  expect((await send(w, "", { ...many, requestId: "bulk-2", args: { name: "library/collections:listCollections", each: [{}] } }, token)).status).toBe(400);
+  // Only the connection that holds the action's permission undoes it, in the workspace it was made in.
+  const reader = await w.author.action(api.access.keys.issue, { request: { fields: { ...fields(w), name: "Reader" }, days: 30 } });
+  expect((await send(w, "", { operation: "undo", workspaceId: w.own, args: { change: "bulk-1" } }, reader)).status).not.toBe(200);
+  expect(await send(w, "", { operation: "undo", workspaceId: w.own, args: { change: "bulk-1" } }, token)).toMatchObject({ status: 200, result: { reversed: 2 } });
+  expect(await collectionsOf(w, token)).toEqual([]);
+  expect(await send(w, "", { operation: "undo", workspaceId: w.own, args: { change: "bulk-1" } }, token)).toMatchObject({ status: 200, result: { reversed: 0 } });
+  expect(await w.t.run((ctx) => ctx.db.query("accessUndos").collect())).toEqual([]);
+});
+
+it("changes every paper of a set in one call and puts the change back", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "organize"]);
+  for (const [paper, title] of [["https://openalex.org/W1", "One"], ["https://openalex.org/W2", "Two"]]) await w.author.mutation(api.library.mutations.saveToLibrary, { workspaceId: w.own, paper, title, rating: 2 });
+  const ratings = async () => (await w.t.run((ctx) => ctx.db.query("libraryItems").collect())).map((item) => item.rating).sort();
+  const rated = await send(w, "", { operation: "change_papers", workspaceId: w.own, requestId: "rate-1", args: { papers: { kind: "saved" }, do: "rate", rating: 5 } }, token);
+  expect(rated).toMatchObject({ status: 200, result: { papers: 2, made: 2 } });
+  expect(await ratings()).toEqual([5, 5]);
+  expect(await send(w, "", { operation: "undo", workspaceId: w.own, args: { change: "rate-1" } }, token)).toMatchObject({ status: 200, result: { reversed: 2 } });
+  expect(await ratings()).toEqual([2, 2]);
+});
+
+it("keeps a connection limited to some workspaces out of communities and workspaces it wasn't given", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "screen", "people", "communities"]);
+  const libraryId = await w.t.run((ctx) => ctx.db.insert("evidenceLibraries", { workspaceId: w.lab, name: "Library", slug: "library", state: "active", createdByClerkUserId: "orgadmin", updatedByClerkUserId: "orgadmin", createdAt: 1, updatedAt: 1 } as never));
+  const team = { operation: "evidenceLibraries/assistant:team", workspaceId: w.own, args: { libraryId } };
+  // The community is in the organization's workspace, which the person is in and this connection wasn't given.
+  expect((await send(w, "", team, token)).status).toBe(403);
+  // Named inside a screening's source, it is the same community.
+  const source = { operation: "screening/screenings:sync", workspaceId: w.own, requestId: "s1", args: { sources: [{ name: "Library", set: { kind: "evidenceLibrary", libraryId, source: { library: true } } }] } };
+  expect((await send(w, "", source, token)).status).toBe(403);
+  expect((await send(w, "", { operation: "workspaces/move:move", workspaceId: w.own, requestId: "m1", args: { kind: "collection", id: "x", to: w.lab } }, token)).status).toBe(403);
+  const { id } = await grantOf(w);
+  await w.author.mutation(api.access.grants.save, { id, fields: { ...fields(w, ["read", "people", "communities"]), workspaces: null } });
+  expect((await send(w, "", team, token)).status).toBe(200);
+});
+
+it("counts what a connection's call holds where the hold is taken, and gives back what it didn't spend", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "spend"]);
+  const { id: grant } = await grantOf(w);
+  const userId = w.authorId;
+  const used = async () => (await send(w, "", { operation: "workspaces" }, token)).result.used;
+  const accessCall = await w.t.run((ctx) => ctx.db.insert("accessCalls", { grant, workspace: w.own, operation: "research/web:search", maximum: 10 }));
+  const hold = (chargeId: string, credits: number) => w.t.mutation(internal.billing.charge.hold, { userId, workspaceId: w.own, chargeId, credits, expiresAt: Date.now() + 60_000, accessCall });
+  // More than the call allows holds nothing.
+  await expect(hold("over", 11)).rejects.toThrow(/exceed/);
+  expect(await w.t.run((ctx) => ctx.db.query("billingHolds").collect())).toEqual([]);
+  await hold("search", 10);
+  expect(await used()).toBe(10);
+  // Settled at what it cost, the rest is the connection's again.
+  await w.t.mutation(internal.billing.charge.recordUsage, { userId, workspaceId: w.own, chargeId: "search", credits: 4, kind: "search", description: "Web search", createdAt: Date.now() });
+  expect(await used()).toBe(4);
+  // A hold given back whole costs the connection nothing.
+  await hold("released", 6);
+  expect(await used()).toBe(10);
+  await w.t.mutation(internal.billing.charge.endHold, { chargeId: "released" });
+  expect(await used()).toBe(4);
+  // A call that spends says the most it may hold.
+  expect((await send(w, "", { operation: "research/web:search", workspaceId: w.own, args: { query: "tutoring" } }, token)).status).toBe(400);
 });

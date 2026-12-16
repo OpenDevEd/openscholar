@@ -247,6 +247,11 @@ export async function summaryOf(ctx: Pick<QueryCtx, "db">, actor: InWorkspace, {
  * limit), and a screening whose models are reading now, which a new one's models would wait behind.
  */
 export const { browser: setup, delegated: setupForAccess } = sharedQuery({
+  connection: {
+    path: "screening/view:setup",
+    description:
+      "Reads what starting a screening in the workspace depends on: the person starting it, the credits the workspace has for AI models, what its plan gives one screening (`limits.papers`, `limits.models` and how many papers are read at once), and under `reading` a screening whose models are reading now, which a new one's models would wait behind.",
+  },
   args: {},
   returns: v.object({ me: personValidator, credits: v.number(), limits: v.object({ papers: v.number(), models: v.number(), atOnce: v.number() }), reading: v.optional(aheadValidator) }),
   handler: async (ctx, { userId, workspaceId }) => {

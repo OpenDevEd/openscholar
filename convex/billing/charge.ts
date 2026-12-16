@@ -25,7 +25,7 @@
 import { v, type Infer } from "convex/values";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { autumn, AutumnError } from "./autumn";
 import { customerOf, requestRefresh, zeroCachedBalance } from "./accounts";
 import { billingUsageFields, usageKindValidator } from "./validators";
@@ -106,22 +106,34 @@ export const charged = internalQuery({
 });
 
 /**
+ * Gives a connection back what a hold of its call held and didn't spend, so the connection is
+ * counted what the call cost. Against the month the hold was counted in (access/budget.ts).
+ */
+async function uncount(ctx: MutationCtx, hold: Pick<Doc<"billingHolds">, "accessCall" | "credits">, spent: number) {
+  if (!hold.accessCall || hold.credits <= spent) return;
+  const call = await ctx.db.get("accessCalls", hold.accessCall);
+  if (call?.credits) await adjust(ctx, hold.accessCall, -Math.min(call.credits, hold.credits - spent), call.month);
+}
+
+/**
  * Records a hold before Autumn takes it. Self-hosted Autumn never expires
  * locks, so the hold schedules its own release at the expiry time; settling
  * cancels it.
  */
 export const hold = internalMutation({
   // Returns who to hold the credits on: the paying workspace's customer, as the member's seat in a Team organization.
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), chargeId: v.string(), credits: v.number(), expiresAt: v.number(), spend: v.optional(v.literal(true)) },
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), chargeId: v.string(), credits: v.number(), expiresAt: v.number(), spend: v.optional(v.literal(true)), accessCall: v.optional(v.id("accessCalls")) },
   returns: v.object(payerValidator),
-  handler: async (ctx, { userId, workspaceId, chargeId, credits, expiresAt, spend }) => {
+  handler: async (ctx, { userId, workspaceId, chargeId, credits, expiresAt, spend, accessCall }) => {
     const { customerId, entityId } = await payerOf(ctx, { workspaceId, userId });
     if (!entityId && (await waitsForSeat(ctx, workspaceId, userId))) throw noSeat();
+    // A connection's call counts what it holds against its own ceilings, and holds nothing past them (access/budget.ts).
+    if (accessCall) await adjust(ctx, accessCall, credits);
     // A job's hold has charges recorded under it: left standing, it is settled with them, never given back whole.
     const release = spend
       ? await ctx.scheduler.runAt(expiresAt, internal.billing.charge.settleSpent, { chargeId, attempt: 0 })
       : await ctx.scheduler.runAt(expiresAt, internal.billing.charge.releaseLock, { userId, chargeId, attempt: 0 });
-    await ctx.db.insert("billingHolds", { userId, workspaceId, chargeId, credits, release, ...(spend ? { spend } : {}) });
+    await ctx.db.insert("billingHolds", { userId, workspaceId, chargeId, credits, release, ...(spend ? { spend } : {}), ...(accessCall ? { accessCall } : {}) });
     return { customerId, ...(entityId ? { entityId } : {}) };
   },
 });
@@ -134,13 +146,15 @@ export const endHold = internalMutation({
     const row = await holdFor(ctx, chargeId);
     if (!row) return null;
     if ((await ctx.db.system.get(row.release))?.state.kind === "pending") await ctx.scheduler.cancel(row.release);
+    await uncount(ctx, row, 0);
     await ctx.db.delete("billingHolds", row._id);
     await requestRefresh(ctx, (await payerOf(ctx, row, row)).workspaceId);
     return null;
   },
 });
 
-type HoldArgs = { userId: Id<"users">; workspaceId: Id<"workspaces">; chargeId: string; credits: number; holdMs?: number; spend?: true };
+/** `accessCall`: the call of a connection the hold is for, which counts it against the connection's ceilings. */
+type HoldArgs = { userId: Id<"users">; workspaceId: Id<"workspaces">; chargeId: string; credits: number; holdMs?: number; spend?: true; accessCall?: Id<"accessCalls"> };
 
 /**
  * Holds `credits` for `chargeId`. Returns false, holding nothing, when the
@@ -165,6 +179,7 @@ export async function holdCredits(ctx: ActionCtx, args: HoldArgs): Promise<"held
     credits: args.credits,
     expiresAt,
     ...(args.spend ? { spend: args.spend } : {}),
+    ...(args.accessCall ? { accessCall: args.accessCall } : {}),
   });
   const result = await autumn.lock({
     ...payer,
@@ -434,7 +449,10 @@ export const recordUsage = internalMutation({
     // Counting it, its job's credits, and re-reading the account are the ledger worker's.
     await insertUsage(ctx, args);
     const row = await holdFor(ctx, args.chargeId);
-    if (row) await ctx.db.delete("billingHolds", row._id);
+    if (row) {
+      await uncount(ctx, row, args.credits);
+      await ctx.db.delete("billingHolds", row._id);
+    }
     if (remaining !== undefined && remaining <= 0) await zeroCachedBalance(ctx, (await payerOf(ctx, args)).workspaceId);
     return true;
   },
@@ -448,7 +466,7 @@ export const recordUsage = internalMutation({
  * The job keeps `chargeId`: its items are charged under it (`settleUnder`), and it is settled
  * once, when the job has ended and its items have been recorded (./spend.ts).
  */
-export const holdSpend = (ctx: ActionCtx, args: { userId: Id<"users">; workspaceId: Id<"workspaces">; chargeId: string; credits: number }) =>
+export const holdSpend = (ctx: ActionCtx, args: { userId: Id<"users">; workspaceId: Id<"workspaces">; chargeId: string; credits: number; accessCall?: Id<"accessCalls"> }) =>
   holdCredits(ctx, { ...args, holdMs: SPEND_HOLD_MS, spend: true });
 
 /** How long after a hold request that never answered its hold is settled: longer than the request can still be on its way. */
@@ -461,9 +479,9 @@ const UNANSWERED_HOLD_MS = 5 * 60_000;
  * if Autumn doesn't answer. A hold request that fails without an answer may have been taken,
  * or may yet be: its hold is settled a few minutes on, with nothing spent under it.
  */
-export async function startHeld<T>(ctx: ActionCtx, { userId, workspaceId, credits, kind }: { userId: Id<"users">; workspaceId: Id<"workspaces">; credits: number; kind: string }, make: (hold: string) => Promise<T>): Promise<T> {
+export async function startHeld<T>(ctx: ActionCtx, { userId, workspaceId, credits, kind, accessCall }: { userId: Id<"users">; workspaceId: Id<"workspaces">; credits: number; kind: string; accessCall?: Id<"accessCalls"> }, make: (hold: string) => Promise<T>): Promise<T> {
   const hold = `${kind}-job:${crypto.randomUUID()}`;
-  const held = await holdSpend(ctx, { userId, workspaceId, chargeId: hold, credits }).catch(async (error) => {
+  const held = await holdSpend(ctx, { userId, workspaceId, chargeId: hold, credits, ...(accessCall ? { accessCall } : {}) }).catch(async (error) => {
     await ctx.runMutation(internal.billing.charge.laterSpent, { chargeId: hold, attempt: 0, delay: UNANSWERED_HOLD_MS });
     throw error;
   });
@@ -580,10 +598,7 @@ export const endSpent = internalMutation({
     const row = await holdFor(ctx, chargeId);
     if (!row) return null;
     const over = Math.max(0, spent - row.credits);
-    if (row.accessCall && row.credits > spent) {
-      const call = await ctx.db.get("accessCalls", row.accessCall);
-      if (call?.credits) await adjust(ctx, row.accessCall, -Math.min(call.credits, row.credits - spent), call.month);
-    }
+    await uncount(ctx, row, spent);
     // The last item recorded under the hold: the correction is dated with it, so it lands in the month it offsets (#652).
     const item = over > 0 ? await ctx.db.query("billingHoldItems").withIndex("by_under", (q) => q.eq("under", chargeId)).order("desc").first() : null;
     const charged = item && (await usageFor(ctx, item.chargeId));

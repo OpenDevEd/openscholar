@@ -1,6 +1,6 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
-import { operations } from "../../lib/access-operations";
+import { CHANGE_PAPERS_NEEDS, bulkNeeds, bulkable, isCall, operations } from "../../lib/access-operations";
 import { permissions, usedThisMonth, type Permission } from "../../lib/agent-access";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery } from "../lib/functions";
@@ -9,33 +9,61 @@ import { writeAuditLogRecord } from "../lib/audit";
 import { createError } from "../lib/errors";
 import { rateLimit } from "../lib/rateLimit";
 import { workspaceValidator, workspacesAction } from "../organizations/queries";
-import { actorFor, personalWorkspaceOf } from "../workspaces/actor";
+import { actorFor, actorIn, personalWorkspaceOf } from "../workspaces/actor";
 import { adjust } from "./budget";
+import { settingsUrl } from "./grants";
 import { scope } from "./validators";
 
 const denied = () => createError("FORBIDDEN", "No access to this workspace or resource.");
 function requirePermission(grant: Doc<"accessGrants">, key: Permission) {
-  if (!grant.permissions.includes(key)) throw createError("FORBIDDEN", "Missing permission: " + permissions[key]);
+  if (!grant.permissions.includes(key)) throw createError("FORBIDDEN", `This connection lacks the permission "${permissions[key]}". Only the person can switch it on. Give them this link, which opens the connection with it ready to save: ${settingsUrl({ connection: grant._id, allow: key })}`);
 }
 
+/**
+ * Checks a call before anything runs: the credential, the workspace, the permissions the
+ * action needs, and what a connection limited to some workspaces may not reach from them.
+ * A change, a bulk change and a call that spends get a row of their own, which a retry of
+ * the same requestId is answered from. `of` is the action a run_many call runs, and `change`
+ * the requestId of the bulk change an undo call puts back.
+ */
 export const authorize = internalMutation({
   args: {
     digest: v.string(), operation: v.string(), workspaceId: v.optional(v.id("workspaces")),
     requestId: v.optional(v.string()), fingerprint: v.optional(v.string()), maximum: v.optional(v.number()),
     screening: v.optional(v.id("screeningJobs")), report: v.optional(v.string()), organize: v.optional(v.boolean()),
     charge: v.optional(v.boolean()), readsModels: v.optional(v.boolean()),
+    of: v.optional(v.string()), change: v.optional(v.string()), libraries: v.optional(v.array(v.string())), destinations: v.optional(v.array(v.string())), helper: v.optional(v.string()),
   },
-  returns: v.object({ userId: v.id("users"), grant: v.id("accessGrants"), call: v.optional(v.id("accessCalls")), replay: v.optional(v.string()), failed: v.optional(v.boolean()), name: v.string(), permissions: scope.fields.permissions, monthlyCredits: v.optional(v.number()), used: v.number() }),
-  handler: async (ctx, { digest, operation, workspaceId, requestId, fingerprint, maximum, screening, report, organize, charge, readsModels }) => {
+  returns: v.object({
+    userId: v.id("users"), grant: v.id("accessGrants"), call: v.optional(v.id("accessCalls")), replay: v.optional(v.string()), failed: v.optional(v.boolean()),
+    /** The call of the bulk change an undo puts back. */
+    undoes: v.optional(v.id("accessCalls")),
+    name: v.string(), person: v.string(), permissions: scope.fields.permissions, monthlyCredits: v.optional(v.number()), used: v.number(), expires: v.optional(v.number()),
+  }),
+  handler: async (ctx, { digest, operation, workspaceId, requestId, fingerprint, maximum, screening, report, organize, charge, readsModels, of, change, libraries, destinations, helper }) => {
     const grant = await ctx.db.query("accessGrants").withIndex("by_digest", q => q.eq("digest", digest)).unique();
     if (!grant || grant.revoked !== undefined || (grant.expires && grant.expires <= Date.now())) throw createError("UNAUTHENTICATED", "Credential expired or revoked.");
     const user = await requireActiveUser(ctx, grant.owner);
     await rateLimit(ctx, { name: "access-call", key: grant._id, throws: true });
     const entry = operations.get(operation);
-    if (operation !== "workspaces") {
-      if (!entry || !workspaceId || (grant.workspaces && !grant.workspaces.includes(workspaceId))) throw denied();
+    const own = isCall(operation) ? operation : undefined;
+    const bulk = own === "run_many" || own === "change_papers";
+    let undoes: Id<"accessCalls"> | undefined;
+    // workspaces, brief and find are about the connection itself, and name no workspace.
+    if (entry || bulk || own === "undo") {
+      if (!workspaceId || (grant.workspaces && !grant.workspaces.includes(workspaceId))) throw denied();
       await actorFor(ctx, user, workspaceId);
-      for (const key of entry.needs) requirePermission(grant, key);
+      let needs: Permission[] | undefined = entry?.needs;
+      if (own === "run_many") needs = of === undefined ? undefined : bulkable(of)?.needs;
+      if (own === "change_papers") needs = CHANGE_PAPERS_NEEDS;
+      if (own === "undo") {
+        const made = change === undefined ? null : await ctx.db.query("accessCalls").withIndex("by_grant_and_requestId", q => q.eq("grant", grant._id).eq("requestId", change)).unique();
+        if (!made?.of || made.workspace !== workspaceId) throw createError("NOT_FOUND", "This connection made no bulk change with that requestId in this workspace.");
+        needs = bulkNeeds(made.of);
+        undoes = made._id;
+      }
+      if (!needs) throw denied();
+      for (const key of needs) requirePermission(grant, key);
       if (charge) requirePermission(grant, "card");
       if (organize) requirePermission(grant, "organize");
       if (readsModels) requirePermission(grant, "spend");
@@ -44,9 +72,31 @@ export const authorize = internalMutation({
         const row = await ctx.db.query("reports").withIndex("by_key", q => q.eq("key", report)).unique();
         if (row && row.workspaceId !== workspaceId) throw denied();
       }
+      if (grant.workspaces) {
+        // A move's destination is a workspace this connection was given too.
+        for (const to of destinations ?? []) {
+          const destination = ctx.db.normalizeId("workspaces", to);
+          if (destination && !grant.workspaces.includes(destination)) throw denied();
+        }
+        // A community is the person's whichever workspace a call names (evidenceLibraries/assistant.ts), so a connection
+        // limited to some workspaces reaches only the communities in them. One shared with the person from a workspace
+        // they aren't in is theirs alone: it is managed, or changed, only by a connection given their own workspace.
+        const manages = (entry?.write ?? true) || needs.includes("communities");
+        for (const id of libraries ?? []) {
+          const libraryId = ctx.db.normalizeId("evidenceLibraries", id);
+          const home = libraryId && (await ctx.db.get("evidenceLibraries", libraryId))?.workspaceId;
+          if (!home || grant.workspaces.includes(home)) continue;
+          if (await actorIn(ctx, user, home)) throw denied();
+          if (manages && !grant.workspaces.includes(await personalWorkspaceOf(ctx, grant.owner))) throw denied();
+        }
+      }
     }
-    const info = { userId: user._id, grant: grant._id, name: grant.name, permissions: grant.permissions, monthlyCredits: grant.monthlyCredits, used: usedThisMonth(grant, new Date(Date.now())) };
-    if (entry?.write) {
+    const info = {
+      userId: user._id, grant: grant._id, name: grant.name, person: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+      permissions: grant.permissions, monthlyCredits: grant.monthlyCredits, used: usedThisMonth(grant, new Date(Date.now())), ...(grant.expires ? { expires: grant.expires } : {}), ...(undoes ? { undoes } : {}),
+    };
+    const changes = entry?.write || bulk;
+    if (changes) {
       if (!requestId || !fingerprint) throw createError("VALIDATION_ERROR", "Supply a unique requestId for each change.");
       const past = await ctx.db.query("accessCalls").withIndex("by_grant_and_requestId", q => q.eq("grant", grant._id).eq("requestId", requestId)).unique();
       if (past) {
@@ -55,10 +105,11 @@ export const authorize = internalMutation({
         return { ...info, replay: past.result, failed: past.failed };
       }
     }
-    await ctx.db.patch("accessGrants", grant._id, { lastUsed: Date.now(), requests: grant.requests + 1 });
-    await writeAuditLogRecord(ctx, { userId: user.clerkId, action: "access.call", metadata: { grant: grant._id, name: grant.name, operation, ...(workspaceId && { workspaceId }), ...(requestId && { requestId }) } });
-    if (!entry?.write) return info;
-    const call = await ctx.db.insert("accessCalls", { grant: grant._id, workspace: workspaceId, operation, requestId, fingerprint, maximum });
+    await ctx.db.patch("accessGrants", grant._id, { lastUsed: Date.now(), requests: grant.requests + 1, ...(helper && helper !== grant.helper ? { helper } : {}) });
+    await writeAuditLogRecord(ctx, { userId: user.clerkId, action: "access.call", metadata: { grant: grant._id, name: grant.name, operation, ...(of && { of }), ...(workspaceId && { workspaceId }), ...(requestId && changes && { requestId }), ...(change && { change }) } });
+    // A read that spends has a row too, for what it holds to be counted against (./budget.ts). Nothing is answered from it again.
+    if (!changes && entry?.policy !== "spend") return info;
+    const call = await ctx.db.insert("accessCalls", { grant: grant._id, workspace: workspaceId, operation, ...(changes ? { requestId, fingerprint } : {}), maximum, ...(bulk ? { of: own === "run_many" ? of : own } : {}) });
     return { ...info, call };
   },
 });
@@ -73,6 +124,15 @@ export const workspaces = internalQuery({
     const actor = await actorFor(ctx, user, await personalWorkspaceOf(ctx, row.owner));
     const result = await workspacesAction.run(ctx, { ...actor, author: "user" }, { paginationOpts });
     return { ...result, page: result.page.filter(w => !row.workspaces || row.workspaces.includes(w.workspaceId)) };
+  },
+});
+
+/** Counts a read of the public catalogue against its reader's address: it is open to anyone, and loads every action's definition. */
+export const browse = internalMutation({
+  args: { source: v.string() }, returns: v.null(),
+  handler: async (ctx, { source }) => {
+    await rateLimit(ctx, { name: "access-catalogue", key: source, throws: true });
+    return null;
   },
 });
 

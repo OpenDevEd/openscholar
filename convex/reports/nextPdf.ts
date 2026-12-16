@@ -57,6 +57,11 @@ async function waiting(ctx: MutationCtx, report: Doc<"reports">) {
 
 /** Whether a live report takes a new PDF now, asked before the browser sends one, so a refusal comes before the upload. */
 export const { browser: startNextUpload, delegated: startNextUploadForAccess } = sharedMutation({
+  connection: {
+    path: "reports/nextPdf:startNextUpload",
+    description:
+      "Says whether a live report takes a new PDF now, before one is sent: refused once the time for replacing it has passed (`pdfUntil` in reports/flow:get, 30 days after Zenodo published the record), while its checks run and while its DOI is still being registered. Changes nothing.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -111,6 +116,12 @@ export { drop as dropNextPdf };
 
 /** The author, or an admin of its workspace, gives a live report a new PDF with their corrections. */
 export const { browser: attachNextPdf, delegated: attachNextPdfForAccess } = sharedMutation({
+  connection: {
+    path: "reports/nextPdf:attachNextPdf",
+    description:
+      "Gives a live report a corrected PDF, by the file ID an upload returned, for its author or an admin of its workspace. It is read as the first was, and reports/flow:get shows it under `nextPdf`, with the details read from it under `nextRead`. `bylineBy`, `cover` and `coverShape` mean what they do on reports/flow:attachPdf. " +
+      "The public record keeps the old PDF until the corrections are checked with reports/checks:run and go live. Returns null when it took the file, or the reason it didn't, as text.",
+  },
   args: attachArgs,
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, ...upload }) => {

@@ -90,6 +90,15 @@ The assistant can do everything a user can, through the same actions
   their page (money, secrets, putting a library live, site administration);
   and pending user actions, with the issue that will register them. Plumbing
   is never a place for a missing user action.
+- Outside agents run the same actions through a connection
+  (`plans/agent-access/README.md`). A registered action also gets a line in
+  `lib/access-operations.ts` with the permission a connection needs, or a
+  reason under `withheld` there. An action only connections run is defined
+  with `forConnections` and listed in `convex/lib/connectionActions.ts`. The
+  same check fails on an action missing from both, on one whose description
+  speaks to the built-in assistant, and on a shipped action name that goes.
+  A change to `marketing/src/scripts/agent-client.mjs` raises
+  `HELPER_VERSION` in `lib/agent-access.ts`.
 - Tools address records by ID. The assistant changes what a user sees by
   changing the Convex record the page renders.
 - Reading at scale runs through OpenScholar's own features (screening,

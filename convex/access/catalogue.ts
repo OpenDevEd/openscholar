@@ -1,0 +1,189 @@
+/**
+ * What a connection can do, as it is told it: every action lib/access-operations.ts lets it run,
+ * with what the action's own definition says of it. Registered actions say it in their registry
+ * entry, the ones only connections run on their function (convex/lib/connectionActions.ts).
+ * Apart from ./calls.ts and ./http.ts because it loads both lists: only `find`, an estimate
+ * and a refused call's arguments read it, never an ordinary call.
+ */
+import { v } from "convex/values";
+import { conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
+import { permissions, type Permission } from "../../lib/agent-access";
+import { ranked, toolName } from "../../lib/assistant/actions";
+import { argumentsOf, jsonOf } from "../lib/actionSchema";
+import { CONNECTION_ACTIONS } from "../lib/connectionActions";
+import { createError } from "../lib/errors";
+import { internalQuery } from "../lib/functions";
+import { USER_ACTIONS } from "../lib/userActionRegistry";
+import { actingAs } from "../lib/userActions";
+
+/** The built-in assistant's name for each registered action's tool, which its descriptions use for each other. */
+const TOOLS = new Map(USER_ACTIONS.map((entry) => [toolName(entry.path), entry.path]));
+
+/**
+ * A registered action's description as a connection reads it. They are written for the
+ * built-in assistant, which stops to ask the person before some calls, acts in the workspace
+ * of its chat, is handed files inside a reply, and names other actions by its tools. A
+ * connection's permission is the person's standing yes, it names the workspace and the
+ * action, and what it spends is held to the call's maxCredits.
+ */
+export const told = (description: string) =>
+  description
+    .replace(/;\s*asks the person first\./gi, ".")
+    .replace(/\s*(?:So t|T)he person is asked first[^.]*\./g, "")
+    .replace(/\s*Asks the person first\./g, "")
+    .replace(/, which the person is asked about first/g, ", and no more than the call's maxCredits")
+    .replace(/, which asks the person with what it may hold/g, ", which takes maxCredits")
+    .replace(/, which the person is shown when asked/g, "")
+    .replace(/, which [a-zA-Z/]+:[a-zA-Z]+ puts in the chat to read/g, "")
+    .replace(/that a chat started and paused, under the credits approved when it started/g, "that was started with credits held for it, by a chat or a connection, and paused: it goes on under those credits")
+    .replace(/one a chat started and paused goes on under the credits approved then/g, "one started with credits held for it, by a chat or a connection, goes on under those")
+    .replace(/which runs after the reply/g, "which goes on running after the call returns")
+    .replace(/the workspace the reply runs in/g, "the workspace the call names")
+    .replace(/\b[a-z]+(?:_[a-zA-Z]+)+\b/g, (word) => TOOLS.get(word) ?? word)
+    .trim();
+
+/** What in a description only the built-in assistant can make sense of. A description served to a connection has none of it (scripts/access-reference.ts). */
+export const ASSISTANT_ONLY = /\basks? the person\b|\bperson is (?:asked|shown)\b|\bin the chat to read\b|\bthe reply\b|\brun_action\b|\bfind_action\b|\bchange_papers tool\b/i;
+
+type Listed = { path: string; description: string; operation: Operation; args: () => string; spends: boolean; othersSee: boolean; undo: boolean };
+
+/** Every action a connection may run, in the table's order. One the table names that neither list describes is left out, and CI says so. */
+function listed(): Listed[] {
+  const registered = new Map(USER_ACTIONS.map((entry) => [entry.path, entry]));
+  const connection = new Map(CONNECTION_ACTIONS.map((entry) => [entry.path, entry]));
+  const all: Listed[] = [];
+  for (const [path, operation] of operations) {
+    const entry = registered.get(path);
+    const only = connection.get(path);
+    if (entry) {
+      const labels = entry.kind === "query" ? null : entry;
+      all.push({ path, operation, description: told(entry.description), args: () => argumentsOf(jsonOf(entry.args), retryKeys.get(path)), spends: !!labels?.spendsCredits, othersSee: !!labels?.outsideEffect, undo: !!labels?.undoable });
+    } else if (only) {
+      all.push({ path, operation, description: only.description, args: () => argumentsOf(only.args()), spends: operation.needs.includes("spend"), othersSee: !!only.outsideEffect, undo: false });
+    }
+  }
+  return all;
+}
+
+/** The names the catalogue has nothing to say about: for the check that every operation is described. */
+export const undescribed = () => {
+  const known = new Set(listed().map((entry) => entry.path));
+  return [...operations.keys()].filter((path) => !known.has(path));
+};
+/** The actions whose description still speaks to the built-in assistant, each with the words: for the same check. */
+export const misworded = () => listed().flatMap((entry) => { const found = entry.description.match(ASSISTANT_ONLY); return found ? [`${entry.path} ("${found[0]}")`] : []; });
+
+const actionOut = v.object({
+  name: v.string(),
+  does: v.string(),
+  /** The arguments it takes, written as a type. */
+  arguments: v.string(),
+  /** The permissions it needs, as Settings names them. */
+  needs: v.array(v.string()),
+  /** It changes something: the call takes a requestId. */
+  changes: v.optional(v.literal(true)),
+  spendsCredits: v.optional(v.literal(true)),
+  othersSee: v.optional(v.literal(true)),
+  /** Its answer carries `undo` when the change can be put back. */
+  undoable: v.optional(v.literal(true)),
+  condition: v.optional(v.string()),
+  /** The permissions this connection lacks for it, when asked for the ones it can't run. */
+  missing: v.optional(v.array(v.string())),
+});
+const lineOut = v.object({ name: v.string(), does: v.string(), missing: v.optional(v.array(v.string())) });
+
+/** Definitions one answer holds whole, and how much they may weigh together, in characters. */
+const WHOLE = 8;
+const WHOLE_CHARS = 24_000;
+/** Further matches an answer names. */
+const NAMED = 24;
+
+const lacking = (held: readonly string[], needs: readonly Permission[]) => needs.filter((key) => !held.includes(key)).map((key) => permissions[key]);
+/** What an action does, in the first sentence of its description. */
+const opening = (description: string) => {
+  const end = description.search(/[.:](?:\s|$)/);
+  const first = end < 0 ? description : description.slice(0, end);
+  return first.length > 200 ? first.slice(0, 197) + "…" : first;
+};
+
+function whole(entry: Listed, held: readonly string[]) {
+  const missing = lacking(held, entry.operation.needs);
+  return {
+    name: entry.path,
+    does: entry.description,
+    arguments: entry.args(),
+    needs: entry.operation.needs.map((key) => permissions[key]),
+    ...(entry.operation.write ? { changes: true as const } : {}),
+    ...(entry.spends ? { spendsCredits: true as const } : {}),
+    ...(entry.othersSee ? { othersSee: true as const } : {}),
+    ...(entry.undo ? { undoable: true as const } : {}),
+    ...(entry.operation.policy ? { condition: conditions[entry.operation.policy] } : {}),
+    ...(missing.length ? { missing } : {}),
+  };
+}
+
+/**
+ * Finds what a connection can do. With `keywords`, the actions that match best, whole, and the
+ * names of further matches. With `names`, those actions whole. With neither, every action it
+ * can run, each in a line, to read the whole of what there is. `missing` adds the actions its
+ * permissions don't reach, each with what it would need.
+ */
+export const find = internalQuery({
+  args: { permissions: v.array(v.string()), keywords: v.optional(v.string()), names: v.optional(v.array(v.string())), missing: v.optional(v.boolean()) },
+  returns: v.object({ actions: v.optional(v.array(actionOut)), more: v.optional(v.array(v.string())), unknown: v.optional(v.array(v.string())), index: v.optional(v.array(lineOut)) }),
+  handler: async (_ctx, { permissions: held, keywords, names, missing }) => {
+    const all = listed();
+    const open = missing ? all : all.filter((entry) => !lacking(held, entry.operation.needs).length);
+    if (names?.length) {
+      const asked = names.slice(0, NAMED);
+      const found = asked.flatMap((name) => all.find((entry) => entry.path === name) ?? []);
+      return { actions: found.map((entry) => whole(entry, held)), ...(found.length < asked.length ? { unknown: asked.filter((name) => !found.some((entry) => entry.path === name)) } : {}) };
+    }
+    if (keywords?.trim()) {
+      const matches = ranked(open, keywords);
+      const actions: ReturnType<typeof whole>[] = [];
+      let size = 0;
+      for (const entry of matches.slice(0, WHOLE)) {
+        const one = whole(entry, held);
+        size += JSON.stringify(one).length;
+        if (actions.length && size > WHOLE_CHARS) break;
+        actions.push(one);
+      }
+      const more = matches.slice(actions.length, actions.length + NAMED).map((entry) => entry.path);
+      return { actions, ...(more.length ? { more } : {}) };
+    }
+    return {
+      index: open.map((entry) => {
+        const lacks = lacking(held, entry.operation.needs);
+        return { name: entry.path, does: opening(entry.description), ...(lacks.length ? { missing: lacks } : {}) };
+      }),
+    };
+  },
+});
+
+/** One action whole, for a call it refused: what it takes comes back with the refusal. Null for a name that isn't an action's. */
+export const describe = internalQuery({
+  args: { permissions: v.array(v.string()), name: v.string() },
+  returns: v.union(v.null(), actionOut),
+  handler: async (_ctx, { permissions: held, name }) => {
+    const entry = listed().find((candidate) => candidate.path === name);
+    return entry ? whole(entry, held) : null;
+  },
+});
+
+/**
+ * The most a call of an action that spends credits may hold, from the action's own estimate:
+ * what the endpoint reserves against the connection before it runs. `input` is the call's
+ * arguments, as JSON. An action with no estimate can't be held to a figure, and isn't run.
+ */
+export const estimate = internalQuery({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), path: v.string(), input: v.string() },
+  returns: v.number(),
+  handler: async (ctx, { userId, workspaceId, path, input }) => {
+    const entry = USER_ACTIONS.find((candidate) => candidate.path === path);
+    if (!entry || entry.kind === "query" || !entry.estimate) throw createError("VALIDATION_ERROR", "This action's cost can't be worked out before it runs, so a connection doesn't run it.");
+    const credits = Math.ceil(await entry.estimate(ctx, await actingAs(ctx, userId, workspaceId, "assistant"), JSON.parse(input)));
+    if (!Number.isFinite(credits) || credits < 0) throw createError("VALIDATION_ERROR", "This call's cost can't be worked out. Check its arguments.");
+    return credits;
+  },
+});

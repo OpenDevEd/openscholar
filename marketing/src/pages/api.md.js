@@ -1,63 +1,125 @@
-import reference from "../data/access-reference.json";
 import { discovery } from "../data/site.mjs";
 import { permissions, agentLinks } from "../../../lib/agent-access";
 import { helper } from "../data/agent-helper.mjs";
 
+// How to call the API. What each action does isn't here: the server tells it, to a connection
+// through `find` and to anyone at endpoint + "/actions" (convex/access/catalogue.ts).
 export function GET({ url }) {
+  const run = "node ~/.openscholar/" + helper(url).folder + "/agent.mjs";
   const text = `# Openscholar API
 
-If you used the [setup helper](${new URL("/install.md", agentLinks(url).guide).href}),
-pass one JSON body on stdin to node ~/.openscholar/${helper(url).folder}/agent.mjs call --agent YOUR_ID.
-Use the same agent ID as setup. The helper handles authorization and adds status to the JSON response.
+One address takes every call. A call is a JSON object with an operation, and for
+most a workspaceId and args:
 
-For direct HTTP clients, send a descriptive User-Agent such as Openscholar-Agent/1.0.
-GET ${discovery} for endpoint. POST JSON directly to that address.
-Send Content-Type: application/json and Authorization: Bearer YOUR_TOKEN.
-Keep credentials in a secret store. Use either a personal key or an agent token.
+    {"operation":"library/collections:createCollection","workspaceId":"WORKSPACE_ID","args":{"name":"Tutoring"},"requestId":"a-unique-id"}
 
-First send {"operation":"workspaces"}. Read result.page for workspaceId values
-and result.permissions for access. While isDone is false, send the same request
-with args.cursor set to continueCursor. A filtered page can be empty.
+With the [setup helper](${new URL("/install.md", agentLinks(url).guide).href}) the same call is
 
-Example read:
-    {"operation":"reports/flow:counts","workspaceId":"WORKSPACE_ID","args":{}}
+    ${run} run library/collections:createCollection --workspace WORKSPACE_ID --args '{"name":"Tutoring"}' --agent YOUR_ID
 
-Example write:
-    {"operation":"library/collections:createCollection","workspaceId":"WORKSPACE_ID","args":{"name":"Tutoring"},"requestId":"a-unique-uuid"}
+The helper handles authorization and retries, and adds the HTTP status to the answer.
 
-Each write needs a fresh requestId (1–128 letters, digits, dots, underscores or hyphens).
-For a network retry use the same ID and identical body, including field order.
-Completed responses are replayed. A timed-out write with an unknown outcome stays locked to avoid duplicate charges. For a 409 inspect current state before changing anything.
-All other operations below require workspaceId at the top level. Put only the listed
-fields in args. Id<T> means the string ID returned by the named resource.
-Optional arguments have a question mark. For paginationOpts start with
-{"numItems":20,"cursor":null} and continue using continueCursor until isDone.
+For direct HTTP clients: GET ${discovery} for endpoint, and POST the JSON
+to it with Content-Type: application/json, Authorization: Bearer YOUR_TOKEN and
+a User-Agent that names your client, such as Research-Assistant/1.0. Keep
+credentials in a secret store. A personal key and an agent's token work the same.
 
-Send a positive whole maxCredits at the top level for extraction and model screening.
-A screening with models also needs spend. Saving its results requires organize.
-For a model screening first call screening/screenings:sync with sources, then screening/screenings:estimate with draft set to its jobId and the models. Pass the same draft and sources to create. A connection limit pauses the models. Resume in the app to fund the remaining readings directly or use screening/screenings:resume with a new ceiling. Revocation blocks new requests and leaves accepted jobs running.
-Agent screenings run once with workspace reviewers. Omit guests, hold, living and
-prune. For saveTo use none, new or collection. An optional monthly credit ceiling
-covers the connection across workspaces and resets at the start of the UTC month.
-Organize includes edits to collections visible to other people.
-Publication charges are in USD. For activation, expect is the maximum payable now.
-Use zero if fully covered. A positive expect requires card unless otherCard is true
-for hosted checkout. A changed price can require a new estimate.
+## What to call first
 
-Success is {"result":...}. Errors have error and may have message or retryAt.
-400 means invalid arguments or a rejected operation, 401 means renew the credential,
-403 means check scope or role, 409 means a conflict, 413 means reduce the request,
-and 429 means slow down. Budget 120 calls/minute per credential with a burst of 60.
-Use exponential backoff on transient failures. Never retry a charge with a new ID
-without checking payment status.
+{"operation":"brief"} names no workspace. It answers with brief, a text on who
+the connection acts for, what it may do, how Openscholar is laid out and how to
+find an action; with workspaces, each with its workspaceId; and with connection,
+its permissions and credit ceiling. Read it before anything else: the server
+writes it for this connection, so it is current.
+
+{"operation":"find","args":{"keywords":"rename collection"}} returns the actions
+that match, best first. Each has name; does, which is what it does and what its
+choices mean; arguments, written as a type, where a question mark means optional
+and Id<"collections"> means the ID a collection was returned with; needs, its
+permissions; and where they apply changes, spendsCredits, othersSee, undoable
+and condition. With no args, find lists every action the connection can run,
+each in a line. With names, it returns those actions whole. With missing true,
+it adds the actions the connection can't run, each with the permission it lacks.
+
+The same catalogue is open to read without a connection: GET endpoint + "/actions"
+lists every action, and ?keywords= or ?names=a,b return whole definitions.
+
+## Running an action
+
+An action runs by its name as operation, in the workspace workspaceId names,
+with args as its definition says. Put nothing else in args.
+
+- An action that changes something takes a requestId at the top level: 1 to 128
+  letters, digits, dots, underscores or hyphens of your choosing. The same ID
+  sent again with the identical body returns the first answer and changes
+  nothing twice, so use it for a network retry. A different body under a used ID
+  is refused with 409. A change that timed out with its outcome unknown stays
+  locked: read the current state before sending it under a new ID.
+- An action that spends credits takes maxCredits at the top level, a positive
+  whole number: the most it may hold. It holds what the action estimates, is
+  refused when that is more, and what it holds and doesn't spend is given back.
+  A monthly credit ceiling on the connection covers all its workspaces and
+  resets at the start of the UTC month. Publication charges are in US dollars.
+- A page of a list starts with paginationOpts {"numItems":20,"cursor":null}
+  and goes on with the continueCursor it returned until isDone.
+- A change that can be undone answers with undo, a call with its operation and
+  args: send it in the same workspace to put the change back.
+
+Nothing stops to ask the person during a call. A permission they switched on is
+their standing yes for what it covers, so be sure a change is what they asked
+for before you make it.
+
+## Many changes at once
+
+    {"operation":"run_many","workspaceId":"WORKSPACE_ID","requestId":"ID","args":{"name":"library/collections:renameCollection","each":[{"collectionId":"A","name":"One"},{"collectionId":"B","name":"Two"}]}}
+
+runs one action once for each set of arguments in each, up to 1,000, as one
+call. It takes an action that makes one change and spends nothing.
+
+    {"operation":"change_papers","workspaceId":"WORKSPACE_ID","requestId":"ID","args":{"papers":{"kind":"search","searchId":"S"},"do":"save"}}
+
+makes one change to every paper of a set without reading the papers first.
+papers is the set: {"kind":"query","query":"…","filters":{…}} with the filters
+research/papers:search takes, {"kind":"search","searchId":"…"},
+{"kind":"collection","collectionId":"…"}, {"kind":"saved"},
+{"kind":"screening","jobId":"…"} for a screening's included papers, or
+{"kind":"ids","ids":[…]}. first and last pick a range of the set, from 1. do is
+"save" (with collectionId, into that collection too), "collect" or "uncollect"
+with collectionId, "remove", or "rate" with rating. One call changes as many
+papers as the person's plan allows, and a larger set is refused with the number.
+
+Both answer with made, how many changes were made; failed and why when some
+weren't; and noUndo, how many of the made have no undo. Where any can be put back,
+
+    {"operation":"undo","workspaceId":"WORKSPACE_ID","args":{"change":"THE_BULK_CHANGE_REQUEST_ID"}}
+
+puts the bulk change back, and answers with reversed and, where a change was
+itself changed since, refused.
+
+## Answers and errors
+
+Success is {"result":…}. An error has error and usually message, which says what
+to do instead. 400 means the call or its arguments don't fit: for arguments, the
+answer includes action, the definition of what it takes. 401 means the credential
+is gone: connect again. 403 means the connection lacks a permission, which
+message names with the page where the person switches it on, or the workspace or
+item is outside what it was given. 409 is a conflict: read the current state
+first. 413 means a smaller request, and 429 means slow down: a credential may
+make 120 calls a minute, with a burst of 60. Retry transient failures with
+backoff, and never retry a charge under a new ID without checking its status.
+
+{"operation":"workspaces"} still lists workspaces a page at a time, with
+args.cursor set to the continueCursor it returned.
 
 ## Permissions
 
-${Object.entries(permissions).map(([k,v]) => "- " + k + " — " + v).join("\n")}
+${Object.entries(permissions).map(([k, v]) => "- " + k + " — " + v).join("\n")}
 
-## Operations
+## Done on Openscholar's own pages
 
-${reference.map(r => "### " + r.operation + "\n\n" + (r.write ? "Write" : "Read") + " · " + r.needs.join(" + ") + (r.condition ? "\n\n" + r.condition : "") + "\n\n    " + r.args).join("\n\n")}
+Entering keys and credentials, connecting Zotero or Zenodo, buying credits or a
+plan, deleting an organization, taking a community down, and changing a
+connection. Give the person the page's address.
 `;
   return new Response(text, { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
 }

@@ -272,3 +272,20 @@ export function variantIn(action: string, input: unknown) {
 }
 /** `variant`: which of its several jobs the action did, for one that has more than one. */
 export const viewOf = (action: string, variant?: string): { kind: Kind; words: Words; searching?: boolean } => (variant ? ACTIONS[`${action}#${variant}`] : undefined) ?? ACTIONS[action] ?? { kind: "other", words: "other" };
+
+/**
+ * The actions whose name or description hold the most of these words, best first; one named
+ * outright comes first. One rule for the built-in assistant's find_action and a connection's find.
+ */
+export function ranked<Entry extends { path: string; description: string }>(entries: readonly Entry[], keywords: string): Entry[] {
+  const asked = keywords.toLowerCase();
+  const words = asked.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1);
+  return entries
+    .map((entry) => {
+      const text = `${entry.path} ${entry.description}`.toLowerCase();
+      return { entry, score: words.filter((word) => text.includes(word)).length + (asked.includes(entry.path.toLowerCase()) ? words.length : 0) };
+    })
+    .filter((match) => match.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((match) => match.entry);
+}

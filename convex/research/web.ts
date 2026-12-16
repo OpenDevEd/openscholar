@@ -80,7 +80,7 @@ export const searchAction = defineUserAction({
   run: async (ctx, { userId, workspaceId }, { query }, call): Promise<{ query: string; results: Result[] }> => {
     const chargeId = `web:${call?.stepId ?? call?.from ?? crypto.randomUUID()}`;
     const held = convertUsdToCredits({ usd: WEB_SEARCH_HOLD_USD });
-    if (!(await reserveCredits(ctx, { userId, workspaceId, chargeId, credits: held }))) throw createError("INSUFFICIENT_CREDITS", "There aren't enough credits for a web search.");
+    if (!(await reserveCredits(ctx, { userId, workspaceId, chargeId, credits: held, accessCall: call?.accessCall }))) throw createError("INSUFFICIENT_CREDITS", "There aren't enough credits for a web search.");
     try {
       const { results, usd } = await searchWeb(query.trim());
       const spent = usd ?? WEB_SEARCH_HOLD_USD;

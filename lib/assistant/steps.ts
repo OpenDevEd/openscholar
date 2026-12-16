@@ -13,3 +13,11 @@ export const STEP_TEXT_MAX = 16_000;
  * still waiting for them.
  */
 export const DONE = { done: true } as const;
+
+/** The command that reverses a change, when its result carries one (#342) short enough to keep. */
+export function undoOf(result: unknown, { action = false } = {}) {
+  const undo = result && typeof result === "object" && "undo" in result ? (result as { undo?: { path?: unknown; args?: unknown } }).undo : undefined;
+  if (!undo || typeof undo.path !== "string") return undefined;
+  const args = JSON.stringify(undo.args ?? {});
+  return args.length <= STEP_TEXT_MAX ? { path: undo.path, args, ...(action ? { action: true as const } : {}) } : undefined;
+}

@@ -20,7 +20,7 @@ import { writeOverview } from "./overviewWriter";
 export const run = internalAction({
   args: runArgs,
   returns: v.null(),
-  handler: async (ctx, { overviewId, startedAt, locale, request, instruction, modelId, effort }) => {
+  handler: async (ctx, { overviewId, startedAt, locale, request, instruction, modelId, effort, accessCall }) => {
     const start = await ctx.runMutation(internal.research.overviews.startRun, { overviewId, startedAt });
     if (!start) return null;
     const { userId, workspaceId, paid } = start;
@@ -33,7 +33,7 @@ export const run = internalAction({
       const resolved = await resolveOpenRouterModel(ctx, modelId);
       modelSlug = resolved.modelSlug;
       if (paid) {
-        held = await reserveCredits(ctx, { userId, workspaceId, chargeId, credits: estimateCredits(resolved.pricing, CALL_TOKENS.overview) });
+        held = await reserveCredits(ctx, { userId, workspaceId, chargeId, credits: estimateCredits(resolved.pricing, CALL_TOKENS.overview), ...(accessCall ? { accessCall } : {}) });
         if (!held) throw new Error("Not enough credits for an overview");
       }
       const written = await writeOverview({
