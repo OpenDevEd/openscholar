@@ -8535,6 +8535,7 @@
         "removedCriteria": "{count, plural, =1 {Removeu {names}} =2 {Removeu {names}} other {Removeu # critérios}}",
         "changedCriteria": "{count, plural, =1 {Alterou {names}} =2 {Alterou {names}} other {Alterou # critérios}}",
         "guidance": "{count, plural, =1 {Alterou as orientações de {names}} =2 {Alterou as orientações de {names}} other {Alterou as orientações de # critérios}}",
+        "markedWords": "{count, plural, =1 {Alterou as palavras marcadas de {names}} =2 {Alterou as palavras marcadas de {names}} other {Alterou as palavras marcadas de # critérios}}",
         "renamedOne": "{was} para {is}",
         "renamedCriteria": "{count, plural, =1 {Mudou o nome de {names}} =2 {Mudou o nome de {names}} other {Mudou o nome de # critérios}}",
         "scoring": "Alterou a pontuação",

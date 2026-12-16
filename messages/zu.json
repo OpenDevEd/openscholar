@@ -8534,6 +8534,7 @@
         "removedCriteria": "{count, plural, =1 {Kususwe {names}} =2 {Kususwe {names}} other {Kususwe imibandela engu-#}}",
         "changedCriteria": "{count, plural, =1 {Kushintshwe {names}} =2 {Kushintshwe {names}} other {Kushintshwe imibandela engu-#}}",
         "guidance": "{count, plural, =1 {Kushintshwe isiqondiso sika-{names}} =2 {Kushintshwe isiqondiso sika-{names}} other {Kushintshwe isiqondiso semibandela engu-#}}",
+        "markedWords": "{count, plural, =1 {Kushintshwe amagama amakiwe ka-{names}} =2 {Kushintshwe amagama amakiwe ka-{names}} other {Kushintshwe amagama amakiwe emibandela engu-#}}",
         "renamedOne": "{was} kuya ku-{is}",
         "renamedCriteria": "{count, plural, =1 {Kuqanjwe kabusha {names}} =2 {Kuqanjwe kabusha {names}} other {Kuqanjwe kabusha imibandela engu-#}}",
         "scoring": "Kushintshwe ukubala",
