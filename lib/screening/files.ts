@@ -3,13 +3,13 @@
 // give, the records a reference file holds once Zotero's importer has read it, and the DOIs in a text.
 
 import Papa from "papaparse";
+import { SCREENING_FILE_BYTES } from "../files/limits";
 
 /** A record of a file as a screening takes it: what its source said of the paper, before the index is asked. */
 export type FileRecord = { title: string; abstract?: string; authors?: string[]; publicationYear?: number; doi?: string; venue?: string; /** The kind of work the file says it is (Zotero's item type: book, thesis, report…), which a reference manager files it as. */ workType?: string };
 
 const DOI = /10\.\d{4,9}\/\S+/;
 const BOM = /^\uFEFF/;
-/** The most a file a screening reads may weigh: what Zotero's importer takes in one request. */
 /**
  * A PDF's first page's height for its width, as it shows: a page turned a quarter is as tall as it was wide. Kept with
  * the paper, so its pages hold their room at their own shape before the file is read (components/screening/paper-pdf.tsx).
@@ -27,7 +27,8 @@ export const pageShapeOf = (pdf: { getPage: (at: number) => { getCropBox: () => 
   return width > 0 && height > 0 ? Math.round((turned ? width / height : height / width) * 1000) / 1000 : undefined;
 };
 
-export const FILE_MAX_BYTES = 5 * 1024 * 1024;
+/** The most a file a screening reads may weigh. */
+export const FILE_MAX_BYTES = SCREENING_FILE_BYTES;
 /** How a reference file starts one of its records, in the formats databases and reference managers export: RIS, PubMed, EndNote, Web of Science, EndNote XML and BibTeX. A file with none of these is read as a table. */
 export const REFERENCES = /^(?:TY {1,2}- |PMID-|%0 |FN |PT [A-Z]\s*$)|<record>|^\s*@\w+\s*[{(]/m;
 

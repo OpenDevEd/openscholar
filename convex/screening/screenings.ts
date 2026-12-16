@@ -21,7 +21,7 @@ import { sharedMutation, workspaceAction, workspaceMutation, forConnections } fr
 import { actorIn, requireMakerOrAdmin } from "../workspaces/actor";
 import { usableFor } from "../../lib/ai/tasks";
 import { defaultPoints, defaultStars, EVERY_MS, MAX_SOURCES, shortOf, type Criterion } from "../../lib/screening/rules";
-import { requireMember } from "./access";
+import { payer, requireMember } from "./access";
 import { MAX_REVIEWERS, MAX_SOURCE_ROWS, countDealt, firstCheck, keepVersion, placeGuests, dealNew, readingModel, readOf, readsOf, reviewersOf, sourcesOf, touched, votesOf, papersOf, papersAStep } from "./dealing";
 import { own } from "./files";
 import { readInTurn } from "./living";
@@ -159,7 +159,8 @@ export const { browser: sync, delegated: syncForAccess } = sharedMutation({
     path: "screening/screenings:sync",
     description:
       "Gathers the papers a screening would read, before it starts: makes a draft screening with no reviewers and reads each source into it, so what each holds, what another source already brought and what is left out are counted by the code that will screen them. Returns the draft's `jobId`; give it again as `draft` to add or change sources, and to screening/screenings:create to start. " +
-      "A source's `set` is a saved search ({ kind: \"search\", searchId }), a collection, every saved paper ({ kind: \"saved\" }), another screening's included papers, a community's records, or a collection of the Zotero account the person connected; `first` and `last` take a range of it. A file of records, PDFs or a pasted list of DOIs is added on the screening's page. Sources are read over the next moments: screening/view:get shows each source's state and count.",
+      "A source's `set` is a saved search ({ kind: \"search\", searchId }), a collection, every saved paper ({ kind: \"saved\" }), another screening's included papers, a community's records, or a collection of the Zotero account the person connected; `first` and `last` take a range of it. Sources are read over the next moments: screening/view:get shows each source's state and count. " +
+      "A file is a source too. A reference file or a table of records: { kind: \"upload\", file }, where `file` is the ID an upload with purpose \"screening-file\" returned, and `columns` names a table's columns where screening/held:look says someone must. A list of DOIs: { kind: \"dois\", file }, with the `file` screening/held:keepDois returned. PDFs: { kind: \"pdf\", batch }, a batch made with screening/files:add.",
   },
   args: { draft: v.optional(v.id("screeningJobs")), sources: v.array(sourceInput) },
   returns: v.union(v.null(), v.object({ jobId: v.id("screeningJobs"), sources: v.array(v.id("screeningSources")) })),
@@ -512,14 +513,21 @@ export const { browser: finish, delegated: finishForAccess } = sharedMutation({
 /**
  * Opens a finished screening again: its reviewers vote on what is left, and its models go on reading.
  */
-export const reopen = workspaceMutation({
+export const { browser: reopen, delegated: reopenForAccess } = sharedMutation({
+  connection: {
+    path: "screening/screenings:reopen",
+    description:
+      "Opens a finished screening again: its reviewers vote on what is left, its models go on reading, and one that looks for new papers on a schedule does so again. Someone it is shared with as an editor is told they can vote now. " +
+      "Where it has AI models, give maxCredits on the call for the readings left. One that isn't finished is left as it is.",
+    outsideEffect: true,
+  },
   args: byId,
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
     const job = await requireMember(ctx, actor, jobId);
     if (job.finishedAt === undefined) return null;
     const now = Date.now();
-    await ctx.db.patch("screeningJobs", jobId, { finishedAt: undefined, status: "processing", completedAt: undefined, ...touched(now), ...(job.living ? { living: { ...job.living, next: now + EVERY_MS[job.living.every] } } : {}) });
+    await ctx.db.patch("screeningJobs", jobId, { finishedAt: undefined, status: "processing", completedAt: undefined, ...touched(now), ...(job.living ? { living: { ...job.living, next: now + EVERY_MS[job.living.every] } } : {}), ...(await payer(ctx, actor, job)) });
     await placeGuests(ctx, jobId);
     await ctx.scheduler.runAfter(0, internal.screening.readings.release, { jobId, cursor: null });
     // Sources left part read when it was finished are read on from where they stopped.
@@ -532,7 +540,12 @@ export const reopen = workspaceMutation({
 /**
  * Gives a screening another name.
  */
-export const rename = workspaceMutation({
+export const { browser: rename, delegated: renameForAccess } = sharedMutation({
+  connection: {
+    path: "screening/screenings:rename",
+    description:
+      "Gives a screening another name, of up to 200 characters. Its reviewers see the new name, and its activity records the change.",
+  },
   args: { ...byId, name: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, name }) => {
@@ -553,7 +566,14 @@ const DELETE_STEP = 100;
  * Deletes a screening with its papers, votes and discussion, for whoever started it or an admin of its workspace.
  * Papers it saved to the library or a collection stay there. This can't be undone.
  */
-export const remove = workspaceMutation({
+export const { browser: remove, delegated: removeForAccess } = sharedMutation({
+  connection: {
+    path: "screening/screenings:remove",
+    description:
+      "Deletes a screening with its papers, votes and discussion, for whoever started it or an admin of its workspace. Its models stop and nobody votes on it again. Papers it saved to the library or a collection stay there. " +
+      "This can't be undone. To stop a screening and keep its record, use screening/screenings:finish.",
+    outsideEffect: true,
+  },
   args: byId,
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
@@ -614,15 +634,16 @@ export const createForAccess = forConnections(
       "Starts a screening in the workspace: papers from one or more sources go to its reviewers, people and AI models, who each vote include, maybe or exclude, and a rule settles each paper. Returns its `jobId`. People's votes cost nothing. Models answer every criterion and are paid for from the workspace's credits, a paper at a time: with models give `draft`, a gathered draft from screening/screenings:sync, and `maxCredits` on the call, the most they may hold (screening/screenings:estimate). " +
       "`criteria` are the questions asked of each paper: `text`, `must` (a paper that fails a must-have is excluded) and optional guidance in `note`. A model excludes only on a must-have it finds unmet, so with models at least one criterion is a must-have. " +
       "`rule` says how papers are shared out and settled. `each`: how many people read each paper, or \"all\". `settle`: \"all\" (every reader agrees), \"most\" (a majority) or \"one\" (the first vote decides). `resolver`: who settles conflicts. `blind`: when people see the other votes on a paper, \"after\" they have voted or \"always\". `models`: whether a model's answer counts as a \"vote\" or only as \"advice\" beside a person's. " +
-      "`people` are members of the workspace. `saveTo` is where included papers go: { kind: \"none\" }, a new collection by name, or one the workspace has, which needs the organize permission. Through a connection a screening is a single run with the workspace's own reviewers: `living`, `prune`, `hold`, `guests` and a community's collection as destination are set on its page.",
+      "`people` are members of the workspace. `saveTo` is where included papers go: { kind: \"none\" }, a new collection by name, or one the workspace has, which needs the organize permission. `living` (\"day\", \"week\" or \"month\") makes it look in its sources for new papers that often; what its models then read stays under this call's maxCredits, and they pause when it is reached until screening/screenings:resume. " +
+      "Leave out `prune`, `hold` and `guests`, and give no community's collection as destination: once it runs, screening/settings:save and screening/settings:saveToCommunity set where its papers go and whether excluded ones leave their collection, and sharing/guests:add or sharing/invitations:invite bring reviewers from outside the workspace.",
     outsideEffect: true,
   },
   internalMutation({
   args: { ...setup, draft: v.optional(v.id("screeningJobs")), userId: v.id("users"), workspaceId: v.id("workspaces"), accessCall: v.id("accessCalls") },
   returns: v.object({ jobId: v.id("screeningJobs") }),
   handler: async (ctx, args): Promise<{ jobId: Id<"screeningJobs"> }> => {
-    if (args.prune || args.living || args.hold || args.guests || args.saveTo.kind === "libraryCollection" || args.saveTo.kind === "newLibraryCollection") {
-      throw createError("VALIDATION_ERROR", "Use a single run with workspace reviewers and a workspace destination.");
+    if (args.prune || args.hold || args.guests || args.saveTo.kind === "libraryCollection" || args.saveTo.kind === "newLibraryCollection") {
+      throw createError("VALIDATION_ERROR", "Start it with the workspace's own reviewers and a destination in the workspace, without prune, hold or guests. screening/settings:save and screening/settings:saveToCommunity set the rest once it runs.");
     }
     return ctx.runMutation(internal.screening.screenings.open, { ...args, author: "assistant" });
   },

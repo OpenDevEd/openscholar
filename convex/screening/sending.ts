@@ -11,7 +11,7 @@ import { internal } from "../_generated/api";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery } from "../lib/functions";
 import { rateLimit } from "../lib/rateLimit";
-import { workspaceAction } from "../lib/userActions";
+import { sharedAction } from "../lib/userActions";
 import { standingOn } from "./access";
 import { nameOf } from "./dealing";
 import { EMAILED_FILES_BYTES } from "../../lib/export";
@@ -29,7 +29,15 @@ const exported = (one: { name: string; type: string; base64?: boolean }) => { co
 /** A file's name cut to 200 characters keeps its ending (`.csv`, `.png`): the start of the name gives way. */
 const shortName = (name: string) => { const ending = name.slice(name.lastIndexOf(".")); return name.length <= 200 ? name : `${name.slice(0, 200 - ending.length)}${ending}`; };
 
-export const sendFiles = workspaceAction({
+export const { browser: sendFiles, delegated: sendFilesForAccess } = sharedAction({
+  connection: {
+    path: "screening/sending:sendFiles",
+    description:
+      "Emails files about a screening to one person, from Openscholar in the person's name and with their address to reply to: its papers or its figures as you have written them out, for someone who wants them outside Openscholar. `to` is one email address, and `note` up to 2,000 characters shown above the files. " +
+      "Each of `files` is { name, type, body }, 1 to 6 of them and 4 MB together: CSV (text/csv), BibTeX (.bib, application/x-bibtex), RIS (application/x-research-info-systems), JSON (application/json), SVG (image/svg+xml), plain text (.txt, text/plain), or a PNG (image/png) with `body` in base64 and `base64` true. Each `name` ends as its type does. " +
+      "The email links to the screening only where the person it goes to can open it. A person sends 20 such emails a day at most.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), to: v.string(), note: v.optional(v.string()), files: v.array(fileValidator) },
   returns: v.null(),
   // An email goes to someone outside the app.

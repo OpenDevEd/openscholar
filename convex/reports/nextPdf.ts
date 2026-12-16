@@ -15,7 +15,7 @@ import { fileRefValidator } from "../files/validators";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery, mutation } from "../lib/functions";
-import { sharedMutation, workspaceMutation } from "../lib/userActions";
+import { sharedMutation } from "../lib/userActions";
 import { isCoverShape } from "../../lib/papers/cover";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
 import { FILE_NAME_MAX, keptFileAddress, licenceOf, pdfChangeableUntil } from "../../lib/reports/report";
@@ -146,7 +146,12 @@ export const attachNextPdfAsReviewer = mutation({
   },
 });
 
-export const dropNextPdfFor = workspaceMutation({
+export const { browser: dropNextPdfFor, delegated: dropNextPdfForForAccess } = sharedMutation({
+  connection: {
+    path: "reports/nextPdf:dropNextPdfFor",
+    description:
+      "Takes back a new PDF sent for a live report (reports/nextPdf:attachNextPdf) before it has gone live: the report keeps the PDF it has. Refused while the report's changes are being checked, and once changes wait for a reviewer with that PDF: those are given up whole with reports/flow:discardChanges.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {

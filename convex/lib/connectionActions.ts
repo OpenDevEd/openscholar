@@ -5,18 +5,39 @@
  * `npm run check:user-actions` fails when an operation that isn't a registered action is missing here.
  */
 import { estimateJobForAccess } from "../extraction/queries/costs";
+import { extractFilesForAccess } from "../extraction/start";
+import { countsForAccess as seatCountsForAccess } from "../billing/seats";
+import { fileForAccess as exportFileForAccess } from "../exports";
+import { saveForAccess as saveProfileForAccess } from "../authors/photos";
+import { clearForAccess as clearFileForAccess, placeForAccess as placeFileForAccess } from "../evidenceLibraries/uploads";
+import { setLogoForAccess } from "../organizations/manage";
 import { finishForAccess as finishUploadForAccess, startForAccess as startUploadForAccess } from "../files/uploads";
 import { activateForAccess, cancelPaymentForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess, receiptForAccess, settleForAccess, termsForAccess } from "../reports/activation";
+import { writeForAccess as writeAbstractForAccess } from "../reports/abstract";
 import { runForAccess as runChecksForAccess } from "../reports/checks";
+import { answerForAccess as answerCommunityPdfForAccess, questionForAccess as communityPdfQuestionForAccess } from "../reports/communityPdf";
 import {
-  addBylineForAccess, agreementForAccess, attachPdfForAccess, backToChecksForAccess, chooseLandingForAccess, choosePaymentForAccess, goToForAccess, mintAgainForAccess, readAgainForAccess,
+  addBylineForAccess, agreementForAccess, attachPdfForAccess, backToChecksForAccess, chooseLandingForAccess, choosePaymentForAccess, discardChangesForAccess, discardForAccess, goToForAccess, mintAgainForAccess,
+  readAgainForAccess,
   requestChangesReviewForAccess, requestReviewForAccess, saveDetailsForAccess, setFileAccessForAccess, signForAccess, startUploadForAccess as startReportUploadForAccess, typeChangesForAccess,
 } from "../reports/flow";
-import { attachNextPdfForAccess, startNextUploadForAccess } from "../reports/nextPdf";
+import { attachNextPdfForAccess, dropNextPdfForForAccess, startNextUploadForAccess } from "../reports/nextPdf";
 import { changeForAccess as changeDoiForAccess, recheckForAccess as recheckDoiForAccess } from "../reports/ownDoi";
 import { forAuthorsForAccess } from "../reports/settings";
+import { addressForAccess as paperPdfForAccess } from "../research/pdfs";
 import { sayForAccess } from "../screening/discussion";
-import { createForAccess, estimateForAccess as estimateScreeningForAccess, finishForAccess, modelsForAccess, pauseForAccess, resumeForAccess, syncForAccess } from "../screening/screenings";
+import { previewForAccess } from "../screening/effects";
+import { addForAccess as addPdfsForAccess, dropForAccess, listForAccess as listPdfsForAccess } from "../screening/files";
+import { correctDoiForAccess, keepDoisForAccess, lookForAccess, pdfLookForAccess } from "../screening/held";
+import { checkNowForAccess, readSourceAgainForAccess } from "../screening/living";
+import { setEmailsForAccess } from "../screening/notices";
+import { addForAccess as addReviewerForAccess, candidatesForAccess, joinInForAccess, movableForAccess, moveForAccess, remindForAccess, removeForAccess as removeReviewerForAccess, retryForAccess } from "../screening/reviewers";
+import {
+  createForAccess, estimateForAccess as estimateScreeningForAccess, finishForAccess, modelsForAccess, pauseForAccess, removeForAccess as removeScreeningForAccess, renameForAccess, reopenForAccess, resumeForAccess,
+  syncForAccess,
+} from "../screening/screenings";
+import { sendFilesForAccess } from "../screening/sending";
+import { checkChangeForAccess, saveForAccess, saveToCommunityForAccess } from "../screening/settings";
 import { setupForAccess } from "../screening/view";
 import { resolveForAccess, voteForAccess, voteManyForAccess } from "../screening/voting";
 import type { ForConnections } from "./userActions";
@@ -30,6 +51,11 @@ const FUNCTIONS: readonly object[] = [
   changeDoiForAccess, recheckDoiForAccess, startNextUploadForAccess, attachNextPdfForAccess, startUploadForAccess, finishUploadForAccess, runChecksForAccess, quoteCodeForAccess,
   estimateActivationForAccess, activateForAccess, termsForAccess, cancelPaymentForAccess, settleForAccess, receiptForAccess, setupForAccess, modelsForAccess, estimateScreeningForAccess, syncForAccess, createForAccess, pauseForAccess, resumeForAccess, finishForAccess,
   voteForAccess, voteManyForAccess, resolveForAccess, sayForAccess, estimateJobForAccess,
+  renameForAccess, removeScreeningForAccess, reopenForAccess, candidatesForAccess, movableForAccess, removeReviewerForAccess, joinInForAccess, moveForAccess, remindForAccess, addReviewerForAccess, retryForAccess, setEmailsForAccess,
+  checkNowForAccess, readSourceAgainForAccess, checkChangeForAccess, saveForAccess, saveToCommunityForAccess, previewForAccess, pdfLookForAccess, lookForAccess, keepDoisForAccess, correctDoiForAccess, dropForAccess, listPdfsForAccess,
+  addPdfsForAccess, sendFilesForAccess,
+  extractFilesForAccess, saveProfileForAccess, placeFileForAccess, clearFileForAccess, setLogoForAccess,
+  seatCountsForAccess, exportFileForAccess, discardForAccess, discardChangesForAccess, dropNextPdfForForAccess, writeAbstractForAccess, communityPdfQuestionForAccess, answerCommunityPdfForAccess, paperPdfForAccess,
 ];
 
 export const CONNECTION_ACTIONS = FUNCTIONS.map((fn) => {

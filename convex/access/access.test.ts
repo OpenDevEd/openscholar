@@ -4,6 +4,7 @@ import { changePapersSchema } from "../assistant/paperChanges";
 import { give, paper } from "../screening/reviewers.test-support";
 import { setupScreeningWorkpool } from "../screening/workpool.test-support";
 import { setup, uploaded, type World } from "../reports/reports.test-support";
+import { installFakeAutumn, seedCreditsForTest } from "../billing/billing.test-support";
 import { permissions } from "../../lib/agent-access";
 import type { Scope } from "./validators";
 
@@ -149,11 +150,32 @@ it("reuses a signed agreement on retry and attaches the owner's uploaded PDF", a
   const file = await uploaded(w, { by: w.author, bytes: 17 });
   expect(await send(w, "", { workspaceId: w.own, requestId: "pdf", operation: "reports/flow:attachPdf", args: { file, key: first.result, name: "report.pdf" } }, token)).toMatchObject({ status: 200, result: null });
   expect((await send(w, "", { workspaceId: w.own, operation: "reports/flow:get", args: { key: first.result } }, token)).result.report.key).toBe(first.result);
+  // Sent by a connection, the PDF has nobody to email that its details are ready: no page was open to be found closed.
+  const kept = () => w.t.run(ctx => ctx.db.query("reports").withIndex("by_key", q => q.eq("key", first.result)).unique());
+  expect((await kept())?.pdf).toMatchObject({ name: "report.pdf" });
+  expect((await kept())?.pdf).not.toHaveProperty("by");
   expect((await send(w, "", { workspaceId: w.own, operation: "reports/activation:activate", requestId: "pay", args: { key: first.result, price: 10, payWith: "card", expect: 10 } }, token)).status).toBe(403);
   // How a report's payment stands, with the page it waits on, is for a connection that may publish.
   expect((await send(w, "", { workspaceId: w.own, operation: "reports/activation:terms", args: { key: first.result } }, token)).status).toBe(403);
   // What publishing takes says whether a report can be started now, read on the server's clock.
   expect((await send(w, "", { workspaceId: w.own, operation: "reports/settings:forAuthors", args: {} }, token)).result.taking).toEqual({ open: true, until: null });
+  // A draft is given up through the connection that may prepare it, as on its page.
+  expect(await send(w, "", { workspaceId: w.own, requestId: "discard", operation: "reports/flow:discard", args: { key: first.result } }, token)).toMatchObject({ status: 200, result: null });
+  expect(await kept()).toBeNull();
+});
+
+it("starts an upload under the permission of what the file is for", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "screen"]);
+  const start = (purpose: string, bytes = 100) => send(w, "", { workspaceId: w.own, requestId: `start-${purpose}-${bytes}`, operation: "files/uploads:start", args: { purpose, name: "paper.pdf", contentType: "application/pdf", bytes } }, token);
+  // A screening's PDF goes up in one POST to the address given, under the screen permission alone.
+  expect(await start("screening-pdf")).toMatchObject({ status: 200, result: { post: expect.stringMatching(/^https?:/) } });
+  // A report's file is for a connection that may prepare one, and a community's for one that may set communities up.
+  expect((await start("report-pdf")).status).toBe(403);
+  expect((await start("community-file")).status).toBe(403);
+  // A purpose that isn't one is told the ones there are, and a file over its purpose's size holds no address.
+  expect(await start("holiday-photo")).toMatchObject({ status: 400, message: expect.stringContaining("screening-pdf") });
+  expect((await start("screening-file", 6 * 1024 * 1024)).status).toBe(400);
 });
 
 it("enforces one monthly budget across concurrent requests", async () => {
@@ -253,6 +275,52 @@ it("quotes the deduplicated draft and enforces the ceiling again at creation and
   await w.t.mutation(internal.screening.readings.pauseAtLimit, { jobId: draft, call: next });
   expect((await job())!.paused).toBe(true);
   await w.author.mutation(api.screening.screenings.resume, { workspaceId, jobId: draft });
+  expect((await job())!.accessCall).toBeUndefined();
+});
+
+it("changes a running screening through a connection, and holds what its models then read to the call that changed it", async () => {
+  const w = await setup();
+  setupScreeningWorkpool(w.t);
+  const [token, unpaid] = [await issue(w, ["read", "screen", "spend"]), await issue(w, ["read", "screen"])];
+  const workspaceId = w.own;
+  const call = (operation: string, args: object, maxCredits?: number, as = token) => send(w, "", { operation, workspaceId, requestId: crypto.randomUUID(), args, maxCredits }, as);
+  const criteria = [{ text: "A trial", must: true }];
+  const { result: { jobId } } = await call("screening/screenings:create", { name: "Tutoring", criteria, people: [w.authorId], models: [], sources: [], rule: { each: 1, settle: "one", blind: "after" }, saveTo: { kind: "none" } });
+  const job = () => w.t.run(ctx => ctx.db.get("screeningJobs", jobId));
+  // With no models nothing is read, so no change to it takes a ceiling.
+  expect((await call("screening/screenings:rename", { jobId, name: "Tutoring trials" })).status).toBe(200);
+  expect((await call("screening/settings:save", { jobId, change: { living: "week" } })).status).toBe(200);
+  expect(await job()).toMatchObject({ name: "Tutoring trials", living: { every: "week" } });
+  expect((await job())!.accessCall).toBeUndefined();
+
+  await w.t.run(ctx => ctx.db.insert("models", { provider: "openrouter", modelId: "test/reasons", name: "Reasons", inputModalities: ["text"], outputModalities: ["text"], inputPricePerMillion: 1, outputPricePerMillion: 5, costMarkup: 1, contextLength: 200_000, supportedParameters: ["structured_outputs"], isServed: true, sortOrder: 0, syncedAt: 1, createdAt: 1, updatedAt: 1 }));
+  const model = { model: "test/reasons" };
+  // A model reads: the call that adds it says how much, and needs the permission to spend.
+  expect(await call("screening/reviewers:add", { jobId, model })).toMatchObject({ status: 400, message: expect.stringContaining("maxCredits") });
+  expect((await call("screening/reviewers:add", { jobId, model }, 50, unpaid)).status).toBe(403);
+  expect((await call("screening/reviewers:candidates", { paginationOpts: { numItems: 5, cursor: null } }, undefined, unpaid)).result.page).toMatchObject([{ id: w.authorId }]);
+  expect((await call("screening/reviewers:add", { jobId, model }, 50)).status).toBe(200);
+  const adding = (await job())!.accessCall!;
+  expect(await w.t.run(ctx => ctx.db.get("accessCalls", adding))).toMatchObject({ operation: "screening/reviewers:add", maximum: 50 });
+
+  // What gives the model nothing to read leaves the payer be. An added criterion is read on every open paper, by a new ceiling.
+  expect((await call("screening/settings:save", { jobId, change: { name: "Trials of tutoring" } }, undefined, unpaid)).status).toBe(200);
+  expect((await job())!.accessCall).toBe(adding);
+  const kept = (await job())!.criteria!.map(({ key, text, must }) => ({ key, text, must }));
+  const more = { jobId, change: { criteria: [...kept, { text: "In a school", must: false }] } };
+  expect(await call("screening/settings:checkChange", more)).toMatchObject({ status: 200, result: null });
+  expect(await call("screening/settings:save", more)).toMatchObject({ status: 400, message: expect.stringContaining("maxCredits") });
+  expect((await job())!.criteria).toHaveLength(1);
+  expect((await call("screening/settings:save", more, 80)).status).toBe(200);
+  const saving = (await job())!.accessCall!;
+  expect(saving).not.toBe(adding);
+  expect((await job())!.criteria).toHaveLength(2);
+  // The readings are held to the call that pays now, and go on under it once the connection is revoked.
+  await w.t.mutation(internal.access.calls.reserve, { call: saving, amount: 80 });
+  await expect(w.t.mutation(internal.access.calls.reserve, { call: saving, amount: 1 })).rejects.toThrow(/exceed/);
+  // A person's own save that adds a model has the workspace pay as it reads.
+  await w.author.mutation(api.screening.reviewers.remove, { workspaceId, jobId, reviewerId: (await w.t.run(async ctx => (await ctx.db.query("screeningReviewers").withIndex("by_job", q => q.eq("jobId", jobId)).collect()).find(one => one.kind === "model")))!._id });
+  await w.author.mutation(api.screening.settings.save, { workspaceId, jobId, change: { addModels: [model] } });
   expect((await job())!.accessCall).toBeUndefined();
 });
 
@@ -432,6 +500,36 @@ it("resumes an extraction under no hold only through the action that holds credi
   expect(await status()).toBe("paused");
   // The action that spends needs the spend permission, and a figure to hold.
   expect((await send(w, "", { operation: "extraction/start:resume", workspaceId: w.own, requestId: "r3", maxCredits: 100, args: { jobId } }, token)).status).toBe(403);
+});
+
+it("extracts from PDFs a connection sent only under a figure that covers them", async () => {
+  installFakeAutumn();
+  const w = await setup();
+  const token = await issue(w, ["read", "extract", "spend"]);
+  await w.t.run(async (ctx) => {
+    for (const key of ["extraction.enabled", "extraction.start"]) await ctx.db.insert("featureFlags", { key, enabled: true, updatedAt: 1 });
+    await seedCreditsForTest(ctx, { userId: w.authorId, free: 10_000 });
+  });
+  const file = await w.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7"], { type: "application/pdf" })));
+  const extract = (requestId: string, maxCredits: number, files: Array<{ file: string; title: string }>) =>
+    send(w, "", { operation: "extraction/start:extractFiles", workspaceId: w.own, requestId, maxCredits, args: { name: "Sample sizes", files, questions: [{ question: "What was the sample size?", type: "number" }] } }, token);
+  const used = async () => (await send(w, "", { operation: "workspaces" }, token)).result.used;
+
+  // What the PDFs may cost is worked out before anything starts: a figure below it starts nothing and holds nothing.
+  const refused = await extract("low", 1, [{ file, title: "Tutoring at scale" }]);
+  expect(refused).toMatchObject({ status: 409, message: expect.stringMatching(/holds up to \d+ credits/) });
+  const figure = Number(refused.message.match(/holds up to (\d+)/)![1]);
+  expect(await w.t.run((ctx) => ctx.db.query("extractionJobs").collect())).toEqual([]);
+  expect(await used()).toBe(0);
+  // A file that was never sent is told so, by the purpose to send it under.
+  expect(await extract("none", 1_000, [])).toMatchObject({ status: 400 });
+
+  // Under a figure that covers them the job starts over the files sent, holding what was worked out, counted against the connection.
+  const started = await extract("high", 1_000, [{ file, title: "Tutoring at scale" }]);
+  expect(started).toMatchObject({ status: 200, result: { jobId: expect.any(String) } });
+  const [job] = await w.t.run((ctx) => ctx.db.query("extractionJobs").collect());
+  expect(job).toMatchObject({ name: "Sample sizes", usePdfs: true, expectedPapers: 1 });
+  expect(await used()).toBe(figure);
 });
 
 it("counts what a connection's call holds where the hold is taken, and gives back what it didn't spend", async () => {

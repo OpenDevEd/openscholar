@@ -43,6 +43,11 @@ export function isHandEntered(id: string): boolean {
   return id.startsWith(`${HAND_ENTERED_PREFIX}_`);
 }
 
+/** A person's photo is shown at most a few dozen pixels wide on the page, so this is plenty even on sharp screens. */
+export const PHOTO_SIZE = 480;
+/** How a person's photo is kept: a WebP at this quality, a few dozen kilobytes. */
+export const PHOTO_QUALITY = 0.86;
+
 /**
  * The square taken from a photo: the full width or height, whichever is
  * shorter. A portrait keeps its upper part, where the face usually is; a

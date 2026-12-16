@@ -10,7 +10,7 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx, QueryCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
-import { internalQuery } from "../lib/functions";
+import { internalMutation, internalQuery } from "../lib/functions";
 import { createError } from "../lib/errors";
 import { requireAppUrl } from "../lib/env";
 import { refuseApps } from "../lib/auth";
@@ -22,7 +22,8 @@ import { asSignedIn, assistantAction, assistantMutation, assistantQuery, defineC
 import { requireCommunityWorkspace } from "../organizationFeatures";
 import { STEP_TEXT_MAX } from "../../lib/assistant/steps";
 import { evidenceLibraryUploadPrefix } from "../../lib/evidence-libraries/configuration/uploads";
-import { PAGE_SECTION_KEYS, readDraft, sectionProblems, withAiKey } from "../../lib/evidence-libraries/configuration/rules";
+import { PAGE_SECTION_KEYS, changedSectionRows, cloneDraft, readDraft, sectionProblems, staleUploads, withAiKey, type ConfigurationDraft } from "../../lib/evidence-libraries/configuration/rules";
+import { isHandEntered } from "../../lib/evidence-libraries/configuration/home-people";
 import { AI_PROVIDER_CREDENTIAL_KEY } from "../../lib/evidence-libraries/configuration/ai";
 import { readCredentialMetadata } from "./credentials";
 import { publicOperationErrorMessage } from "../../lib/evidence-libraries/public-operation-error";
@@ -44,7 +45,7 @@ import { collectionSourceEntry, readsOpenAlexWorks } from "../../lib/evidence-li
 import { libraryTeamValidator, readEvidenceLibraryDraft, readEvidenceLibraryRevision, readLibraries, readLibraryTeam, revisionReadValidator } from "./queries";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { activationValidator, submissionStatusValidator } from "./validators";
-import { addedPapersPageValidator, addedPapersSettingsValidator, paperPreviewsValidator, papersAddedValidator, addressReservedValidator, assistantDraftValidator, assistantEditResultValidator, assistantLibrariesValidator, pendingInvitationsValidator, DRAFT_CHANGES_MAX, DRAFT_PATH_DEPTH, draftChangesValidator, draftPathValidator, LIBRARIES_LISTED } from "./validators";
+import { addedPapersPageValidator, addedPapersSettingsValidator, paperPreviewsValidator, papersAddedValidator, addressReservedValidator, assistantDraftValidator, assistantEditResultValidator, draftProblemsValidator, filePlaceValidator, assistantLibrariesValidator, pendingInvitationsValidator, DRAFT_CHANGES_MAX, DRAFT_PATH_DEPTH, draftChangesValidator, draftPathValidator, LIBRARIES_LISTED } from "./validators";
 
 const EDIT_PATH = "evidenceLibraries/assistant:editDraft" as const;
 type Change = Infer<typeof draftChangesValidator>[number];
@@ -232,7 +233,7 @@ function changed(libraryId: Id<"evidenceLibraries">, draft: Awaited<ReturnType<t
     const was = valueAt(after.get(sectionKey), path, sectionKey);
     // The library's uploaded files are changed on its page, which also deletes the one a file replaces.
     if (holdsUpload(was, libraryId) || holdsUpload(value, libraryId)) {
-      throw createError("VALIDATION_ERROR", `Uploaded files (logos, photos, documents) in the ${sectionKey} section are changed on the community's configuration page. Change the values around them instead.`);
+      throw createError("VALIDATION_ERROR", `A change can't replace a value holding an uploaded file (a logo, a photo) in the ${sectionKey} section, or write one in. Change the values around it instead.`);
     }
     if (path.length === 0) {
       if (value === undefined) throw createError("VALIDATION_ERROR", "A section stays in the draft. Set its settings instead.");
@@ -250,6 +251,66 @@ function changed(libraryId: Id<"evidenceLibraries">, draft: Awaited<ReturnType<t
   }
   return { rows: [...after].map(([sectionKey, payload]) => ({ sectionKey, payload })), after, undo: lasting ? null : undo };
 }
+
+type FilePlace = Infer<typeof filePlaceValidator>;
+
+/**
+ * A place that holds one of a community's uploaded files, in the page's own draft, with the kind of file it takes.
+ * It is read and set there, so the rows saved are the ones the configuration page would save.
+ */
+function fileAt(draft: ConfigurationDraft, at: FilePlace): { kind: "image" | "icon" | "shareImage" | "photo"; holds: () => string; set: (url: string) => void } {
+  if (!("id" in at)) {
+    const assets = draft.identity.assets;
+    const kind = at.place === "shareImage" ? "shareImage" : at.place === "favicon" || at.place === "faviconDark" ? "icon" : "image";
+    return { kind, holds: () => assets[at.place], set: (url) => void (assets[at.place] = url) };
+  }
+  if (at.place === "person") {
+    const person = draft.home.people.find((row) => row.id === at.id);
+    if (!person) throw createError("NOT_FOUND", "The homepage's team has no person with that id. Read the home section's `people` with evidenceLibraries/assistant:draft.");
+    if (!isHandEntered(person.id)) throw createError("VALIDATION_ERROR", "That person is a member of the community's team, and their photo is their account's. Only a person written in by hand takes a photo here.");
+    return { kind: "photo", holds: () => person.photo, set: (url) => void (person.photo = url) };
+  }
+  const row = (at.place === "institution" ? draft.institutions : draft.footer.funders).find((candidate) => candidate.id === at.id);
+  if (!row) throw createError("NOT_FOUND", at.place === "institution" ? "The community has no institution with that id. Read the institutions section with evidenceLibraries/assistant:draft." : "The footer has no funder with that id. Read the footer section's `funders` with evidenceLibraries/assistant:draft.");
+  return { kind: "image", holds: () => row.logoUrl, set: (url) => void (row.logoUrl = url) };
+}
+
+/** What a place takes and holds now, for the action that stores a connection's file (./uploads.ts): refused here, before anything is stored, for anyone but an owner and for a place the draft hasn't got. */
+export const filePlace = internalQuery({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), libraryId: v.id("evidenceLibraries"), at: filePlaceValidator },
+  returns: v.object({ kind: v.union(v.literal("image"), v.literal("icon"), v.literal("shareImage"), v.literal("photo")), holds: v.string() }),
+  handler: async (ctx, { userId, workspaceId, libraryId, at }) => {
+    const actor = { userId, workspaceId };
+    await ownerHere(ctx, actor, libraryId);
+    const read = await draftOf(await signedInFor(ctx, actor, libraryId), libraryId);
+    const place = fileAt(readDraft(read.sections as Parameters<typeof readDraft>[0]), at);
+    return { kind: place.kind, holds: place.holds() };
+  },
+});
+
+/**
+ * Sets the file a place holds, or with an empty `url` takes it out, and saves the draft as the page's Save does: the
+ * rows that changed, checked as the page checks them. `stale` is the files the saved draft pointed at and no longer
+ * does, which the caller deletes, as the page does once its save is through.
+ */
+export const setFile = internalMutation({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), libraryId: v.id("evidenceLibraries"), at: filePlaceValidator, url: v.string(), expectedEditVersion: v.number() },
+  returns: v.object({ editVersion: v.number(), problems: draftProblemsValidator, stale: v.array(v.string()) }),
+  handler: async (ctx, { userId, workspaceId, libraryId, at, url, expectedEditVersion }) => {
+    await ownerHere(ctx, { userId, workspaceId }, libraryId);
+    const signedIn = await signedInFor(ctx, { userId, workspaceId }, libraryId);
+    const read = await draftOf(signedIn, libraryId);
+    const rows = read.sections as Parameters<typeof readDraft>[0];
+    const saved = readDraft(rows);
+    const draft = cloneDraft(saved);
+    fileAt(draft, at).set(url);
+    const sections = changedSectionRows(draft, rows, saved);
+    if (!sections.length) return { editVersion: read.draft.editVersion, problems: await problemsOf(signedIn, libraryId, read.sections), stale: [] };
+    const { editVersion } = await saveEvidenceLibraryDraftSections(signedIn, { libraryId, sections, expectedEditVersion });
+    const after = new Set<string>(sections.map((section) => section.sectionKey));
+    return { editVersion, problems: await problemsOf(signedIn, libraryId, [...read.sections.filter((section) => !after.has(section.sectionKey)), ...sections]), stale: staleUploads(draft, rows) };
+  },
+});
 
 /** What the places changes touch hold, as a digest: an undo goes ahead only while they hold what its edit left. */
 const heldAt = (payloadOf: (sectionKey: Change["sectionKey"]) => unknown, changes: Change[]) =>

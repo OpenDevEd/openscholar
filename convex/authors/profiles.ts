@@ -11,7 +11,7 @@ import { give } from "../sharing/access";
 import { createError } from "../lib/errors";
 import { authorContentFields } from "./validators";
 import { MAKERS, profileMaker, profileViewer, requireProfileAccess } from "./access";
-import { workspaceMutation } from "../lib/userActions";
+import { signedInAs, workspaceMutation } from "../lib/userActions";
 import { noteActivity } from "../activity/notes";
 import { moveMainRecord } from "./links";
 
@@ -133,13 +133,14 @@ async function saveContent(ctx: MutationCtx, args: {profileId: Id<"authorProfile
   return {...content, revision};
 }
 
+/** `actingAs`: the person a connection acts for (./photos.ts `saveForAccess`); a page's own call has none and is its signed-in person's. */
 export const editable = internalQuery({
-  args: {profileId: v.id("authorProfiles")},
-  handler: async (ctx, {profileId}) => (await requireProfileAccess(ctx, profileId)).profile,
+  args: {profileId: v.id("authorProfiles"), actingAs: v.optional(v.id("users"))},
+  handler: async (ctx, {profileId, actingAs}) => (await requireProfileAccess(await signedInAs(ctx, actingAs), profileId)).profile,
 });
 
 export const saveWithPhoto = internalMutation({
-  args: {profileId: v.id("authorProfiles"), expectedRevision: v.number(), content: v.object(authorContentFields), photo: v.optional(v.object({storageId: v.optional(v.id("_storage"))})), featured: v.optional(v.array(v.id("authorPublications")))},
+  args: {profileId: v.id("authorProfiles"), expectedRevision: v.number(), content: v.object(authorContentFields), photo: v.optional(v.object({storageId: v.optional(v.id("_storage"))})), featured: v.optional(v.array(v.id("authorPublications"))), actingAs: v.optional(v.id("users"))},
   returns: v.object({...authorContentFields, revision: v.number()}),
-  handler: saveContent,
+  handler: async (ctx, {actingAs, ...args}) => saveContent(await signedInAs(ctx, actingAs), args),
 });

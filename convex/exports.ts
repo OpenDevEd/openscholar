@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { httpAction, internalQuery, query } from "./_generated/server";
+import { httpAction, internalAction, internalQuery, query } from "./_generated/server";
 import { requireAuth } from "./lib/auth";
 import { createError, readConvexErrorData } from "./lib/errors";
 import { internalMutation } from "./lib/functions";
@@ -10,10 +10,10 @@ import { validateAndExpandKeywordsSilently } from "../lib/keyword-validation";
 import { LIBRARY_SEARCH_RESULTS_MAX } from "../lib/library/limits";
 import { expandShortcuts, shortcutNames } from "../lib/query-shortcuts";
 import { exportFormatValidator, exportSourceValidator } from "./exportValidators";
-import { libraryOf, readLibraryPage } from "./library/queries";
+import { SORTS, libraryOf, narrowing, ordering, readLibraryPage, viewOf } from "./library/queries";
 import { shortcutExpansions } from "./research/records";
 
-import { workspaceMutation } from "./lib/userActions";
+import { forConnections, workspaceMutation } from "./lib/userActions";
 import { currentSearch } from "../lib/research/records";
 
 /** Rows one export read takes; a library search reads its every match at once. */
@@ -124,26 +124,26 @@ export const failPart = internalMutation({
  * where the next read starts (null at the end). `written` rows came before in this part.
  */
 export const page = internalQuery({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), source: exportSourceValidator, sourceRevision: v.optional(v.string()), format: exportFormatValidator, cursor: v.union(v.string(), v.null()), written: v.number() },
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), source: exportSourceValidator, sourceRevision: v.optional(v.string()), format: exportFormatValidator, cursor: v.union(v.string(), v.null()), written: v.number(), /** Rows to read at most, for a caller that takes one read as its whole file (`fileForAccess`): a download's parts take EXPORT_PAGE_SIZE. */ rows: v.optional(v.number()) },
   returns: v.object({ text: v.string(), count: v.number(), cursor: v.union(v.string(), v.null()) }),
-  handler: async (ctx, { userId, workspaceId, source, sourceRevision, format, cursor, written }) => {
+  handler: async (ctx, { userId, workspaceId, source, sourceRevision, format, cursor, written, rows = EXPORT_PAGE_SIZE }) => {
     const write = <Item>(read: { page: Item[]; isDone: boolean; continueCursor: string }, item: (item: Item, index: number) => string) => ({
       text: read.page.map((row, i) => item(row, written + i)).join(""),
       count: read.page.length,
       cursor: read.isDone ? null : read.continueCursor,
     });
     if (source.kind === "library") {
-      const numItems = source.view.searchText === undefined ? EXPORT_PAGE_SIZE : LIBRARY_SEARCH_RESULTS_MAX;
+      const numItems = source.view.searchText === undefined ? rows : LIBRARY_SEARCH_RESULTS_MAX;
       // A collection shared with the person from another workspace is read where it is (#653), while it's still shared with them: each read checks.
       const library = await libraryOf(ctx, { userId, workspaceId }, source.view.collectionId);
       return write(await readLibraryPage(ctx, library, source.view, { cursor, numItems }), exportFiles.library[format].item);
     }
     if (source.kind === "screening") throw createError("VALIDATION_ERROR", "A screening's files are made on its Export page.");
     if (source.kind === "shortcuts") {
-      const read = await ctx.db.query("queryShortcuts").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).paginate({ cursor, numItems: EXPORT_PAGE_SIZE, maximumBytesRead: HISTORY_PAGE_BYTES });
+      const read = await ctx.db.query("queryShortcuts").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).paginate({ cursor, numItems: rows, maximumBytesRead: HISTORY_PAGE_BYTES });
       return write({ ...read, page: read.page.map((row) => row.data) }, exportFiles.shortcuts[format].item);
     }
-    const read = await ctx.db.query("searches").withIndex("by_workspace_and_createdAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").paginate({ cursor, numItems: EXPORT_PAGE_SIZE, maximumBytesRead: HISTORY_PAGE_BYTES });
+    const read = await ctx.db.query("searches").withIndex("by_workspace_and_createdAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").paginate({ cursor, numItems: rows, maximumBytesRead: HISTORY_PAGE_BYTES });
     // Each query with the workspace's shortcuts expanded, as the history page shows it.
     // ponytail: one lookup per shortcut name the page uses; a page naming more than a
     // function's 4,096 lookups fails the export by name, and would need the names read in chunks.
@@ -220,3 +220,59 @@ export const download = httpAction(async (ctx, request) => {
     },
   });
 });
+
+/**
+ * Rows a file a connection's export makes holds at most: one read's worth (a library page is LIBRARY_PAGE_MAX at
+ * most, convex/library/queries.ts), so the action that writes it holds one page and never gathers them. The rest goes
+ * in another file (`next`).
+ */
+const FILE_ROWS = 500;
+/** How long a file a connection's export made is kept for its download. */
+const FILE_KEEP_MS = 60 * 60_000;
+
+/** Deletes a file a connection's export made, once its download has had its time. */
+export const dropFile = internalMutation({
+  args: { id: v.id("_storage") },
+  returns: v.null(),
+  handler: async (ctx, { id }) => {
+    await ctx.storage.delete(id);
+    return null;
+  },
+});
+
+/**
+ * An export for a connection: the same rows in the same file the pages' export downloads, written here whole and kept
+ * an hour at an address of its own. The pages' export hands its file to the browser a part at a time against a link
+ * that lapses in two minutes (`start`, `download`), which suits a browser that fetches at once and not an agent that
+ * may wait on its person between two calls.
+ */
+export const fileForAccess = forConnections(
+  {
+    path: "exports:file",
+    description:
+      "Writes a file of what the workspace holds and returns `url`, the address to download it from with a plain GET for the next hour (no token: the address is the key, so keep it out of anything shared), with a `name` to save it under, its `rows` and `bytes`. `what` is \"library\" (the saved papers, each with its title, authors, abstract, year, journal, DOI, citations, open access and PDF addresses, rating and the days it was saved and changed), " +
+      "\"history\" (the workspace's saved searches, as the History page's own upload reads them back) or \"shortcuts\" (its query shortcuts, as the Bookmarks page's upload reads them back). `format` is csv or json. " +
+      "The library is narrowed and ordered as library/queries:papers narrows it, by the same `search`, `collectionId`, `rated`, `minRating`, `maxRating`, `yearFrom`, `yearTo`, `savedFrom`, `savedTo`, `sort` and `ascending`: with none of them it is the whole library, newest saved first. " +
+      `A file holds up to ${FILE_ROWS} rows, or every match of a \`search\`: \`next\` then says there is more, and the same call with \`from\` set to it writes a file of what follows.`,
+  },
+  internalAction({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces"), what: v.union(v.literal("library"), v.literal("history"), v.literal("shortcuts")), format: exportFormatValidator, ...narrowing, ...ordering, from: v.optional(v.union(v.string(), v.null())) },
+    returns: v.object({ url: v.string(), name: v.string(), rows: v.number(), bytes: v.number(), next: v.optional(v.string()) }),
+    handler: async (ctx, { userId, workspaceId, what, format, from, sort, ascending, ...given }): Promise<{ url: string; name: string; rows: number; bytes: number; next?: string }> => {
+      await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
+      const source = what === "library" ? { kind: what, view: { ...viewOf(given), sortBy: SORTS[sort ?? "saved"], sortOrder: ascending ? ("asc" as const) : ("desc" as const) } } : { kind: what };
+      const files = exportFiles[what];
+      const file = files[format];
+      const at = new Date();
+      const read: { text: string; count: number; cursor: string | null } = await ctx.runQuery(internal.exports.page, { userId, workspaceId, source, format, cursor: from || null, written: 0, rows: FILE_ROWS });
+      const text = file.start(at) + read.text + file.end(read.count);
+      const { count: rows, cursor } = read;
+      const bytes = new TextEncoder().encode(text).byteLength;
+      const id = await ctx.storage.store(new Blob([text], { type: file.contentType }));
+      await ctx.scheduler.runAfter(FILE_KEEP_MS, internal.exports.dropFile, { id });
+      const url = await ctx.storage.getUrl(id);
+      if (!url) throw createError("INVALID_DATA", "The file couldn't be kept. Try again.");
+      return { url, name: exportFilename(files.name(at), format), rows, bytes, ...(cursor === null ? {} : { next: cursor }) };
+    },
+  }),
+);

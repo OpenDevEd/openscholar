@@ -149,6 +149,40 @@ Each replaces a line of the draft below, which is kept as written.
   pages list there, such as the names of their organizations' communities, and
   still changes nothing outside its workspaces.
 
+## Decisions made while building phase 2 (16 December 2026)
+
+- **One upload action, with a purpose.** `files/uploads:start` takes what the
+  file is for and asks for the permission of the action that takes it. A
+  report's files go to the report store as before. Every other file goes to
+  Convex's own storage at an address that takes one POST, the way its page
+  sends it, and the action that takes the file checks what it is.
+- **What the browser did to a file, the server does.** A page crops a
+  person's photo to a square and draws a report's cover before it uploads
+  them. Neither happens for a connection, so the server does both, for pages
+  too: `personPhoto` in `convex/evidenceLibraries/uploadActions.ts` and the
+  cover in `convex/reports/cover.ts`.
+- **A file a connection sent emails nobody.** The "details are ready" email
+  goes to whoever sent a report's PDF from a page and then left it. A
+  connection reads the details in the answer, so the PDF it sends records no
+  sender (`sentBy` in `convex/reports/flow.ts`).
+- **A community's pictures have their own two actions.** `editDraft` still
+  refuses a value that holds an uploaded file. `evidenceLibraries/uploads:place`
+  puts a picture in a named place of the draft and deletes the one it
+  replaced, and `clear` takes one out. The node-only work (cropping, storing)
+  stays behind internal actions so the endpoint's module stays light.
+- **An export is one file of up to 500 rows.** The page gathers its download
+  in parts. `exports:file` writes one page of rows to a file kept for an hour
+  and answers `next` when there is more, since a Convex function may not
+  gather every page.
+- **A paper's PDF is an address, not bytes.** `research/pdfs:address` returns
+  a signed address good for an hour. It holds a kept copy's credits on every
+  call: a chat pays once for a paper, and a connection has no chat to remember
+  it by.
+- **A report's PDF for a community needs its author's yes there too.**
+  `reports/communityPdf:question` and `answer` are the dialog the Publish
+  page shows, scoped to the workspace a call names.
+- **The built-in assistant gets none of these** (answer 3).
+
 ## What an agent gets
 
 ### Five calls

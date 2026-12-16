@@ -75,13 +75,71 @@ describe("an Evidence Library's draft, for the assistant", () => {
     const assets = { ...(identity.assets as Record<string, unknown>), logoDark: upload };
     await admin.mutation(api.evidenceLibraries.mutations.saveDraftSections, { libraryId, sections: [{ sectionKey: "identity", payload: { ...(now.sections[0].payload as object), assets } }], expectedEditVersion: now.editVersion });
     const version = (await read()).editVersion;
-    await expect(edit([{ sectionKey: "identity", path: ["assets", "logoDark"], value: "https://example.test/other.png" }], { expectedEditVersion: version })).rejects.toThrow(/Uploaded files/);
-    await expect(edit([{ sectionKey: "identity", path: ["description"], value: upload }], { expectedEditVersion: version })).rejects.toThrow(/Uploaded files/);
-    await expect(edit([{ sectionKey: "identity", path: [], value: identity }], { expectedEditVersion: version })).rejects.toThrow(/Uploaded files/);
+    await expect(edit([{ sectionKey: "identity", path: ["assets", "logoDark"], value: "https://example.test/other.png" }], { expectedEditVersion: version })).rejects.toThrow(/uploaded file/);
+    await expect(edit([{ sectionKey: "identity", path: ["description"], value: upload }], { expectedEditVersion: version })).rejects.toThrow(/uploaded file/);
+    await expect(edit([{ sectionKey: "identity", path: [], value: identity }], { expectedEditVersion: version })).rejects.toThrow(/uploaded file/);
     // A path reaches settings, never an object's prototype.
     await expect(edit([{ sectionKey: "identity", path: ["__proto__", "polluted"], value: true }], { expectedEditVersion: version })).rejects.toThrow(/has no \W+__proto__/);
     // A section the draft hasn't got can't be taken back out, so it's asked about first.
     await expect(edit([{ sectionKey: "analytics", path: [], value: {} }], { expectedEditVersion: version })).rejects.toThrow(/say first/);
+  });
+
+  it("puts a picture a connection sent in its place in the draft, deletes the one it replaced, and takes it out again", async () => {
+    vi.stubEnv("EL_STORAGE_URL", "https://storage.example.test");
+    vi.stubEnv("EL_STORAGE_SERVICE_KEY", "service-role-secret");
+    // The community's file store: what it is sent and what it is told to delete.
+    const kept = new Set<string>();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const sent = url.pathname.match(/^\/storage\/v1\/object\/openscholar\/(.+)$/);
+      if (init?.method === "POST" && sent) return kept.add(sent[1]), Response.json({ Key: `openscholar/${sent[1]}` });
+      if (init?.method === "DELETE") {
+        const { prefixes } = JSON.parse(String(init.body)) as { prefixes: string[] };
+        for (const key of prefixes) kept.delete(key);
+        return Response.json(prefixes.map((name) => ({ name })));
+      }
+      return Response.json({ message: "unexpected" }, { status: 500 });
+    }));
+    const { t, as, libraryId } = await setup();
+    const logo = async (at: string) => ((await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"], path: ["assets", at] })).sections[0].payload as string | undefined) ?? "";
+    const version = async () => (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"] })).editVersion;
+    // Two PNGs that differ, so each is kept under its own name.
+    const sent = (last: number) => t.run((ctx) => ctx.storage.store(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, last])], { type: "image/png" })));
+    type Placed = { url: string; editVersion: number; problems: unknown[] };
+    // A connection's action is typed by its validators alone, which the list of them reads (../lib/userActions.ts `forConnections`): its answer is named here.
+    const place = async (file: Awaited<ReturnType<typeof sent>>, at: { place: "logoLight" } | { place: "person"; id: string }, who = as) =>
+      (await t.action(internal.evidenceLibraries.uploads.placeForAccess, { ...who, libraryId, at, file, name: "logo.png", expectedEditVersion: await version() })) as Placed;
+
+    const first = await sent(1);
+    const placed = await place(first, { place: "logoLight" });
+    expect(placed.url).toContain(evidenceLibraryUploadPrefix(libraryId));
+    expect(await logo("logoLight")).toBe(placed.url);
+    expect(placed.editVersion).toBe(await version());
+    expect(kept.size).toBe(1);
+    // What the connection sent is gone from where it sent it: the community's own store holds the file now.
+    expect(await t.run((ctx) => ctx.storage.getUrl(first))).toBeNull();
+
+    // Another in its place: the draft points at the new one, and the old file is deleted as the page deletes it after its save.
+    const again = await place(await sent(2), { place: "logoLight" });
+    expect(again.url).not.toBe(placed.url);
+    expect(await logo("logoLight")).toBe(again.url);
+    expect([...kept]).toEqual([again.url.split("/openscholar/")[1]]);
+
+    // A place the draft hasn't got is refused before the file is touched, so it can be placed elsewhere.
+    const spare = await sent(3);
+    await expect(place(spare, { place: "person", id: "custom_nobody" })).rejects.toThrow(/no person with that id/);
+    expect(await t.run((ctx) => ctx.storage.getUrl(spare))).not.toBeNull();
+    // So is anyone who doesn't own the community.
+    const colleague = (await t.run((ctx) => ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "user_colleague")).unique()))!._id;
+    await expect(place(spare, { place: "logoLight" }, { ...as, userId: colleague })).rejects.toThrow();
+    expect(await logo("logoLight")).toBe(again.url);
+
+    // Taken out, the place is empty and its file is deleted.
+    const cleared = (await t.action(internal.evidenceLibraries.uploads.clearForAccess, { ...as, libraryId, at: { place: "logoLight" }, expectedEditVersion: await version() })) as Omit<Placed, "url">;
+    expect(await logo("logoLight")).toBe("");
+    expect(kept.size).toBe(0);
+    expect(cleared.editVersion).toBe(await version());
+    vi.unstubAllGlobals();
   });
 
   it("tells an owner why the last attempt to put the draft live failed, and nothing of a teardown's", async () => {

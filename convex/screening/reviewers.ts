@@ -15,12 +15,12 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
 import { internalMutation } from "../lib/functions";
 import { personName } from "../lib/people";
-import { workspaceMutation, workspaceQuery } from "../lib/userActions";
+import { sharedMutation, sharedQuery } from "../lib/userActions";
 import schema from "../schema";
 import { grantOf } from "../sharing/items";
 import { actorIn } from "../workspaces/actor";
 import { isFinal, readersFor } from "../../lib/screening/rules";
-import { requireMember } from "./access";
+import { payer, requireMember } from "./access";
 import { bookkeepLater } from "./bookkeeping";
 import { logChange } from "./log";
 import { noticeOf } from "./notices";
@@ -234,7 +234,15 @@ export const enlist = internalMutation({
  * Someone from outside the workspace is given the screening by sharing instead (sharing/guests:add or
  * sharing/invitations:invite, as an editor to vote).
  */
-export const add = workspaceMutation({
+export const { browser: add, delegated: addForAccess } = sharedMutation({
+  connection: {
+    path: "screening/reviewers:add",
+    description:
+      "Puts a reviewer on a running screening. Give one of two. `personId`: a member of the workspace (screening/reviewers:candidates lists them), who gets an even share of the papers nobody has voted on and an email saying a colleague put them on it. `model`: an AI model at one effort (screening/screenings:models lists them), which reads every paper still open. " +
+      "Papers that were settled keep their result. A model needs a criterion that is a must-have, and is paid for from the workspace's credits a paper at a time: with `model`, give maxCredits on the call. " +
+      "Someone from outside the workspace is given the screening by sharing instead (sharing/guests:add or sharing/invitations:invite, as an editor to vote). A finished screening is opened again first (screening/screenings:reopen).",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), personId: v.optional(v.id("users")), model: v.optional(modelInput) },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, personId, model }) => {
@@ -248,7 +256,10 @@ export const add = workspaceMutation({
       await logChange(ctx, actor, job, "reviewerAdded", { detail: nameOf(person) });
       return null;
     }
+    // Through a connection, its readings are held to what that call may hold.
+    const paid = await payer(ctx, actor, job, true);
     const picked = await addModel(ctx, job, model!, actor.userId);
+    if (paid.accessCall) await ctx.db.patch("screeningJobs", jobId, paid);
     await logChange(ctx, actor, job, "reviewerAdded", { detail: modelName(picked) });
     return null;
   },
@@ -260,7 +271,15 @@ export const add = workspaceMutation({
  * every paper they voted on that nobody settled by hand. Someone from outside the workspace keeps the screening to
  * look at; to take it back from them, stop sharing it (sharing/guests:remove).
  */
-export const remove = workspaceMutation({
+export const { browser: remove, delegated: removeForAccess } = sharedMutation({
+  connection: {
+    path: "screening/reviewers:remove",
+    description:
+      "Takes a reviewer off a screening, a person or a model. `reviewerId` is the reviewer's `row` in screening/view:get. The papers they hadn't voted on go to the other reviewers. " +
+      "Their votes stay and go on counting, unless `discard` is true: that throws them out and opens again every paper they voted on that nobody settled by hand. " +
+      "Someone from outside the workspace keeps the screening to look at; to take it back from them, stop sharing it (sharing/guests:remove).",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers"), discard: v.optional(v.boolean()) },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, reviewerId, discard }) => {
@@ -279,7 +298,12 @@ export const remove = workspaceMutation({
  * Puts the person themselves on one of their workspace's screenings as a reviewer: they get an even share of the
  * papers nobody has voted on.
  */
-export const joinIn = workspaceMutation({
+export const { browser: joinIn, delegated: joinInForAccess } = sharedMutation({
+  connection: {
+    path: "screening/reviewers:joinIn",
+    description:
+      "Puts the person themselves on one of their workspace's screenings as a reviewer: they get an even share of the papers nobody has voted on. A finished screening is opened again first (screening/screenings:reopen).",
+  },
   args: { jobId: v.id("screeningJobs") },
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
@@ -391,7 +415,14 @@ async function placeGuest(ctx: MutationCtx, job: Doc<"screeningJobs">, userId: I
  * Moves papers one person hasn't voted on yet to another person on the same screening, the ones furthest down their
  * queue first: up to `papers` of them, among those the other person doesn't have already.
  */
-export const move = workspaceMutation({
+export const { browser: move, delegated: moveForAccess } = sharedMutation({
+  connection: {
+    path: "screening/reviewers:move",
+    description:
+      "Moves papers one person hasn't voted on yet to another person on the same screening, the ones furthest down their queue first: up to `papers` of them, 200 a call at most, among those the other person doesn't have already. `from` and `to` are the two reviewers' `row` in screening/view:get. " +
+      "Returns how many `moved`. screening/reviewers:movable counts them without moving any.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), from: v.id("screeningReviewers"), to: v.id("screeningReviewers"), papers: v.number() },
   returns: v.object({ moved: v.number() }),
   handler: async (ctx, actor, { jobId, from, to, papers }) => {
@@ -439,7 +470,13 @@ async function freeToMove(ctx: Pick<QueryCtx, "db">, from: Id<"screeningReviewer
  * Counts the papers one person on a screening hasn't voted on yet that another person on it doesn't have: what can
  * be moved from the first to the second, counted up to 200, as a move finds them.
  */
-export const movable = workspaceQuery({
+export const { browser: movable, delegated: movableForAccess } = sharedQuery({
+  connection: {
+    path: "screening/reviewers:movable",
+    description:
+      "Counts the papers one person on a screening hasn't voted on yet that another person on it doesn't have: what screening/reviewers:move would move from `from` to `to`, each a reviewer's `row` in screening/view:get. The count stops at 200. " +
+      "`whole` true means the first person's whole queue was looked through, so a count of 0 means the second person has every paper of it already. False means there may be more further up the queue.",
+  },
   args: { jobId: v.id("screeningJobs"), from: v.id("screeningReviewers"), to: v.id("screeningReviewers") },
   // `whole`: the first person's whole queue was looked through, so none found means the second person has them all.
   returns: v.object({ count: v.number(), whole: v.boolean() }),
@@ -456,7 +493,14 @@ export const movable = workspaceQuery({
 /**
  * Sends a person on a screening a reminder by email that papers wait for their vote, at most once a day.
  */
-export const remind = workspaceMutation({
+export const { browser: remind, delegated: remindForAccess } = sharedMutation({
+  connection: {
+    path: "screening/reviewers:remind",
+    description:
+      "Emails a person on a screening a reminder that papers wait for their vote. `reviewerId` is their `row` in screening/view:get. " +
+      "Refused when they were reminded less than a day ago (`reminded` there says when), when they turned the screening's emails off (`quiet`), or when the screening is finished.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers") },
   returns: v.null(),
   // An email goes out.
@@ -479,7 +523,13 @@ export const remind = workspaceMutation({
  * Sends one of a screening's models back to the papers it couldn't read. Each is read again and paid for from the
  * workspace's credits like any reading.
  */
-export const retry = workspaceMutation({
+export const { browser: retry, delegated: retryForAccess } = sharedMutation({
+  connection: {
+    path: "screening/reviewers:retry",
+    description:
+      "Sends one of a screening's AI models back to the papers it couldn't read, the ones counted as `failed` under that reviewer in screening/view:get. `reviewerId` is the model's `row` there. " +
+      "Each paper is read again and paid for from the workspace's credits like any reading, so give maxCredits on the call. A paper the other votes settled meanwhile keeps its result and isn't read. A finished screening is opened again first.",
+  },
   args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers") },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, reviewerId }) => {
@@ -488,6 +538,8 @@ export const retry = workspaceMutation({
     if (reviewer?.jobId !== jobId || !readingModel(reviewer)) throw createError("NOT_FOUND", "That model isn't on this screening.");
     // A finished screening reads nothing: its failed readings wait for it to be reopened.
     if (job.finishedAt !== undefined) throw createError("CONFLICT", "This screening is finished. Reopen it to read those papers again.");
+    const paid = await payer(ctx, actor, job, true);
+    if (paid.accessCall) await ctx.db.patch("screeningJobs", jobId, paid);
     await ctx.scheduler.runAfter(0, internal.screening.reviewers.reread, { jobId, reviewerId });
     const failed = (await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique())?.reviewers?.[reviewerId]?.failed;
     await logChange(ctx, actor, job, "retried", { detail: await calledOf(ctx, reviewer), ...(failed ? { count: failed } : {}) });
@@ -528,7 +580,13 @@ const CANDIDATE_ROWS = 500;
  * Lists the members of the workspace who could be put on a screening as reviewers, a page at a time, the ones whose
  * name or email contains `text`. In a person's own workspace that is only themselves.
  */
-export const candidates = workspaceQuery({
+export const { browser: candidates, delegated: candidatesForAccess } = sharedQuery({
+  connection: {
+    path: "screening/reviewers:candidates",
+    description:
+      "Lists the members of the workspace who could be put on a screening as reviewers, a page of up to 20 at a time: the ones whose name or email contains `text`, or all of them without it. `exclude` leaves out people by their user ID, such as the ones already on it. " +
+      "Each `id` is what screening/reviewers:add takes as `personId`. In a person's own workspace the list is only themselves.",
+  },
   args: { text: v.optional(v.string()), /** The people already on it, left out before a page is cut, so a page is never emptied by them. */ exclude: v.optional(v.array(v.string())), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(v.object({ id: v.id("users"), name: v.string(), email: v.string(), imageUrl: v.optional(v.string()) })),
   handler: async (ctx, { userId, workspaceId }, { text, exclude = [], paginationOpts }) => {

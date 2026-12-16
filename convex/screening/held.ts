@@ -11,7 +11,7 @@ import { availableCredits } from "../billing/accounts";
 import { workspaceModels } from "../ai/serverModel";
 import { createError } from "../lib/errors";
 import { internalQuery } from "../lib/functions";
-import { workspaceAction, workspaceMutation, workspaceQuery } from "../lib/userActions";
+import { sharedAction, sharedQuery, workspaceMutation } from "../lib/userActions";
 import { readSearchPage, readWork } from "../paperSets/openalex";
 import { SCREENING_FIELDS, spender, toPaper, type SearchPaper, type Work } from "../paperSets/search";
 import { readsPdfs } from "../../lib/assistant/files";
@@ -70,7 +70,13 @@ async function recordsIn(ctx: Pick<ActionCtx, "storage">, file: Id<"_storage">, 
  * table it names the columns, the ones it took for the title, the abstract and so on, and whether someone has to say
  * which is which.
  */
-export const look = workspaceAction({
+export const { browser: look, delegated: lookForAccess } = sharedAction({
+  connection: {
+    path: "screening/held:look",
+    description:
+      "Reads a reference file or a table before it is added to a screening as a source, and says what it holds: `records`, how many records with a title. `file` is the ID an upload with purpose \"screening-file\" returned. It reads RIS, BibTeX, EndNote, PubMed and Web of Science exports and CSV or TSV tables, up to 5 MB. " +
+      "For a table it also returns `table`: its `heads`, the column it `picked` for each of title, abstract, authors, year and doi, and `ask`, true when someone has to say which column is which. Then call it again with `columns`, a map from those five names to the table's own headings, and give the same `columns` with the source: { kind: \"upload\", file, columns }.",
+  },
   args: { file: v.id("_storage"), columns: v.optional(v.record(v.string(), v.string())) },
   returns: fileLookValidator,
   handler: async (ctx, _actor, { file, columns }) => {
@@ -146,7 +152,13 @@ export async function withAbstracts(papers: SearchPaper[], spend: Spend | null):
  * once, when the screening reads the list (`handedPapers`): its source's row then says what was taken and what was
  * left out, as every source's does.
  */
-export const keepDois = workspaceAction({
+export const { browser: keepDois, delegated: keepDoisForAccess } = sharedAction({
+  connection: {
+    path: "screening/held:keepDois",
+    description:
+      "Keeps a list of DOIs as a file a screening can read as a source, each DOI once, up to 5,000 in a list. Returns `file` and `dois`, how many it kept. Give the source as { kind: \"dois\", file } to screening/screenings:sync, or to screening/settings:save for a screening that runs. " +
+      "What is known of each DOI is looked up when the screening reads the list: its source then says how many it took, and screening/view:leftOut names the DOIs no record was found for.",
+  },
   args: { dois: v.array(v.string()) },
   returns: doisKeptValidator,
   handler: async (ctx, _actor, { dois: sent }) => {
@@ -161,7 +173,13 @@ export const keepDois = workspaceAction({
  * Corrects a DOI of a pasted list that the screening couldn't find, or tries it again as it is (`to` the same): the
  * list is kept anew with it, and its source is read again from its start (./living.ts `swapDois`).
  */
-export const correctDoi = workspaceAction({
+export const { browser: correctDoi, delegated: correctDoiForAccess } = sharedAction({
+  connection: {
+    path: "screening/held:correctDoi",
+    description:
+      "Corrects a DOI in a list of DOIs that a screening found no record for, or tries it again as it is with `to` the same as `from`. `sourceId` is the `id` of the list's source in screening/view:get, and screening/view:leftOut names the DOIs that weren't found. " +
+      "The list is kept anew with the DOI in its place and the source is read again from its start, so a DOI found this time joins the screening. Returns the ID of the list's new file. Where the screening has AI models they read the paper this brings, so give maxCredits on the call.",
+  },
   args: { sourceId: v.id("screeningSources"), from: v.string(), to: v.string() },
   // The list the source reads now, which the form that is starting the screening takes in place of the one it had.
   returns: v.id("_storage"),
@@ -174,7 +192,7 @@ export const correctDoi = workspaceAction({
     // The DOI takes the place of the one it corrects, in the same place: each DOI of the list is known by where it stands, so nothing after it moves. One that is now there twice is read as a duplicate.
     const kept = dois.map((doi) => (doi === was ? now : doi));
     const next = was === now ? file : await ctx.storage.store(new Blob([kept.join("\n")], { type: "text/plain" }));
-    await ctx.runMutation(internal.screening.living.swapDois, { sourceId, was: file, file: next, ...(was && was !== now ? { from: was, to: now } : {}), userId: actor.userId, workspaceId: actor.workspaceId });
+    await ctx.runMutation(internal.screening.living.swapDois, { sourceId, was: file, file: next, ...(was && was !== now ? { from: was, to: now } : {}), userId: actor.userId, workspaceId: actor.workspaceId, ...(actor.accessCall && { accessCall: actor.accessCall }) });
     return next;
   },
 });
@@ -191,7 +209,7 @@ export const reader = internalQuery({
 });
 
 /** The model that reads a PDF's own first pages for whoever works in a workspace: the one they have for overviews, with what it costs and whether it takes a PDF as a file. */
-async function lookModel(ctx: Pick<QueryCtx, "db">, working: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
+export async function lookModel(ctx: Pick<QueryCtx, "db">, working: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
   const models = await workspaceModels(ctx as QueryCtx, working);
   const pick = await models.resolve("overview");
   const model = pick ? await models.row(pick.modelId) : null;
@@ -206,7 +224,12 @@ async function lookModel(ctx: Pick<QueryCtx, "db">, working: { userId: Id<"users
  * thousand PDFs cost a thousand of these. Null where no model of the person's reads a PDF: a PDF is then added
  * under its own name, and nothing is paid for it.
  */
-export const pdfLook = workspaceQuery({
+export const { browser: pdfLook, delegated: pdfLookForAccess } = sharedQuery({
+  connection: {
+    path: "screening/held:pdfLook",
+    description:
+      "Says the most the first reading of one PDF costs the workspace, in credits, before any is added with screening/files:add: a model reads each PDF's first pages once, to copy its title, authors, year and DOI. Null where no model of the person's reads a PDF: a PDF is then added under its file name, and nothing is paid for it.",
+  },
   args: {},
   returns: v.union(v.null(), v.number()),
   handler: async (ctx, { userId, workspaceId }) => {

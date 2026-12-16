@@ -31,7 +31,8 @@ The same helper does the rest:
 - \`run <action> --workspace <id> --args '<json>'\` runs one and prints its answer. It sends a
   change under a retry ID, so a retry changes nothing twice: its own, or the one \`--request-id\`
   gives. An action that spends credits takes \`--max-credits\`.
-- \`upload <file> --for <purpose> --workspace <id>\` sends a file from this machine and prints its ID.
+- \`upload <file> --for <purpose> --workspace <id>\` sends a file from this machine and prints its ID,
+  for the action that takes it. The purpose is what the file is for: \`find upload\` names them all.
 - \`watch <action> --workspace <id> --args '<json>'\` reads again until the answer changes.
 
 Nothing else is kept in this file. If the helper is missing or the connection is gone, follow

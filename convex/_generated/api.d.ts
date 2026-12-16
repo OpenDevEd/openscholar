@@ -476,6 +476,7 @@ import type * as research_overviewWriter from "../research/overviewWriter.js";
 import type * as research_overviews from "../research/overviews.js";
 import type * as research_overviewsAction from "../research/overviewsAction.js";
 import type * as research_papers from "../research/papers.js";
+import type * as research_pdfs from "../research/pdfs.js";
 import type * as research_recordCounts from "../research/recordCounts.js";
 import type * as research_records from "../research/records.js";
 import type * as research_searchValidators from "../research/searchValidators.js";
@@ -1070,6 +1071,7 @@ declare const fullApi: ApiFromModules<{
   "research/overviews": typeof research_overviews;
   "research/overviewsAction": typeof research_overviewsAction;
   "research/papers": typeof research_papers;
+  "research/pdfs": typeof research_pdfs;
   "research/recordCounts": typeof research_recordCounts;
   "research/records": typeof research_records;
   "research/searchValidators": typeof research_searchValidators;

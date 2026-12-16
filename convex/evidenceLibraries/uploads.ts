@@ -1,6 +1,10 @@
 import { internalQuery, mutation } from "../lib/functions";
 import { v } from "convex/values";
+import { internal } from "../_generated/api";
+import { internalAction } from "../_generated/server";
+import { forConnections } from "../lib/userActions";
 import { requireEvidenceLibraryAccess } from "./access";
+import { draftProblemsValidator, filePlaceValidator } from "./validators";
 
 /**
  * Step one of an owner upload. The browser posts the file to the returned
@@ -24,3 +28,58 @@ export const requireUploadOwner = internalQuery({
     return null;
   },
 });
+
+const placedValidator = v.object({ url: v.string(), editVersion: v.number(), problems: draftProblemsValidator });
+const whoArgs = { userId: v.id("users"), workspaceId: v.id("workspaces") };
+type Saved = { editVersion: number; problems: Array<{ card: string; problem: string }>; stale: string[] };
+
+/**
+ * A connection's upload of one of a community's files, whole: the file is checked and stored as the page's upload
+ * stores it, written into the draft at the place named, and the file it replaced is deleted. The page does these as
+ * three steps of its own (`uploadActions.upload`, its Save, `uploadActions.remove`); a connection can't write a file's
+ * address into the draft itself (./assistant.ts `editDraft`), so the three stay together here and the page's rule for
+ * deleting holds. The file itself is handled where the storage client and the canvas run (./uploadActions.ts).
+ */
+export const placeForAccess = forConnections(
+  {
+    path: "evidenceLibraries/uploads:place",
+    description:
+      "Puts a picture in one of the places an Evidence Community's draft keeps an uploaded file, for an owner. `file` is the ID an upload with purpose \"community-file\" returned and `name` its file name. `at` names the place: " +
+      "{ place: \"logoLight\" } (the community's logo: SVG, PNG or WebP up to 1 MB) or \"logoDark\" (a different logo for dark pages, which otherwise show the first; placed with no first logo, it becomes the logo for both), \"favicon\" and \"faviconDark\" (its browser icon, the same way: SVG, PNG or ICO up to 1 MB), \"shareImage\" (the picture shown when a link to it is shared: PNG, JPEG or WebP up to 2 MB); " +
+      "{ place: \"institution\", id } or { place: \"funder\", id } (that institution's or funder's logo, as the logo is, by the `id` of its row in the draft's institutions section or the footer's `funders`); " +
+      "{ place: \"person\", id } (the photo of a person written into the homepage's team by hand, by the `id` of their row in the home section's `people`: a JPEG, PNG or WebP up to 10 MB, cut to a square around the upper middle and made small). " +
+      "Give the draft's `expectedEditVersion` from evidenceLibraries/assistant:draft. The file the place held is deleted. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. " +
+      "Returns the file's `url`, the draft's new `editVersion` and `problems`, what the configuration page flags on the draft now. A legal page's text needs no upload: set it with evidenceLibraries/assistant:editDraft.",
+  },
+  internalAction({
+    args: { ...whoArgs, libraryId: v.id("evidenceLibraries"), at: filePlaceValidator, file: v.id("_storage"), name: v.string(), expectedEditVersion: v.number() },
+    returns: placedValidator,
+    handler: async (ctx, { userId, workspaceId, libraryId, at, file, name, expectedEditVersion }): Promise<{ url: string; editVersion: number; problems: Saved["problems"] }> => {
+      // Refused before the file is read: only then may the caller's file be touched.
+      const place: { kind: "image" | "icon" | "shareImage" | "photo" } = await ctx.runQuery(internal.evidenceLibraries.assistant.filePlace, { userId, workspaceId, libraryId, at });
+      const url: string = await ctx.runAction(internal.evidenceLibraries.uploadActions.keep, { libraryId, kind: place.kind, file, name });
+      // A draft that didn't take it leaves the file stored and unused, as a picture picked on the page and never saved is.
+      const saved: Saved = await ctx.runMutation(internal.evidenceLibraries.assistant.setFile, { userId, workspaceId, libraryId, at, url, expectedEditVersion });
+      if (saved.stale.length) await ctx.runAction(internal.evidenceLibraries.uploadActions.dropStale, { libraryId, urls: saved.stale });
+      return { url, editVersion: saved.editVersion, problems: saved.problems };
+    },
+  }),
+);
+
+export const clearForAccess = forConnections(
+  {
+    path: "evidenceLibraries/uploads:clear",
+    description:
+      "Takes the picture out of one of the places an Evidence Community's draft keeps an uploaded file, for an owner, and deletes the file. `at` names the place as evidenceLibraries/uploads:place takes it. Give the draft's `expectedEditVersion` from evidenceLibraries/assistant:draft. " +
+      "Nothing is public until the draft is put live. Returns the draft's new `editVersion` and `problems`, what the configuration page flags on the draft now. A community with no logo or browser icon of its own shows Openscholar's.",
+  },
+  internalAction({
+    args: { ...whoArgs, libraryId: v.id("evidenceLibraries"), at: filePlaceValidator, expectedEditVersion: v.number() },
+    returns: v.object({ editVersion: v.number(), problems: draftProblemsValidator }),
+    handler: async (ctx, { userId, workspaceId, libraryId, at, expectedEditVersion }): Promise<{ editVersion: number; problems: Saved["problems"] }> => {
+      const saved: Saved = await ctx.runMutation(internal.evidenceLibraries.assistant.setFile, { userId, workspaceId, libraryId, at, url: "", expectedEditVersion });
+      if (saved.stale.length) await ctx.runAction(internal.evidenceLibraries.uploadActions.dropStale, { libraryId, urls: saved.stale });
+      return { editVersion: saved.editVersion, problems: saved.problems };
+    },
+  }),
+);

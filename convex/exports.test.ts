@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import { digestOpaqueToken } from "./lib/opaqueTokenDigest";
 import { EXPORT_LINK_MS } from "../lib/export";
@@ -69,6 +69,46 @@ describe("library export", () => {
 
     expect((await t.fetch("/export?token=late")).status).toBe(410);
     expect(await t.run((ctx) => ctx.db.query("exports").take(1))).toEqual([]);
+  });
+});
+
+describe("an export for a connection", () => {
+  type Written = { url: string; name: string; rows: number; bytes: number; next?: string };
+  it("writes the same file the pages' export downloads, and keeps it an hour at an address of its own", async () => {
+    vi.useFakeTimers();
+    const t = convexTest(schema);
+    const userId = await seed(t, "owner", ["Plain title", "Another"]);
+    await seed(t, "someone_else", ["Not theirs"]);
+    const workspaceId = await t.run((ctx) => personalWorkspaceOf(ctx, userId));
+    const held = () => t.run(async (ctx) => Promise.all((await ctx.db.system.query("_storage").collect()).map(async (file) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(await (await ctx.storage.get(file._id))!.arrayBuffer()))));
+
+    const file = (await t.action(internal.exports.fileForAccess, { userId, workspaceId, what: "library", format: "csv" })) as Written;
+    expect(file).toMatchObject({ url: expect.stringMatching(/^https?:/), name: expect.stringMatching(/^library-export-\d{4}-\d{2}-\d{2}\.csv$/), rows: 2 });
+    expect(file).not.toHaveProperty("next");
+    const [text] = await held();
+    // The file the pages' export downloads: its header, then the person's papers newest saved first, and nobody else's.
+    const { text: paged } = await exportLibrary(t, t.withIdentity({ subject: "owner" }), view, "csv");
+    expect(text).toBe(paged);
+    expect(new TextEncoder().encode(text).byteLength).toBe(file.bytes);
+
+    // Narrowed as the library's own list narrows it.
+    expect(await t.action(internal.exports.fileForAccess, { userId, workspaceId, what: "library", format: "json", search: "another" })).toMatchObject({ rows: 1 });
+
+    // After its hour the file is gone.
+    vi.advanceTimersByTime(60 * 60_000 + 1);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await held()).toEqual([]);
+  });
+
+  it("ends a file at what one read holds, and writes what follows from where it says", async () => {
+    const t = convexTest(schema);
+    const userId = await seed(t, "reader", Array.from({ length: 501 }, (_, at) => `Paper ${at}`));
+    const workspaceId = await t.run((ctx) => personalWorkspaceOf(ctx, userId));
+    const first = (await t.action(internal.exports.fileForAccess, { userId, workspaceId, what: "library", format: "csv" })) as Written;
+    expect(first).toMatchObject({ rows: 500, next: expect.any(String) });
+    const rest = (await t.action(internal.exports.fileForAccess, { userId, workspaceId, what: "library", format: "csv", from: first.next })) as Written;
+    expect(rest.rows).toBe(1);
+    expect(rest).not.toHaveProperty("next");
   });
 });
 

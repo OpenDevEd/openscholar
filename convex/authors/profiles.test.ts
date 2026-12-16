@@ -167,6 +167,34 @@ describe("author profiles", () => {
     } finally { vi.unstubAllEnvs(); }
   });
 
+  it("saves a profile for a connection with the photo it sent, and leaves the file of someone who can't edit it alone", async () => {
+    const {t, ids, profileId} = await setup();
+    const own = async (userId: typeof ids.owner) => ({userId, workspaceId: await t.run(ctx => personalWorkspaceOf(ctx, userId))});
+    // The start of a PNG: a photo is kept under the type its bytes are, whatever it was sent as.
+    const sent = () => t.run(ctx => ctx.storage.store(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {type: "application/octet-stream"})));
+    const held = (file: Awaited<ReturnType<typeof sent>>) => t.run(ctx => ctx.storage.getUrl(file));
+
+    const photo = await sent();
+    const saved = await t.action(internal.authors.photos.saveForAccess, {...await own(ids.owner), profileId, expectedRevision: 1, content: {...content, headline: "Cognitive scientist"}, photo});
+    expect(saved).toMatchObject({revision: 2});
+    const profile = await t.query(api.authors.profiles.get, {profileId});
+    expect(profile).toMatchObject({headline: "Cognitive scientist", photo: expect.stringMatching(/^https?:/)});
+    // What was sent is gone from where it was sent: the profile keeps its own copy.
+    expect(await held(photo)).toBeNull();
+
+    // Left out, the photo stays; null takes it off.
+    await t.action(internal.authors.photos.saveForAccess, {...await own(ids.owner), profileId, expectedRevision: 2, content});
+    expect((await t.query(api.authors.profiles.get, {profileId}))?.photo).toBe(profile!.photo);
+    await t.action(internal.authors.photos.saveForAccess, {...await own(ids.owner), profileId, expectedRevision: 3, content, photo: null});
+    expect((await t.query(api.authors.profiles.get, {profileId}))?.photo ?? null).toBeNull();
+
+    // Someone who doesn't edit the profile is refused before their file is read.
+    const theirs = await sent();
+    await expect(t.action(internal.authors.photos.saveForAccess, {...await own(ids.editor), profileId, expectedRevision: 4, content, photo: theirs})).rejects.toThrow();
+    expect(await held(theirs)).not.toBeNull();
+    expect((await t.query(api.authors.profiles.get, {profileId}))?.revision).toBe(4);
+  });
+
   it("keeps profile ownership separate from organization roles", async () => {
     const {t, owner, editor, profileId} = await setup();
     await expect(t.mutation(api.authors.profiles.create, {name: content.name})).rejects.toThrow();

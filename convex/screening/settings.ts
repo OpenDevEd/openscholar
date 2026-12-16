@@ -12,10 +12,10 @@ import { queueLibraryWrite } from "../evidenceLibraries/writes";
 import { createError } from "../lib/errors";
 import { internalMutation } from "../lib/functions";
 import { screeningDestination } from "../library/collections";
-import { workspaceAction, workspaceMutation, workspaceQuery } from "../lib/userActions";
+import { sharedAction, sharedMutation, sharedQuery, type Calling } from "../lib/userActions";
 import { actorIn } from "../workspaces/actor";
 import { type Criterion } from "../../lib/screening/rules";
-import { requireMember } from "./access";
+import { payer, requireMember } from "./access";
 import { pdfBand } from "../../lib/pricing/estimate";
 import { bookkeepLater, progressRow, saveQualified, withCollection } from "./bookkeeping";
 import { keepVersion, keeperOf, readAgain, dealable, papersAStep, settlerFor, modelRow, nameOf, readingModel, reviewersOf, sourcesOf, touched, votesOf } from "./dealing";
@@ -128,7 +128,17 @@ const partsOf = (change: Change) => [
  * settled keep their result unless `recheck` asks for them to be checked again. Models read what the change gives
  * them, paid from the workspace's credits a paper at a time.
  */
-export const save = workspaceMutation({
+export const { browser: save, delegated: saveForAccess } = sharedMutation({
+  connection: {
+    path: "screening/settings:save",
+    description:
+      "Changes a running screening in one save: only the parts of `change` that are named change. `name`, and `question`, its research question. `criteria`: the whole list as it should be, each as screening/screenings:create takes it. A criterion given with its `key` from screening/view:get is kept, one left out is taken off, and one with no key is new. `stars`: the points each of the five stars starts at, lowest first. `rule`, as in screening/screenings:create. " +
+      "`living`: \"day\", \"week\" or \"month\" to look in its sources for new papers that often, or null to stop. `saveTo`: where included papers go, { kind: \"none\" }, a new collection by name or one the workspace has; the papers it has included go there too. `prune` true takes the papers it excludes out of the collection they came from. A `saveTo` other than none and `prune` need the organize permission. A community's collection is set with screening/settings:saveToCommunity. " +
+      "`addSources`, each as screening/screenings:sync takes one; `removeSources`, the `id`s of sources to take out with their papers; `ranges`, { sourceId, first, last }, which of a source's papers are taken, counting from 1. `addPeople`, user IDs of members of the workspace; `addModels`; `remove`, { reviewerId, discard } as screening/reviewers:remove takes them. Leave out `inviting`. " +
+      "A change applies from now on: votes that were cast stay, and papers that were settled keep their result unless `recheck` is true, which checks every settled paper again under the settings as the save leaves them. screening/effects:preview counts what a change would do before it is made. " +
+      "Where the screening has AI models, or the change adds one, they read what it gives them: the papers a source brings, an added criterion on every open paper, or every open paper for a model added. Such a change takes maxCredits on the call.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), change: changeValidator },
   returns: v.null(),
   handler: (ctx, actor, { jobId, change }) => apply(ctx, actor, jobId, change),
@@ -140,21 +150,28 @@ const toCommunity = (saveTo: Change["saveTo"]) => saveTo?.kind === "libraryColle
  * The same save, where its included papers are sent to a community's collection: one the person changes there, or a
  * new one of theirs, checked or made in the community before anything is saved here.
  */
-export const saveToCommunity = workspaceAction({
+export const { browser: saveToCommunity, delegated: saveToCommunityForAccess } = sharedAction({
+  connection: {
+    path: "screening/settings:saveToCommunity",
+    description:
+      "Makes the same save as screening/settings:save, for a `change` whose `saveTo` sends included papers to a collection in an Evidence Community: { kind: \"libraryCollection\", libraryId, collection }, one of the person's collections there (evidenceLibraries/library:sources lists them), or { kind: \"newLibraryCollection\", libraryId, name, private, requestId }, a new one of theirs, made once for a `requestId` of your own. " +
+      "The collection is checked, or made, in the community before anything is saved here, and the papers the screening has included are sent to it. Needs the organize permission. The rest of `change` is taken as screening/settings:save takes it, with maxCredits where models read.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), change: changeValidator },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, change }): Promise<null> => {
     const saveTo = change.saveTo;
     if (saveTo?.kind !== "libraryCollection" && saveTo?.kind !== "newLibraryCollection") throw createError("VALIDATION_ERROR", "Pick a community's collection.");
     const libraryDestination = await ctx.runAction(internal.evidenceLibraries.sourceActions.destination, { userId: actor.userId, saveTo });
-    await ctx.runMutation(internal.screening.settings.saveSent, { userId: actor.userId, workspaceId: actor.workspaceId, jobId, change, libraryDestination });
+    await ctx.runMutation(internal.screening.settings.saveSent, { userId: actor.userId, workspaceId: actor.workspaceId, jobId, change, libraryDestination, ...(actor.accessCall && { accessCall: actor.accessCall }) });
     return null;
   },
 });
 export const saveSent = internalMutation({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("screeningJobs"), change: changeValidator, libraryDestination: libraryDestinationValidator },
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("screeningJobs"), change: changeValidator, libraryDestination: libraryDestinationValidator, accessCall: v.optional(v.id("accessCalls")) },
   returns: v.null(),
-  handler: (ctx, { userId, workspaceId, jobId, change, libraryDestination }) => apply(ctx, { userId, workspaceId }, jobId, change, libraryDestination),
+  handler: (ctx, { userId, workspaceId, jobId, change, libraryDestination, accessCall }) => apply(ctx, { userId, workspaceId, ...(accessCall && { accessCall }) }, jobId, change, libraryDestination),
 });
 
 /**
@@ -184,7 +201,12 @@ async function validate(ctx: QueryCtx, actor: { userId: Id<"users">; workspaceId
 }
 
 /** Whether a save would be taken as it is, without making it: refused with the save's own reason where it wouldn't. */
-export const checkChange = workspaceQuery({
+export const { browser: checkChange, delegated: checkChangeForAccess } = sharedQuery({
+  connection: {
+    path: "screening/settings:checkChange",
+    description:
+      "Says whether screening/settings:save would take a `change` as it is, without making it. Returns null when it would, and is refused with the save's own reason when it wouldn't. A community's collection in `saveTo` isn't looked up here.",
+  },
   args: { jobId: v.id("screeningJobs"), change: changeValidator },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, change }) => {
@@ -193,13 +215,18 @@ export const checkChange = workspaceQuery({
   },
 });
 
-async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId: Id<"workspaces">; author?: "user" | "assistant" }, jobId: Id<"screeningJobs">, change: Change, libraryDestination?: Infer<typeof libraryDestinationValidator>): Promise<null> {
+async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId: Id<"workspaces">; author?: "user" | "assistant" } & Pick<Calling, "accessCall">, jobId: Id<"screeningJobs">, change: Change, libraryDestination?: Infer<typeof libraryDestinationValidator>): Promise<null> {
   const { job, plan, name, sources, writer, later } = await validate(ctx, actor, jobId, change, libraryDestination);
   const now = Date.now();
+  // What sets models reading: one added, a criterion added for them to answer, or papers on their way (a source added, widened or read again to fill the room one leaves, and the look a screening made living starts).
+  const brings = Boolean(plan.added.length || change.addSources?.length || change.ranges?.length || change.removeSources?.length || (change.living && !job.living));
+  // Through a connection those readings are held to what its call may hold. A person's save that adds models has the workspace pay as it reads.
+  const paid = plan.models.length || brings ? await payer(ctx, actor, job, plan.models.length > 0) : {};
 
   // Settled papers keep their result from here on, unless this save checks them again: said before any paper is stamped, so the worker holds them.
   await ctx.db.patch("screeningJobs", jobId, {
     ...(change.addModels?.length && { accessCall: undefined }),
+    ...paid,
     ...(name ? { name } : {}),
     ...(change.question !== undefined ? { question: change.question.trim() || undefined } : {}),
     ...(change.criteria || change.stars ? { criteria: plan.criteria, stars: plan.stars, ...legacyOf(plan.criteria, plan.stars), retiredCriteria: retiredOf(job, plan.criteria) } : {}),

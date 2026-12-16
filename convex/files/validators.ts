@@ -4,6 +4,11 @@ import { capped } from "../lib/listCaps";
 
 /** What a file is uploaded as, which sets how large it may be (lib/files/limits.ts `UPLOAD_MAX_BYTES`). */
 export const uploadPurposeValidator = v.union(v.literal("report-pdf"), v.literal("report-cover"), v.literal("report-supplement"));
+/**
+ * What a file sent to Convex's own storage is for. It isn't kept as one of these (./uploads.ts): the action that
+ * takes it reads it there and checks what it holds, as it does for one a page sent.
+ */
+export const storagePurposeValidator = v.union(v.literal("screening-file"), v.literal("screening-pdf"), v.literal("extraction-pdf"), v.literal("community-file"), v.literal("author-photo"), v.literal("organization-logo"));
 /** What a file is: one uploaded, or one the server made (the text read from a report's PDF). */
 export const filePurposeValidator = v.union(uploadPurposeValidator, v.literal("report-text"));
 
