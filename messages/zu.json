@@ -2844,6 +2844,7 @@
       "addWww": "Engeza {host}",
       "recordsHeading": "Amarekhodi e-DNS okufanele wengeze",
       "recordsHint": "Sebenzisa Igama elifushanisiwe elibonisiwe lapha. Abahlinzeki be-DNS bangeza idomeyini yakho ngokuzenzakalelayo.",
+      "proxiedHint": "Le kheli isetshenziswa yi-proxy yesinye isayithi, ngakho awekho amarekhodi e-DNS okufanele angezwe. Cindezela u-Hlola i-DNS uma isidlulisela izivakashi kulo mphakathi.",
       "copyName": "Kopisha igama le-{type}",
       "copyValue": "Kopisha inani le-{type}",
       "copied": "Kukopishiwe",

@@ -765,6 +765,41 @@ async function switchCustomDomain(
   return { customAddress, domainId, fixture, network, off, run };
 }
 
+const PROXIED_ADDRESS = "https://portal.example.edu";
+const PROXIED_SECRET = "s".repeat(40);
+
+/**
+ * The two proxies in front of an address another proxy serves. That proxy
+ * forwards the public name to the library. Ours answers as that name only at
+ * the platform address, for a request that carries the other proxy's secret.
+ */
+function stubProxiedAddress(inner: typeof fetch, platformAddress: string) {
+  const reached: { through: "public" | "platform"; method: string; path: string }[] = [];
+  const host = new URL(PROXIED_ADDRESS).hostname;
+  stubFetch((async (resource: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(
+      typeof resource === "string" || resource instanceof URL
+        ? resource
+        : resource.url,
+    );
+    const headers = new Headers(init?.headers);
+    const method = (init?.method ?? "GET").toUpperCase();
+    if (
+      url.origin === platformAddress &&
+      headers.get("x-origin-secret") === PROXIED_SECRET &&
+      headers.get("x-public-host") === host
+    ) {
+      reached.push({ through: "platform", method, path: url.pathname });
+      return inner(new URL(`${url.pathname}${url.search}`, PROXIED_ADDRESS), init);
+    }
+    if (url.hostname === host) {
+      reached.push({ through: "public", method, path: url.pathname });
+    }
+    return inner(resource, init);
+  }) as typeof fetch);
+  return reached;
+}
+
 type ChangedConfiguration = Awaited<
   ReturnType<typeof activateChangedConfiguration>
 >;
@@ -1369,6 +1404,143 @@ describe("Evidence Library configuration deployment", () => {
         .map((origin) => `${origin}/api/auth/callback/openscholar`)
         .sort(),
     );
+  });
+
+  it("switches a library onto an address another proxy serves, which our proxy never holds", async () => {
+    vi.stubEnv(
+      "EL_PROXIED_ADDRESSES",
+      JSON.stringify({ [new URL(PROXIED_ADDRESS).hostname]: PROXIED_SECRET }),
+    );
+    // Our proxy has no certificate for the name and its records are the other
+    // proxy's, so neither client that reaches a domain of ours can reach it.
+    domainRecords.pointElsewhere = true;
+    domainRecords.proxyUnreadable = true;
+    const fixture = await createReadyLibrary("canonical-proxied");
+    const domainId = await fixture.t.run(async (ctx) => {
+      const now = Date.now();
+      return await ctx.db.insert("evidenceLibraryDomains", {
+        generation: 0,
+        libraryId: fixture.created.libraryId,
+        host: new URL(PROXIED_ADDRESS).hostname,
+        isApex: false,
+        verificationHost: "example.edu",
+        verificationToken: "0".repeat(32),
+        role: "redirect",
+        state: "active",
+        activatedAt: now,
+        createdByClerkUserId: "user_owner",
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
+    const network = createRuntimeNetwork({
+      libraryId: fixture.created.libraryId,
+      publicAddress: fixture.created.publicAddress,
+      servedAddresses: [PROXIED_ADDRESS],
+      revisionKey: await fixture.t.run(async (ctx) => {
+        const library = await ctx.db.get(fixture.created.libraryId);
+        const revision = library?.activeRevisionId
+          ? await ctx.db.get(library.activeRevisionId)
+          : null;
+        return revision?.revisionKey ?? "";
+      }),
+    });
+    const reached = stubProxiedAddress(
+      network.fetchImpl,
+      fixture.created.publicAddress,
+    );
+    const change = await fixture.admin.mutation(
+      api.evidenceLibraries.versions.setDomainPrimary,
+      { libraryId: fixture.created.libraryId, domainId, primary: true },
+    );
+    const operation = await fixture.t.run((ctx) => ctx.db.get(change.operationId));
+
+    await expect(
+      fixture.t.action(
+        internal.evidenceLibraries.configurationDeploymentActions
+          .runConfigurationDeployment,
+        {
+          libraryId: fixture.created.libraryId,
+          operationId: change.operationId,
+          attemptToken: operation!.configurationAttemptToken!,
+          attemptCount: operation!.attemptCount,
+        },
+      ),
+    ).resolves.toEqual({ status: "succeeded" });
+
+    const listed = await fixture.admin.query(
+      api.evidenceLibraries.domains.listDomains,
+      { libraryId: fixture.created.libraryId },
+    );
+    expect(listed.canonicalAddress).toBe(PROXIED_ADDRESS);
+    expect(listed.domains[0]).toMatchObject({ role: "primary", attached: false });
+    // Before anything changed, the address was asked as a visitor reaches it:
+    // the only proof the other proxy forwards here.
+    const publicly = reached.filter(({ through }) => through === "public");
+    expect(publicly.length).toBeGreaterThan(0);
+    expect(
+      publicly.every(({ path }) => path === "/api/library-config/health"),
+    ).toBe(true);
+    // Afterwards the library was read under its new name at the platform
+    // address, with the other proxy's secret.
+    expect(reached).toEqual(
+      expect.arrayContaining([
+        { through: "platform", method: "HEAD", path: "/lib" },
+        { through: "platform", method: "GET", path: "/admin" },
+      ]),
+    );
+    // No list of what our proxy serves names the address, and people sign in
+    // there all the same.
+    const [application] = [...clerk.applications.values()].filter(
+      ({ name }) => name === `evidence-library-${fixture.created.libraryId}`,
+    );
+    expect(application.redirect_uris).toEqual(
+      [PROXIED_ADDRESS, fixture.created.publicAddress]
+        .map((origin) => `${origin}/api/auth/callback/openscholar`)
+        .sort(),
+    );
+  });
+
+  it("writes a configuration to a proxied address at the platform address", async () => {
+    vi.stubEnv(
+      "EL_PROXIED_ADDRESSES",
+      JSON.stringify({ [new URL(PROXIED_ADDRESS).hostname]: PROXIED_SECRET }),
+    );
+    domainRecords.pointElsewhere = true;
+    domainRecords.proxyUnreadable = true;
+    const deployment = await activateChangedConfiguration("proxied-publish", {
+      canonicalBaseUrl: PROXIED_ADDRESS,
+    });
+    const network = createRuntimeNetwork({
+      libraryId: deployment.fixture.created.libraryId,
+      publicAddress: deployment.fixture.created.publicAddress,
+      canonicalAddress: PROXIED_ADDRESS,
+      revisionKey: deployment.activated.revisionKey,
+    });
+    const reached = stubProxiedAddress(
+      network.fetchImpl,
+      deployment.fixture.created.publicAddress,
+    );
+
+    await expect(
+      deployment.fixture.t.action(
+        internal.evidenceLibraries.configurationDeploymentActions
+          .runConfigurationDeployment,
+        {
+          libraryId: deployment.fixture.created.libraryId,
+          operationId: deployment.activated.operationId,
+          attemptToken: deployment.attemptToken,
+          attemptCount: deployment.attemptCount,
+        },
+      ),
+    ).resolves.toEqual({ status: "succeeded" });
+    expect(reached).toContainEqual({
+      through: "platform",
+      method: "PUT",
+      path: "/api/openscholar/configuration",
+    });
+    // A publish that does not change the address needs nothing of the other proxy.
+    expect(reached.filter(({ through }) => through === "public")).toEqual([]);
   });
 
   it("finishes an address switch that landed before a check failed", async () => {

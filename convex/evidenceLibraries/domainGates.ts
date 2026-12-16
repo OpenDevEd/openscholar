@@ -104,6 +104,8 @@ export function nextDomainStep(row: {
   attachedAt?: number;
   deploymentPending?: boolean;
   removing?: boolean;
+  /** Another proxy serves the address (`readProxiedAddress`). */
+  proxied?: boolean;
 }): "records" | "attach" | "deploy" | "answer" | "blocked" {
   // A domain on its way out is not checked or attached again: the removal
   // finishes on its own once its deployment is live.
@@ -112,6 +114,9 @@ export function nextDomainStep(row: {
   }
   // The proxy changed but the running site has not been given the change.
   if (row.deploymentPending) return "deploy";
+  // Its records and its certificate are the other proxy's, and ours never
+  // holds the name: the only thing to check is whether it answers as us.
+  if (row.proxied) return "answer";
   if (row.attachedAt !== undefined) return "answer";
   if (row.state === "verified") return "attach";
   return "records";

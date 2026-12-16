@@ -1682,6 +1682,79 @@ describe("custom domains", () => {
     expect(row?.activatedAt).toBeTypeOf("number");
   });
 
+  it("takes an address another proxy serves live on its answer alone, and never hands it to ours", async () => {
+    vi.stubEnv(
+      "EL_PROXIED_ADDRESSES",
+      JSON.stringify({ [CUSTOM_HOST]: "s".repeat(40) }),
+    );
+    const fixture = await createReadySetupFixture("domain-proxied");
+    const tag = await bindApplication(fixture);
+    const revisionKey = await readLiveRevisionKey(fixture);
+    // Its records name the other proxy, which no check of our own accepts,
+    // and it carries no ownership record.
+    const routesDomains: string[][] = [];
+    const worlds: ReturnType<typeof createWorld>[] = [];
+    function enter(next: World) {
+      const world = createWorld(
+        { addresses: ["203.0.113.9"], routesDomains, ...next },
+        tag,
+      );
+      worlds.push(world);
+      vi.stubGlobal("fetch", world.fetchImpl);
+    }
+    enter({});
+    const added = await addDomain(fixture);
+    if (added.status !== "added") throw new Error("not added");
+    const domainId = added.domainId;
+
+    const listed = await fixture.admin.query(
+      api.evidenceLibraries.domains.listDomains,
+      { libraryId: fixture.created.libraryId },
+    );
+    expect(listed.domains[0]).toMatchObject({ proxied: true, records: [] });
+
+    // The other proxy cannot answer for a moment: nothing is written.
+    await expect(checkDomain(fixture, domainId)).resolves.toEqual({
+      status: "check-failed",
+    });
+    // It still forwards to someone else's site.
+    enter({ health: "other" });
+    await expect(checkDomain(fixture, domainId)).resolves.toMatchObject({
+      state: "failed",
+      failure: "host-taken",
+    });
+    // It forwards here.
+    enter({ health: { revision: revisionKey } });
+    await expect(checkDomain(fixture, domainId)).resolves.toMatchObject({
+      state: "active",
+    });
+
+    const row = await readRow(fixture, domainId);
+    expect(row?.attachedAt).toBeUndefined();
+    expect(row?.attachIntentAt).toBeUndefined();
+    expect(worlds.flatMap((world) => world.coolifyPatches)).toEqual([]);
+    expect(routesDomains).toEqual([]);
+    // Proven to answer as this library, it names it like a domain of ours.
+    await expect(
+      fixture.t.query(internal.evidenceLibraries.sources.at, {
+        origin: `https://${CUSTOM_HOST}`,
+      }),
+    ).resolves.toBe(fixture.created.libraryId);
+
+    // A sweep asks it the same way, and says so when it stops forwarding here.
+    await fixture.t.run(async (ctx) => {
+      await ctx.db.patch(domainId, { checkedAt: 1 });
+    });
+    enter({ health: "other" });
+    await expect(
+      fixture.t.action(
+        internal.evidenceLibraries.domainActions.sweepWorkingDomains,
+        {},
+      ),
+    ).resolves.toMatchObject({ checked: 1, failed: 1 });
+    expect((await readRow(fixture, domainId))?.failure).toBe("host-taken");
+  });
+
   it("never asks a domain that has been repointed inside our own network", async () => {
     const fixture = await createReadySetupFixture("domain-rebind");
     const tag = await bindApplication(fixture);

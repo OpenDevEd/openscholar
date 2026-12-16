@@ -2845,6 +2845,7 @@
       "addWww": "Ongeza {host}",
       "recordsHeading": "Rekodi za DNS za kuongeza",
       "recordsHint": "Tumia Jina fupi linaloonyeshwa hapa. Watoa huduma wa DNS huongeza kikoa chako kiotomatiki.",
+      "proxiedHint": "Proksi ya tovuti nyingine inahudumia anwani hii, kwa hivyo hakuna rekodi za DNS za kuongeza. Bonyeza Kagua DNS mara itakapoanza kuwapeleka wageni kwenye jumuiya hii.",
       "copyName": "Nakili jina la {type}",
       "copyValue": "Nakili thamani ya {type}",
       "copied": "Imenakiliwa",

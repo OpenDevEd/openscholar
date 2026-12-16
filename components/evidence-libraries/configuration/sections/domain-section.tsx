@@ -55,6 +55,8 @@ type DomainRow = {
   suggestedWwwHost?: string;
   main: boolean;
   removeOnActivate: boolean;
+  /** Another proxy serves the address, so it has no records to add. */
+  proxied?: boolean;
   records: Array<{
     type: "A" | "CNAME" | "TXT";
     label: string;
@@ -482,6 +484,14 @@ export const DomainSection = memo(function DomainSection({
 
                   {domain.state !== "active" ? (
                     <div className="border-t border-border-subtle bg-inset px-3">
+                      {domain.proxied ? (
+                        <p
+                          className="py-2 text-xs text-muted-foreground"
+                          data-proxied-address
+                        >
+                          {t("proxiedHint")}
+                        </p>
+                      ) : null}
                       {domain.records.map((record, recordIndex) => (
                         <div
                           key={record.type}
