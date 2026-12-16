@@ -89,12 +89,6 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
     const bar = () => document.querySelector(".bar"), html = document.documentElement;
     addEventListener("pageswap", (e) => {
       html.cut = !!html.move;
-      // Documentation opts out of the transition even when the outgoing page opted in.
-      if (e.viewTransition && e.activation && new URL(e.activation.entry.url).pathname.startsWith("/docs/")) {
-        e.viewTransition.ready.catch(error => { if (error.name !== "AbortError") throw error; });
-        e.viewTransition.skipTransition();
-        return;
-      }
       if (html.held) e.viewTransition?.skipTransition();
       try { sessionStorage.setItem("bar", Math.round(bar()?.getBoundingClientRect().width || 0)); } catch {}
     });
