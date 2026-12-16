@@ -5,7 +5,7 @@
 // actions that exist. The catalogue itself is served live (convex/access/catalogue.ts).
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { adminOnly, calls, operations, retryKeys, withheld } from "../lib/access-operations";
+import { adminOnly, calls, operations, personal, retryKeys, withheld } from "../lib/access-operations";
 import { HELPER_VERSION } from "../lib/agent-access";
 import { misworded, undescribed } from "../convex/access/catalogue";
 import { CONNECTION_ACTIONS } from "../convex/lib/connectionActions";
@@ -59,6 +59,7 @@ export function checkAccess(endpoints: Map<string, Endpoint>, problems: string[]
     if (places > 1) problems.push(path + ": listed more than once in lib/access-operations.ts.");
   }
   for (const path of [...Object.keys(withheld), ...adminOnly]) if (!registered.has(path)) problems.push(path + ": withheld in lib/access-operations.ts, but no longer a registered action; remove it.");
+  for (const path of personal) if (!operations.has(path)) problems.push(path + ": listed as the person's own in lib/access-operations.ts, but not an action a connection runs; remove it.");
   for (const path of connection) if (!operations.has(path)) problems.push(path + ": described in convex/lib/connectionActions.ts, but not in lib/access-operations.ts.");
   for (const name of calls) if (operations.has(name) || registered.has(name)) problems.push(name + ": an action has the name of one of the endpoint's own calls.");
   for (const path of undescribed()) problems.push(path + ": a connection may run it, but nothing describes it.");

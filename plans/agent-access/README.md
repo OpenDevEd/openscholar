@@ -116,6 +116,19 @@ Each replaces a line of the draft below, which is kept as written.
 - **A community named anywhere in a call is checked.** A connection limited to
   some workspaces is refused a community outside them wherever the call names
   it, inside a screening's source as well as at the top.
+- **So is what stands for a community, an author profile and an
+  organization.** Their actions check the person's role and not the workspace
+  a call names, so `authorize` finds the workspace behind an invitation or an
+  application to a community, a hand-off it made, a profile and an
+  organization (`homeOf`), and applies the rule for communities.
+- **What is the person's own needs their own workspace.** Some actions ignore
+  the workspace a call names: answering what was shared with the person,
+  leaving it, their applications and sent papers, their keys, a new
+  organization. `personal` in `lib/access-operations.ts` lists them, and a
+  limited connection runs them only when the person's own workspace is one of
+  its workspaces. A connection given that workspace sees what the person's own
+  pages list there, such as the names of their organizations' communities, and
+  still changes nothing outside its workspaces.
 
 ## What an agent gets
 

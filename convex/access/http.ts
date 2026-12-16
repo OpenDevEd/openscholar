@@ -68,22 +68,26 @@ export const token = endpoint(async (ctx, { device_code, nonce }, request) => {
 
 /** Sets of arguments one run_many call takes. */
 const MANY_MAX = 1_000;
-/** Communities and workspaces one call's arguments may name, which a limited connection's are each checked. */
+/** Communities, profiles and workspaces one call's arguments may name, which a limited connection's are each checked. */
 const NAMED_MAX = 50;
 /** Workspaces a brief lists; a connection that reaches more reads the rest with `workspaces`. */
 const BRIEF_WORKSPACES = 50;
 
 const strings = (value: unknown) => (typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
-/** The communities a call names, wherever in its arguments: one is named at the top, and inside a screening's source or an extraction's papers too. */
-const COMMUNITY_KEYS = new Set(["libraryId", "libraryIds"]);
-function communitiesIn(args: unknown) {
+/**
+ * What a call names that an action checks against the person and not against the workspace it runs in (./calls.ts
+ * `homeOf`), wherever in its arguments: a community is named at the top, and inside a screening's source or an
+ * extraction's papers too.
+ */
+const HOME_KEYS = new Set(["libraryId", "libraryIds", "invitationId", "applicationId", "handoffId", "profileId", "organizationId"]);
+function namedIn(args: unknown) {
   const found: string[] = [];
   const left = [args];
   while (left.length) {
     const value = left.pop();
     if (Array.isArray(value)) for (const item of value) left.push(item);
     else if (record(value)) for (const [key, inner] of Object.entries(value)) {
-      if (COMMUNITY_KEYS.has(key)) found.push(...strings(inner));
+      if (HOME_KEYS.has(key)) found.push(...strings(inner));
       else left.push(inner);
     }
   }
@@ -139,9 +143,9 @@ export const call = endpoint(async (ctx, body, request) => {
   const resume = entry?.policy === "resume";
   const spends = entry?.policy === "spend";
   if ((spends || resume || readsModels) && (typeof maxCredits !== "number" || !Number.isSafeInteger(maxCredits) || maxCredits <= 0)) throw invalid("This spends credits, so it takes maxCredits at the top level: a positive whole number, the most it may hold.");
-  const libraries = [...new Set(communitiesIn(given))];
+  const named = [...new Set(namedIn(given))];
   const destinations = [...new Set(given.flatMap((one) => strings(one.to)))];
-  if (libraries.length > NAMED_MAX || destinations.length > NAMED_MAX) throw invalid(`One call names up to ${NAMED_MAX} communities or workspaces.`);
+  if (named.length > NAMED_MAX || destinations.length > NAMED_MAX) throw invalid(`One call names up to ${NAMED_MAX} communities, profiles or workspaces.`);
   const helper = request.headers.get("User-Agent")?.match(/^Openscholar-Agent\/([\w.-]{1,32})/)?.[1];
   const auth = {
     digest: await hash(bearer), operation, workspaceId,
@@ -153,7 +157,7 @@ export const call = endpoint(async (ctx, body, request) => {
     charge: (entry?.policy === "activate" && args.expect !== 0 && args.otherCard !== true) || (entry?.policy === "seats" && args.addSeat === true),
     ...(own === "run_many" && { of: String(args.name) }),
     ...(own === "undo" && { change: typeof args.change === "string" ? args.change : "" }),
-    ...(libraries.length && { libraries }), ...(destinations.length && { destinations }), ...(helper && { helper }),
+    ...(named.length && { named }), ...(destinations.length && { destinations }), ...(helper && { helper }),
   };
   // Concurrent calls share one rate-limit bucket. Retry only a transaction
   // Convex refused before commit, never the action or the external payment.

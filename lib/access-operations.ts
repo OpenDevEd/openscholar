@@ -159,6 +159,28 @@ export const adminOnly = new Set([
   "organizations/libraryAccess:countPeople",
 ]);
 
+/**
+ * Actions about what is the person's own wherever it is, and not the workspace a call names: what waits for their
+ * answer, what is shared with them, what they sent or applied to, their keys, a new organization. A connection
+ * limited to some workspaces runs them only when the person's own workspace is one of those.
+ */
+export const personal = new Set([
+  "sharing/invitations:respond",
+  "sharing/invitations:get",
+  "sharing/invitations:waiting",
+  "sharing/shared:counts",
+  "sharing/guests:leave",
+  "organizations/manage:create",
+  "organizations/manage:declineInvitation",
+  "organizations/queries:myInvitations",
+  "evidenceLibraries/applications:mine",
+  "evidenceLibraries/assistant:submissions",
+  "evidenceLibraries/readers:list",
+  "wallet/queries:listKeys",
+  "wallet/queries:countKeys",
+  "reports/flow:waitingElsewhere",
+]);
+
 /** What the endpoint answers itself, before any action: none of these is an action's name. */
 export const calls = ["workspaces", "brief", "find", "run_many", "change_papers", "undo"] as const;
 export type Call = (typeof calls)[number];

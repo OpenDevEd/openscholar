@@ -341,9 +341,31 @@ it("keeps a connection limited to some workspaces out of communities and workspa
   const source = { operation: "screening/screenings:sync", workspaceId: w.own, requestId: "s1", args: { sources: [{ name: "Library", set: { kind: "evidenceLibrary", libraryId, source: { library: true } } }] } };
   expect((await send(w, "", source, token)).status).toBe(403);
   expect((await send(w, "", { operation: "workspaces/move:move", workspaceId: w.own, requestId: "m1", args: { kind: "collection", id: "x", to: w.lab } }, token)).status).toBe(403);
+  // Named by an invitation to it, it is the same community: the call is refused as the one above, before the action reads anything.
+  const refused = await send(w, "", team, token);
+  const invitationId = await w.t.run((ctx) => ctx.db.insert("itemInvitations", { kind: "library", item: libraryId, email: "new@test.local", role: "editor", invitedBy: w.authorId, expiresAt: Date.now() + 86_400_000, state: "pending", delivery: "sent" }));
+  expect(await send(w, "", { operation: "evidenceLibraries/assistant:changeInvitation", workspaceId: w.own, requestId: "i1", args: { invitationId, cancel: true } }, token)).toEqual(refused);
+  // An author profile of that workspace, which the person edits, is out of reach too.
+  const profileId = await w.t.run(async (ctx) => {
+    const made = await ctx.db.insert("authorProfiles", { name: "Ada Author", headline: "", affiliation: "", bio: "", website: "", linkedin: "", orcid: "", openalex: "", workspaceId: w.lab, revision: 1, updatedAt: 1 });
+    await ctx.db.insert("itemAccess", { kind: "author", item: made, name: "Ada Author", userId: w.authorId, role: "editor", grantedBy: w.authorId, grantedAt: 1 });
+    return made;
+  });
+  const link = (requestId: string) => send(w, "", { operation: "authors/links:add", workspaceId: w.own, requestId, args: { profileId, authorId: "A5023888391" } }, token);
+  const links = () => w.t.run((ctx) => ctx.db.query("authorRecordLinks").collect());
+  expect(await link("l1")).toEqual(refused);
+  expect(await links()).toHaveLength(0);
   const { id } = await grantOf(w);
+  // What is the person's own, wherever it is, needs their own workspace among the connection's.
+  const mine = (workspaceId: string) => send(w, "", { operation: "sharing/shared:counts", workspaceId }, token);
+  await w.author.mutation(api.access.grants.save, { id, fields: { ...fields(w, ["read", "people", "communities"]), workspaces: [w.lab] } });
+  expect((await mine(w.lab)).status).toBe(403);
+  await w.author.mutation(api.access.grants.save, { id, fields: { ...fields(w, ["read", "people", "communities"]), workspaces: [w.lab, w.own] } });
+  expect((await mine(w.lab)).status).toBe(200);
   await w.author.mutation(api.access.grants.save, { id, fields: { ...fields(w, ["read", "people", "communities"]), workspaces: null } });
   expect((await send(w, "", team, token)).status).toBe(200);
+  expect((await link("l2")).status).toBe(200);
+  expect(await links()).toHaveLength(1);
 });
 
 it("counts what a connection's call holds where the hold is taken, and gives back what it didn't spend", async () => {
