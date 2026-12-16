@@ -420,7 +420,7 @@ const FLAGGED_COUNTED = 500;
 export const getAction = defineUserQuery({
   path: "screening/view:get",
   description:
-    "Reads one screening the person may see: its name and research question, its criteria (each with its short name, whether a paper must meet it, its guidance and its points), the rule that settles a paper, its sources with what each held, took, merged and left out, its reviewers with how many papers each has voted on and how, " +
+    "Reads one screening the person may see: its name and research question, its criteria (each with its short name, whether a paper must meet it, its guidance and its points), the rule that settles a paper, its sources with what each held, took, merged and left out (`bare` is how many of those left out had no abstract), its reviewers with how many papers each has voted on and how (one taken off stays listed, with `left`), " +
     "where its papers stand, what waits for the person, where included papers go, each check of its sources, and what its models have cost. Null when there is none, or it isn't theirs to see.",
   args: { jobId: v.id("screeningJobs") },
   returns: v.union(

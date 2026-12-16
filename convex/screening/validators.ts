@@ -390,7 +390,7 @@ export const voteViewValidator = v.object({
   passages: optionalPassagesValidator,
 });
 /** One reviewer's place on a paper: their vote where the person looking may see it, that a model couldn't read the paper, that they voted and how is kept from the person (`hidden`), or only that they are on it. */
-const castViewValidator = v.object({ reviewer: v.string(), vote: v.optional(voteViewValidator), failed: v.optional(v.boolean()), hidden: v.optional(v.boolean()) });
+const castViewValidator = v.object({ reviewer: v.string(), vote: v.optional(voteViewValidator), failed: v.optional(v.boolean()), /** Why a model's reading failed, in the provider's words. */ why: v.optional(v.string()), hidden: v.optional(v.boolean()) });
 
 /** A paper with the votes the person looking may see (./paperViews.ts `shown`). */
 export const paperViewValidator = v.object({

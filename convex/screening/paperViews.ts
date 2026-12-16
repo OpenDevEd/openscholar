@@ -58,6 +58,19 @@ function voteOf(job: Doc<"screeningJobs">, vote: Vote, reviewer: Reviewer | unde
  * with whether they have voted and nothing of how. Their own vote always shows, and so does a model's where the
  * models only advise the people on the paper: advice is there to be read before voting.
  */
+/**
+ * Why a model's reading failed, in the words of whatever failed: the vote keeps the action's error as Convex threw it
+ * (./readings.ts `done`), cut at a length, so its wrapping is taken off by shape and never parsed.
+ */
+export const failureOf = (error: string) =>
+  error
+    .split("\n")[0]!
+    .replace(/^Uncaught (Convex)?Error: /, "")
+    .replace(/^\{"code":"[^"]*","message":"/, "")
+    .replace(/"\}$/, "")
+    .replace(/\\"/g, '"')
+    .trim();
+
 export function shown({ job, reviewer, reviewers, first, asked }: Looking, paper: Paper, votes: Vote[]): PaperView {
   const mine = reviewer ? votes.find((vote) => vote.reviewerId === reviewer._id) : undefined;
   const result = paper.result ?? "waiting";
@@ -70,7 +83,7 @@ export function shown({ job, reviewer, reviewers, first, asked }: Looking, paper
       const own = vote.reviewerId === reviewer?._id;
       const open = sees || own || showsEarly(job.rule!, by?.kind);
       const told = open ? voteOf(job, vote, by) : undefined;
-      return { reviewer: by ? viewId(by) : vote.reviewerId, ...(told ? { vote: told } : {}), ...(vote.status === "failed" ? { failed: true } : {}), ...(!open && vote.status === "cast" ? { hidden: true } : {}) };
+      return { reviewer: by ? viewId(by) : vote.reviewerId, ...(told ? { vote: told } : {}), ...(vote.status === "failed" ? { failed: true, ...(vote.error ? { why: failureOf(vote.error) } : {}) } : {}), ...(!open && vote.status === "cast" ? { hidden: true } : {}) };
     });
   return {
     id: paper._id,
@@ -156,7 +169,7 @@ async function searchPage<Row>(read: (options: { cursor: string | null; numItems
 
 export const paperAction = defineUserQuery({
   path: "screening/paperViews:paper",
-  description: "Reads one paper of a screening the person may see: its title, authors and abstract, where it stands, and each reviewer's vote with their answers to the criteria, their reason and their note. A reviewer who has yet to vote on it sees who else is on it and not how they voted, unless the screening shows votes at any time. Where the models only advise, their votes show before the reviewer votes.",
+  description: "Reads one paper of a screening the person may see: its title, authors and abstract, where it stands, and each reviewer's vote with their answers to the criteria, their reason and their note. A model that couldn't read it is `failed`, with `why` in the provider's words: the same reason on every paper is the model's fault, not the paper's, so put another model on. A reviewer who has yet to vote on it sees who else is on it and not how they voted, unless the screening shows votes at any time. Where the models only advise, their votes show before the reviewer votes.",
   args: { ...byJob, paperId: v.id("screeningResults") },
   returns: v.union(paperValidator, v.null()),
   run: async (ctx, actor, { jobId, paperId }) => {

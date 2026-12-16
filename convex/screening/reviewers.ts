@@ -275,7 +275,7 @@ export const { browser: remove, delegated: removeForAccess } = sharedMutation({
   connection: {
     path: "screening/reviewers:remove",
     description:
-      "Takes a reviewer off a screening, a person or a model. `reviewerId` is the reviewer's `row` in screening/view:get. The papers they hadn't voted on go to the other reviewers. " +
+      "Takes a reviewer off a screening, a person or a model. `reviewerId` is the reviewer's `row` in screening/view:get, where they stay listed afterwards with `left`, the time they were taken off. The papers they hadn't voted on go to the other reviewers. " +
       "Their votes stay and go on counting, unless `discard` is true: that throws them out and opens again every paper they voted on that nobody settled by hand. " +
       "Someone from outside the workspace keeps the screening to look at; to take it back from them, stop sharing it (sharing/guests:remove).",
     outsideEffect: true,
@@ -527,7 +527,7 @@ export const { browser: retry, delegated: retryForAccess } = sharedMutation({
   connection: {
     path: "screening/reviewers:retry",
     description:
-      "Sends one of a screening's AI models back to the papers it couldn't read, the ones counted as `failed` under that reviewer in screening/view:get. `reviewerId` is the model's `row` there. " +
+      "Sends one of a screening's AI models back to the papers it couldn't read, the ones counted as `failed` under that reviewer in screening/view:get. `reviewerId` is the model's `row` there. screening/paperViews:paper says why a reading failed: read one first, since a model that fails for the same reason on every paper will fail again. " +
       "Each paper is read again and paid for from the workspace's credits like any reading, so give maxCredits on the call. A paper the other votes settled meanwhile keeps its result and isn't read. A finished screening is opened again first.",
   },
   args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers") },

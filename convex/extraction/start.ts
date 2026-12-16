@@ -175,12 +175,16 @@ async function start(ctx: ActionCtx, { userId, workspaceId }: InWorkspace, autho
   return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction", accessCall: call?.accessCall }, (hold) => ctx.runMutation(internal.extraction.start.begin, { ...job, spend: { hold, cap } }));
 }
 
+/** What a yes/no question gets, said where questions are described: it surprised an agent that had promised a passage for every answer. */
+const YES_NO = "A boolean question goes to the yes/no model where the workspace's AI settings screen with one: it answers yes, no or nothing with a confidence, and gives no reasoning and no passage, so ask for a string where the passage matters. ";
+
 export const extractAction = defineUserAction({
   path: "extraction/start:extract",
   description:
     "Starts an extraction: answers each question for each paper of a paper set, with the passage each answer rests on. The set is one of the person's collections or all their saved papers, newest saved first, papers `first` to `last` (from 1); " +
     "one of their saved searches, its results `first` to `last` in its results page's order; a finished screening, all its included papers, whatever `first` and `last` say; the items `first` to `last` of the person's own Zotero library, a collection of it or a group's (`kind: \"zotero\"`, found with zotero/library:collections), with their PDFs from Zotero; or an Evidence Community's records `first` to `last` as the person may read them (`kind: \"evidenceLibrary\"`, with a `source` as evidenceLibraries/library:sources or :address gives it), with the PDFs the community lets readers download. " +
     "It reads abstracts, or with `usePdfs` the full text of papers that have one, which costs a few times as much. A question's `type` is string, number, boolean or array, and `description` says what counts as an answer. " +
+    YES_NO +
     `As many papers as the person's plan takes in one request, and up to ${MAX_QUESTIONS_PER_JOB} questions. Spends credits. Returns the job, which runs after the reply: read its results later with extraction/queries:listJobResults.`,
   args: extractArgs,
   returns: v.object({ jobId: v.id("extractionJobs") }),
@@ -239,7 +243,7 @@ export const extractFilesForAccess = forConnections(
     path: "extraction/start:extractFiles",
     description:
       "Starts an extraction over PDFs sent from this machine: answers each question for each PDF from its full text, with the passage each answer rests on. Each of `files` is { file, title }: `file` the ID an upload with purpose \"extraction-pdf\" returned, and `title` what the paper is called, which its answers are shown under. " +
-      `A PDF can be up to ${MAX_PDF_MB} MB. A question's \`type\` is string, number, boolean or array, and \`description\` says what counts as an answer. As many PDFs as the person's plan takes in one request, and up to ${MAX_QUESTIONS_PER_JOB} questions. ` +
+      `A PDF can be up to ${MAX_PDF_MB} MB. A question's \`type\` is string, number, boolean or array, and \`description\` says what counts as an answer. ${YES_NO}As many PDFs as the person's plan takes in one request, and up to ${MAX_QUESTIONS_PER_JOB} questions. ` +
       "Spends credits, at a full text's price for each PDF. Returns the job, which goes on running after the call returns: read its results later with extraction/queries:listJobResults. To extract from papers Openscholar already holds (a collection, a search, a screening), use extraction/start:extract.",
     estimate: (ctx, actor, args: FilesAsked) => filesHold(ctx, actor, args),
   },

@@ -17,7 +17,7 @@ export function agentBrief({ person, name, held, monthlyCredits, used, settings,
     "How Openscholar is laid out\n" +
       "Everything is in a workspace: the person's own, or an organization's, which its members share. `workspaces` in this answer lists the ones this connection reaches. Every action names one, and what you make in an organization's workspace its members see.\n" +
       "Papers come from a search index of scholarly works. Saving one puts it in the workspace's library, and collections group saved papers. A saved search keeps a query with its filters, and a screening or an extraction reads straight from one, so results don't have to be saved first.\n" +
-      "A screening gives a set of papers to reviewers, people and AI models, who vote to include or exclude each against criteria. An extraction asks the same questions of every paper in a set and gives a table of answers, each with the passage it came from.\n" +
+      "A screening gives a set of papers to reviewers, people and AI models, who vote to include or exclude each against criteria. An extraction asks the same questions of every paper in a set and gives a table of answers, with the passage an answer rests on where the model quoted one.\n" +
       "A report is a PDF published in a series, with a DOI. Its author signs an agreement, uploads the PDF, corrects the details read from it and runs the series' checks. It goes live once it is paid for and, where the series asks, a reviewer has approved it. A live report is corrected in place." +
       (may("people") ? "\nAn organization has admins and members. An item can be shared with guests from outside its workspace, and moved to another workspace." : "") +
       (may("communities") ? "\nAn Evidence Community is a public site of records that a team runs. Its settings are edited as a draft, and nothing is public until the draft is put live." : ""),
@@ -35,7 +35,7 @@ export function agentBrief({ person, name, held, monthlyCredits, used, settings,
       "run_many runs one action over many sets of arguments. Both answer with how many changes were made, and undo puts a bulk change back by its requestId. find describes each of them by its name, as it does an action.",
 
     "What costs, who sees it, what can't be undone\n" +
-      "Credits pay for reading by AI models: a screening with models, an extraction, an AI overview, a web search. An action that spends says so and takes maxCredits, the most it may hold. Publishing a report is paid in US dollars.\n" +
+      "Credits pay for reading by AI models: a screening with models, an extraction, an AI overview, a web search. An action that spends says so and takes maxCredits, the most it may hold. What a job costs depends on the model that reads: screening/screenings:models lists what each costs a paper, and screening/screenings:estimate and extraction/queries/costs:estimateJob say the most a job would hold before anything is spent. Publishing a report is paid in US dollars.\n" +
       "Each action says when other people see what it does. A change that can be undone answers with `undo`, a call to send as it is, with its `operation` and `args`: send it in the same workspace to put the change back.\n" +
       "Nothing here stops to ask the person: this connection's permissions are their standing yes. Before you publish, sign, pay, invite, remove, delete or put anything live, be sure it is what they asked for, and ask them when it isn't clear.",
 

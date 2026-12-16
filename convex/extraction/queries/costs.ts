@@ -52,7 +52,7 @@ export const estimateJobForAccess = forConnections(
   {
     path: "extraction/queries/costs:estimateJob",
     description:
-      "Says the most an extraction of `papers` papers with these questions would cost, in credits, on the models the workspace's extractions run on: nothing is spent. `questions` are the types of the questions asked, one each, and `usePdfs` whether papers are read from their PDF where there is one, which costs more than their abstract.",
+      "Says the most an extraction of `papers` papers with these questions would cost, in credits, on the models the workspace's extractions run on: nothing is spent. It is a ceiling, what every paper would cost at its longest: a job is charged for what its models read and wrote, never more. `questions` are the types of the questions asked, one each, and `usePdfs` whether papers are read from their PDF where there is one, which costs more than their abstract.",
   },
   accessQuery({
   args: { ...estimateJobArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
