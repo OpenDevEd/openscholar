@@ -121,18 +121,23 @@ async function recentOf(ctx: QueryCtx, workspaceId: Id<"workspaces">, userId: Id
 
 const listed = (list: ReadonlyArray<{ id: string }>) => (id: string) => list.some((entry) => entry.id === id);
 
+const ids = (list: ReadonlyArray<{ id: string }>) => "one of " + list.map((entry) => entry.id).join(", ");
+
 /**
  * The details whose values come from a list, with what each list holds. The form offers only these, and the
  * registrars and our index take nothing else, so a value from any other caller is refused before the checks.
+ * `takes` says what the list holds, for a caller that has no form to choose from.
  */
-const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[], known: (value: string) => boolean]> = [
-  ["a type of work", (metadata) => [metadata.type], listed(REPORT_TYPES)],
+const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[], known: (value: string) => boolean, takes: () => string]> = [
+  ["a type of work", (metadata) => [metadata.type], listed(REPORT_TYPES), () => ids(REPORT_TYPES)],
   // A report may leave its language out.
-  ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => REPORT_LANGUAGES.includes(code)],
-  ["a goal", (metadata) => metadata.sdgs, listed(SDGS)],
-  ["a study design", (metadata) => metadata.studyDesigns, listed(STUDY_DESIGNS)],
-  ["a place", (metadata) => metadata.countries, (id) => placeCatalog().places.has(id)],
+  ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => REPORT_LANGUAGES.includes(code), () => "a two-letter ISO 639-1 code, such as en or sw"],
+  ["a goal", (metadata) => metadata.sdgs, listed(SDGS), () => "the number of a Sustainable Development Goal, 1 to " + SDGS.length],
+  ["a study design", (metadata) => metadata.studyDesigns, listed(STUDY_DESIGNS), () => ids(STUDY_DESIGNS)],
+  ["a place", (metadata) => metadata.countries, (id) => placeCatalog().places.has(id), () => "a country's two-letter code, such as GH, or a region as the search's `about` filter names it"],
 ];
+/** What each of those details takes, in a sentence, for the actions a connection saves and checks details with. */
+const LISTED_DETAILS = "`type` is " + ids(REPORT_TYPES) + ". `language` is a two-letter ISO 639-1 code. `sdgs` are the numbers of Sustainable Development Goals, `studyDesigns` are " + ids(STUDY_DESIGNS).slice(7) + ", and `countries` are two-letter country codes. A value outside its list is refused when the checks run.";
 
 /**
  * A report's details as they may be checked and published: kept, with every link a web address or a DOI and every
@@ -142,9 +147,9 @@ const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[]
 export function checkedDetails(metadata: Metadata, licence: Licence) {
   // A draft may be saved without one, but nothing is checked or published undated: Crossref takes no record without a year.
   if (!metadata.date) throw createError("VALIDATION_ERROR", "Give the report's date: its year at least.");
-  for (const [what, values, known] of FROM_A_LIST) {
+  for (const [what, values, known, takes] of FROM_A_LIST) {
     const stray = values(metadata).find((value) => !known(value));
-    if (stray !== undefined) throw createError("VALIDATION_ERROR", `"${stray.slice(0, 80)}" isn't ${what} a report can have. Choose one from the list.`);
+    if (stray !== undefined) throw createError("VALIDATION_ERROR", `"${stray.slice(0, 80)}" isn't ${what} a report can have. Choose one from the list: it takes ${takes()}.`);
   }
   // One of each: the same link given twice is the same link, as a DOI and as its doi.org address too.
   const address = (target: string) => doiIn(target) ?? target.trim();
@@ -364,7 +369,7 @@ export const { browser: sign, delegated: signForAccess } = sharedMutation({
       "`licence` is one of the named Creative Commons licences, or the author's own as { name, url, open }, where `open` says whether it lets anyone read and share the report. It sets the price tier and who may get the PDF. " +
       "`fileAccess` is who may get the PDF: { mode: \"open\" } anyone, on Openscholar, Zenodo and every community; \"private\" only the people who may change the report; \"embargo\" nobody until `until` (YYYY-MM-DD, UTC), then anyone; \"readers\" Openscholar's readers only. A licence that lets anyone share the report takes open, private or embargo; one that doesn't takes readers or private. The report, its details and its DOI stay public whichever it is. " +
       "`services` are the optional identifier services the author picks, of those forAuthors offers; each adds its price. `archive` is whose Zenodo account keeps the copy: \"openscholar\", or \"own\" for the signer's connected account. `payWith` and `voucher` are how it will be paid, which reports/flow:choosePayment changes later. " +
-      "Signing again with nothing uploaded to the report before returns that same report, and is refused if its licence differs. To start another beside it give its key as `newAfter`; `newAfter: null` says there is none. `revise` signs again for a report whose `canSignAgain` is true in reports/flow:get, by its key and `updatedAt`, and only with `onBehalfOfAll`.",
+      "A report the person signed for and gave no PDF yet is their untouched one, which reports/flow:starts gives as `untouched`. With one, signing returns that same report, and is refused if its licence differs; to start another beside it, give its key as `newAfter`. With none, leave `newAfter` out: a report that has its PDF is never the one to name. `revise` signs again for a report whose `canSignAgain` is true in reports/flow:get, by its key and `updatedAt`, and only with `onBehalfOfAll`.",
     outsideEffect: true,
   },
   args: { newAfter: v.optional(v.union(v.string(), v.null())), revise: v.optional(v.object({ key: v.string(), updatedAt: v.number() })), name: v.string(), onBehalfOfAll: v.boolean(), version: v.number(), /** The licence the report is published under. */ licence: licenceValidator, /** A promotion code applied to the licence's price, kept for the activation. */ voucher: v.optional(voucherValidator), /** What pays for it, as chosen with the licence. */ payWith: v.optional(payWithValidator), /** Who may get its PDF, as its licence allows (`fileAccessOf`). */ fileAccess: v.optional(fileAccessValidator), /** Where its copy is archived: Openscholar's Zenodo account, or the signer's own, connected. */ archive: v.optional(v.union(v.literal("openscholar"), v.literal("own"))), /** The services it gets of those the series lets authors pick (lib/reports/identifiers.ts). */ services: v.optional(v.array(serviceIdValidator)) },
@@ -569,7 +574,8 @@ export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedM
     path: "reports/flow:saveDetails",
     description:
       "Saves corrections to the details read from a report's PDF (title, authors, abstract, dates, references and the rest), while its details are open. `changes` holds only the fields to change; the rest stay as they are. `pdfAt` is `pdf.at` from reports/flow:get: details typed over another PDF's are dropped. " +
-      "Saves nothing, without an error, once the checks have started or the PDF was replaced: read the report again. A title may be saved empty; the checks are what need one.",
+      "Saves nothing, without an error, once the checks have started or the PDF was replaced: read the report again. A title may be saved empty; the checks are what need one. " +
+      LISTED_DETAILS,
   },
   args: {
     key: v.string(),
@@ -650,7 +656,7 @@ export const { browser: goTo, delegated: goToForAccess } = sharedMutation({
     path: "reports/flow:goTo",
     description:
       "Takes a report back to a step already done (\"doi\", \"upload\" or \"details\"), or on from the DOI to the upload. One that failed its checks, or that a reviewer declined before it was ever live, goes back to be fixed. One ready to activate or waiting for a reviewer goes back too: with nothing changed, reports/flow:backToChecks returns it to its checks as they were; any change runs them again. " +
-      "Refused for a live report, which changes through its corrections (reports/flow:typeChanges), and while a payment is under way. \"details\" opens only once the PDF has been read.",
+      "Refused for a live report, which changes through its corrections (reports/flow:typeChanges), and while a payment for it is under way: reports/activation:terms says whether one is and where the person pays it, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again. \"details\" opens only once the PDF has been read.",
   },
   args: { key: v.string(), step: v.union(v.literal("doi"), v.literal("upload"), v.literal("details")) },
   returns: v.null(),
@@ -789,7 +795,7 @@ export const { browser: startUpload, delegated: startUploadForAccess } = sharedM
   connection: {
     path: "reports/flow:startUpload",
     description:
-      "Says whether a report takes a PDF now, before one is sent, so a refusal comes before the upload and not after: refused once its checks are done, and while its DOI is still being reserved. Changes nothing.",
+      "Says whether a report takes a PDF now, before one is sent, so a refusal comes before the upload and not after: refused once its checks are done, and while its DOI is still being reserved. Returns null when it takes one. Changes nothing.",
   },
   args: { key: v.string() },
   returns: v.null(),

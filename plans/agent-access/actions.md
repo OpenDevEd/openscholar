@@ -311,6 +311,7 @@ Each gets an entry and a description in phase 1. Names stay as they are.
 | Publishing | `reports/flow:mintAgain`, `startUpload`, `attachPdf`, `saveDetails`, `chooseLanding`, `setFileAccess`, `goTo`, `readAgain`, `addByline`, `backToChecks`, `reports/ownDoi:change`, `recheck`, `files/uploads:start`, `finish` | prepare |
 | Publishing | `reports/nextPdf:startNextUpload`, `attachNextPdf`, `reports/checks:run` | prepare + publish |
 | Publishing | `reports/flow:choosePayment`, `requestReview`, `typeChanges`, `requestChangesReview`, `reports/activation:activate` | publish (a card charge also needs the card permission) |
+| Publishing | `reports/activation:terms`, `cancelPayment`, `settle`, `receipt` | publish. Brought forward from phase 2: a payment page left open blocked a ready report, and a later conversation could neither see nor give it up |
 
 ## 3. Done only on pages today, to register for connections
 
@@ -326,7 +327,6 @@ Phase 2 unless marked. The built-in assistant keeps its current rule for these
 | Extraction | `extraction/uploads:generateUploadUrl`, `recordUploadedFile`, through the helper's `upload` | extract | a file the person picks in their browser |
 | Library | `exports:start`, `progress`, as one export that returns a file | read | the browser downloads it in parts |
 | Publishing | `reports/flow:discard`, `discardChanges`, `reports/nextPdf:dropNextPdfFor`, `reports/abstract:write`, `reports/communityPdf:answer` | prepare | done on the Publish page |
-| Publishing | `reports/activation:cancelPayment`, `receipt`, `settle`, `terms` | publish | money, on the Publish page |
 | People | `organizations/manage:setLogo`, `billing/seats:counts` | people, read | an upload from the page; the billing page's count |
 | Community setup (phase 3) | `evidenceLibraries/mutations:retrySetup`, `activateConfiguration`, `evidenceLibraries/operations:queueOperation`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
 | Community setup (phase 3) | `evidenceLibraries/addressActions:checkAddress`, `reserveAddress`, `moveLibraryAddress`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain`, `evidenceLibraries/domains:chooseMainAddress`, `stageMainDomainRemoval` | communities | same |

@@ -22,13 +22,13 @@ this connection reaches, what it may do, how Openscholar is laid out, and how to
 
     ${run} brief --agent YOUR_ID
 
-YOUR_ID is the agent ID the connection was set up with. The same helper does the rest:
+\`--agent YOUR_ID\` names your connection, by the agent ID it was set up with. The same helper does the rest:
 
 - \`find <a few words>\` returns the actions that match, each with what it does, its arguments and
   what its choices mean. With no words it lists every action this connection can run.
 - \`run <action> --workspace <id> --args '<json>'\` runs one and prints its answer. It sends a
-  change under a retry ID, so a retry changes nothing twice. An action that spends credits takes
-  \`--max-credits\`.
+  change under a retry ID, so a retry changes nothing twice: its own, or the one \`--request-id\`
+  gives. An action that spends credits takes \`--max-credits\`.
 - \`upload <file> --for <purpose> --workspace <id>\` sends a file from this machine and prints its ID.
 - \`watch <action> --workspace <id> --args '<json>'\` reads again until the answer changes.
 

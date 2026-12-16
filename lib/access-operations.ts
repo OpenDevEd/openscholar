@@ -9,7 +9,7 @@ import type { Permission } from "./agent-access";
 type Method = "query" | "mutation" | "action";
 type Policy = "modelReview" | "resume" | "activate" | "spend" | "seats";
 export const conditions = {
-  modelReview: "With models supply a gathered draft and maxCredits, which needs the spend permission. A destination other than none needs the organize permission.",
+  modelReview: "With models supply a gathered draft and maxCredits, which needs the spend permission: at least what screening/screenings:estimate gives for the draft, or it is refused and nothing starts. A destination other than none needs the organize permission.",
   resume: "Supply a new maxCredits for the remaining model readings.",
   activate: "A positive expect charges the saved card, which needs the card permission, unless otherCard is true for hosted checkout.",
   spend: "Supply maxCredits, the most this call may hold. It holds what the action estimates, and is refused when that is more.",
@@ -58,6 +58,9 @@ include("files/uploads", "start finish", "action", ["prepare"], "ForAccess");
 include("reports/checks", "run", "action", ["prepare", "publish"], "ForAccess");
 include("reports/activation", "quoteCode estimate", "action", ["read"], "ForAccess", false);
 include("reports/activation", "activate", "action", ["publish"], "ForAccess", true, "activate");
+include("reports/activation", "terms", "query", ["publish"], "ForAccess");
+include("reports/activation", "receipt", "action", ["publish"], "ForAccess", false);
+include("reports/activation", "cancelPayment settle", "action", ["publish"], "ForAccess");
 
 
 // Registered actions the built-in assistant runs too.

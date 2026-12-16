@@ -37,13 +37,16 @@ requests and keep credentials private, link to [the setup guide](${guide}).
        node ~/.openscholar/${folder}/agent.mjs connect --agent YOUR_ID --name "Your agent name"
 
 3. If workspaces are returned, you are connected. Otherwise **immediately show**
-   the approval URL and code to the user. Ask them to check the code in their
+   the approval URL and code to the user. The URL is on ${new URL(connections).host},
+   where they sign in to Openscholar. Ask them to check the code in their
    browser and choose access. Start this command while they approve:
 
        node ~/.openscholar/${folder}/agent.mjs wait --agent YOUR_ID
 
    Keep this running in the background if your host blocks chat during commands.
-   Resume an interrupted wait with the same command. The link lasts ten minutes.
+   If a command can't outlast your turn, show the link, end the turn, and run
+   wait once the person says they approved. Resume an interrupted wait with the
+   same command. The link lasts ten minutes.
    On expiry offer a fresh link using connect. Stop on decline. Never poll /token
    yourself alongside the helper or start a second connection.
 4. Report the verified workspaces, permissions and any credit ceiling. Then
@@ -99,9 +102,11 @@ who else sees it and whether it can be undone.
     node ~/.openscholar/${folder}/agent.mjs upload ./report.pdf --for report-pdf --workspace WORKSPACE_ID --agent YOUR_ID
     node ~/.openscholar/${folder}/agent.mjs watch reports/flow:get --workspace WORKSPACE_ID --args '{"key":"KEY"}' --agent YOUR_ID
 
-run sends a change under a retry ID, so a retry changes nothing twice. Pass
---args - to give the arguments on stdin. call still sends a whole request from
-stdin, as before.
+run sends a change under a retry ID, so a retry changes nothing twice: its
+own, or the one --request-id gives. An action that spends credits takes
+--max-credits, the most it may hold. Pass --args - to give the arguments on
+stdin. call still sends a whole request from stdin, as before. A command
+without --agent names the agent IDs set up on this machine.
 
 If your host takes MCP servers, the same helper is one. Its command is node,
 with the arguments ~/.openscholar/${folder}/agent.mjs mcp --agent YOUR_ID

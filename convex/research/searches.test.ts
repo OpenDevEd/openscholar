@@ -382,6 +382,18 @@ describe("the assistant's search tools", () => {
     expect(JSON.parse(reads()[0].body!).oql).toContain("does tutoring work?");
   });
 
+  it("refuse a star inside a quoted phrase, which the index would read loosely, before anything is searched or saved", async () => {
+    const { alice, make } = await setup();
+    const query = 'tutoring AND "rural household*"';
+    requests = [];
+    await expect(alice.action(api.research.papers.search, { query })).rejects.toThrow(/quoted phrase/);
+    await expect(alice.action(api.research.papers.count, { query })).rejects.toThrow(/quoted phrase/);
+    await expect(make({ query })).rejects.toThrow(/quoted phrase/);
+    expect(requests).toEqual([]);
+    // Outside quotes it is a wildcard the index takes.
+    expect((await alice.action(api.research.papers.search, { query: "tutoring AND household*" })).total).toBe(57);
+  });
+
   it("count papers and how they divide, in one request, and take the names people use for parts of the world", async () => {
     const { alice, make, search } = await setup();
     const { count } = api.research.papers;

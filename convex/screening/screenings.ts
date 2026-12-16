@@ -362,7 +362,7 @@ export const open = internalMutation({
       if (!adopted) throw createError("CONFLICT", "Gather these sources with screening/screenings:sync and estimate the draft first.");
       const quote = await draftQuote(ctx, adopted, models);
       const call = await ctx.db.get("accessCalls", accessCall);
-      if (!call?.maximum || quote.maxCredits > call.maximum) throw createError("VALIDATION_ERROR", "The gathered papers exceed maxCredits.");
+      if (!call?.maximum || quote.maxCredits > call.maximum) throw createError("VALIDATION_ERROR", `These models could hold ${quote.maxCredits.toLocaleString("en")} credits on the gathered papers, more than the maxCredits given. Nothing was started.`);
     }
     if (read && !adopted) await letGo(ctx, read._id);
     const jobId = adopted?._id ?? (await ctx.db.insert("screeningJobs", { workspaceId, createdBy: user._id, totalPapers: 0, reading: true, shape: 2, screeningId: await ctx.db.insert("screenings", { workspaceId, version: 0, createdAt: now }), ...settings }));
@@ -658,7 +658,7 @@ export const estimateForAccess = forConnections(
     path: "screening/screenings:estimate",
     description:
       "Says the most a screening's models could cost, in credits, if every model read every paper once: nothing is spent. With `draft`, a draft from screening/screenings:sync whose sources have all been read, it counts that draft's papers. Without one, give `abstracts` (how many papers are read from their abstract) and `pdfPages` (the page count of each paper read from its PDF). " +
-      "`models` are the models and, for those that take one, their `effort`. Returns `papers` and `maxCredits`, which screening/screenings:create takes as the most it may hold.",
+      "`models` are the models and, for those that take one, their `effort` (screening/screenings:models lists both, with what a paper costs on each). Returns `papers` and `maxCredits`, the least screening/screenings:create can be given as the most it may hold: with less, it is refused and nothing starts.",
   },
   internalQuery({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), models: v.array(modelInput), draft: v.optional(v.id("screeningJobs")), abstracts: v.optional(v.number()), pdfPages: v.optional(v.array(v.number())) },
@@ -683,13 +683,23 @@ export const modelsForAccess = forConnections(
   {
     path: "screening/screenings:models",
     description:
-      "Lists the AI models that can screen papers, a page at a time, by the name screening/screenings:create and screening/screenings:estimate take.",
+      "Lists the AI models that can screen papers, a page at a time, so one can be chosen without estimating each: `model` is the name screening/screenings:create and screening/screenings:estimate take, and `paperCredits` the most one paper read from its abstract holds on it with no `effort` given. " +
+      "`efforts` are the efforts it takes, where it takes one. Left out, the model reads at its own and is priced on its answers alone; an effort given adds what the model may write reasoning at it, so even a low one estimates higher than none. `readsPdfs` says it can screen a paper that is only its PDF. A page can come back short or empty before the last: read on until `isDone`.",
   },
   internalQuery({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), paginationOpts: paginationOptsValidator },
-  returns: paginationResultValidator(v.string()),
+  returns: paginationResultValidator(v.object({ model: v.string(), name: v.string(), paperCredits: v.number(), efforts: v.optional(v.array(effortValidator)), readsPdfs: v.boolean() })),
   handler: async (ctx, { paginationOpts }) => {
     const page = await activeModels(ctx).paginate(paginationOpts);
-    return { ...page, page: page.page.filter(m => availableModel(m) && usableFor(m, "screenAll")).map(m => m.modelId) };
+    return {
+      ...page,
+      page: page.page.filter(m => availableModel(m) && usableFor(m, "screenAll")).map(m => ({
+        model: m.modelId,
+        name: m.name,
+        paperCredits: screeningPaperCredits(pricingOf(m)),
+        ...(m.reasoningEfforts?.length ? { efforts: m.reasoningEfforts } : {}),
+        readsPdfs: readOf(m).files,
+      })),
+    };
   },
 }));

@@ -6,7 +6,7 @@
  */
 import { estimateJobForAccess } from "../extraction/queries/costs";
 import { finishForAccess as finishUploadForAccess, startForAccess as startUploadForAccess } from "../files/uploads";
-import { activateForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess } from "../reports/activation";
+import { activateForAccess, cancelPaymentForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess, receiptForAccess, settleForAccess, termsForAccess } from "../reports/activation";
 import { runForAccess as runChecksForAccess } from "../reports/checks";
 import {
   addBylineForAccess, agreementForAccess, attachPdfForAccess, backToChecksForAccess, chooseLandingForAccess, choosePaymentForAccess, goToForAccess, mintAgainForAccess, readAgainForAccess,
@@ -28,7 +28,7 @@ const FUNCTIONS: readonly object[] = [
   forAuthorsForAccess, agreementForAccess, signForAccess, mintAgainForAccess, setFileAccessForAccess, saveDetailsForAccess, chooseLandingForAccess, goToForAccess, choosePaymentForAccess,
   backToChecksForAccess, readAgainForAccess, addBylineForAccess, startReportUploadForAccess, attachPdfForAccess, requestReviewForAccess, requestChangesReviewForAccess, typeChangesForAccess,
   changeDoiForAccess, recheckDoiForAccess, startNextUploadForAccess, attachNextPdfForAccess, startUploadForAccess, finishUploadForAccess, runChecksForAccess, quoteCodeForAccess,
-  estimateActivationForAccess, activateForAccess, setupForAccess, modelsForAccess, estimateScreeningForAccess, syncForAccess, createForAccess, pauseForAccess, resumeForAccess, finishForAccess,
+  estimateActivationForAccess, activateForAccess, termsForAccess, cancelPaymentForAccess, settleForAccess, receiptForAccess, setupForAccess, modelsForAccess, estimateScreeningForAccess, syncForAccess, createForAccess, pauseForAccess, resumeForAccess, finishForAccess,
   voteForAccess, voteManyForAccess, resolveForAccess, sayForAccess, estimateJobForAccess,
 ];
 

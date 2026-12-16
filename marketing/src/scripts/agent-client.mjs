@@ -69,11 +69,13 @@ function openBrowser(link) {
 }
 
 // Never overwrite an unrelated guide or edits made since our last installation.
-async function syncSkills(site, state, persist) {
+// The guide's commands are written with this connection's own agent ID, so they run as they stand.
+async function syncSkills(site, state, persist, agent) {
   const { status, data } = await request(site + "/skills/current.json");
   if (status !== 200 || !Array.isArray(data?.skills)) fail("Could not download skills.");
-  for (const { slug, text, previous } of data.skills) {
-    if (!/^openscholar(-[a-z-]+)?$/.test(slug) || typeof text !== "string") fail("Invalid skill.");
+  for (const { slug, text: served, previous } of data.skills) {
+    if (!/^openscholar(-[a-z-]+)?$/.test(slug) || typeof served !== "string") fail("Invalid skill.");
+    const text = served.replaceAll("YOUR_ID", agent);
     const dir = join(state.skills, slug);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const file = join(dir, "SKILL.md");
@@ -110,7 +112,7 @@ async function syncSkills(site, state, persist) {
 const due = (state) => !state.synced || state.release !== version || Date.now() - state.synced >= DAY;
 
 /** Says when a newer helper than this file is out. The agent decides when to update: the install step verifies the new file. */
-const behind = (state, site) => state.latest && state.latest !== version
+const behind = (state, site) => state.latest && state.latest.localeCompare(version, undefined, { numeric: true }) > 0
   ? "A newer Openscholar helper is out (" + state.latest + ", this is " + version + "). Update it with step 1 of " + site + "/install.md."
   : "";
 
@@ -125,6 +127,13 @@ function showBrief({ brief, workspaces, moreWorkspaces }) {
   if (moreWorkspaces) lines.push("There are more: run workspaces with --args '" + JSON.stringify(moreWorkspaces.args) + "'.");
   return lines.join("\n");
 }
+
+/** How this file sends what the brief names: said after it on the command line, where its flags aren't the request's own fields. */
+const withHelper = (agent) => "With this helper\n" +
+  "Every command ends with --agent " + agent + ". run <action> --workspace <workspaceId> --args '<json>' runs an action, and change_papers, run_many and undo by their names. " +
+  "--max-credits <n> sends its maxCredits. --request-id <id> sends its requestId: left out, the helper makes one up for each run.\n" +
+  "find <a few words> describes actions. upload <file> --for <purpose> --workspace <workspaceId> sends a file and prints its ID. " +
+  "watch <action> --workspace <workspaceId> --args '<json>' reads again until the answer changes.";
 
 function showFound({ actions = [], more = [], unknown = [], index = [] }) {
   const lines = [];
@@ -260,6 +269,7 @@ async function serveMcp(state, notice) {
 }
 
 const COMMANDS = ["connect", "wait", "brief", "find", "run", "upload", "watch", "call", "mcp"];
+const AGENT_ID = /^[a-z0-9-]{1,32}$/;
 
 async function run(app, site, release) {
   version = release;
@@ -271,9 +281,13 @@ async function run(app, site, release) {
     every: { type: "string" }, seconds: { type: "string" }, json: { type: "boolean" },
   } });
   const agent = values.agent;
-  if (!agent || !/^[a-z0-9-]{1,32}$/.test(agent) || !COMMANDS.includes(command))
-    fail("Use one of " + COMMANDS.join(", ") + " with --agent <stable-agent-id>.");
-  const root = join(homedir(), ".openscholar", digest(app).slice(0, 16), agent);
+  const home = join(homedir(), ".openscholar", digest(app).slice(0, 16));
+  if (!agent || !AGENT_ID.test(agent) || !COMMANDS.includes(command)) {
+    // The agent IDs set up here, for an agent that no longer knows its own. Only folder names are read.
+    const ids = existsSync(home) ? readdirSync(home).filter((id) => AGENT_ID.test(id) && existsSync(join(home, id, "connection.json"))) : [];
+    fail("Use one of " + COMMANDS.join(", ") + " with --agent <stable-agent-id>." + (ids.length ? " Set up on this machine: " + ids.join(", ") + "." : ""));
+  }
+  const root = join(home, agent);
   mkdirSync(root, { recursive: true, mode: 0o700 });
   if (lstatSync(root).isSymbolicLink()) fail("Choose a private installation directory.");
   if (process.platform !== "win32") chmodSync(root, 0o700);
@@ -295,7 +309,8 @@ async function run(app, site, release) {
       const names = values.names?.split(",").map((name) => name.trim()).filter(Boolean);
       const body = command === "brief" ? { operation: "brief" } : { operation: "find", args: { ...(rest.length && { keywords: rest.join(" ") }), ...(names?.length && { names }), ...(values.missing && { missing: true }) } };
       if (values.json) print(shown(await call(state, body, { retry: true, timeout: 60000 })));
-      else print(command === "brief" ? await briefed(state) : await found(state, { keywords: rest.join(" "), names, missing: values.missing }));
+      else if (command === "brief") print(await briefed(state).then((brief) => brief.ok ? { ...brief, text: brief.text + "\n\n" + withHelper(agent) } : brief));
+      else print(await found(state, { keywords: rest.join(" "), names, missing: values.missing }));
     } else if (command === "run") {
       if (!rest[0]) fail("run takes an action's name: run <action> --workspace <id> --args '<json>'.");
       print(shown(await runAction(state, asked())));
@@ -397,7 +412,7 @@ async function run(app, site, release) {
     if (!uses || due(state)) {
       try {
         const known = state.latest;
-        if (state.skills) await syncSkills(site, state, persist);
+        if (state.skills) await syncSkills(site, state, persist, agent);
         if (!uses) console.log(JSON.stringify({ skills: state.skills, next: "node " + process.argv[1] + " brief --agent " + agent }));
         const notice = behind(state, site);
         if (notice && (!uses || state.latest !== known)) console.error(notice);

@@ -150,6 +150,10 @@ it("reuses a signed agreement on retry and attaches the owner's uploaded PDF", a
   expect(await send(w, "", { workspaceId: w.own, requestId: "pdf", operation: "reports/flow:attachPdf", args: { file, key: first.result, name: "report.pdf" } }, token)).toMatchObject({ status: 200, result: null });
   expect((await send(w, "", { workspaceId: w.own, operation: "reports/flow:get", args: { key: first.result } }, token)).result.report.key).toBe(first.result);
   expect((await send(w, "", { workspaceId: w.own, operation: "reports/activation:activate", requestId: "pay", args: { key: first.result, price: 10, payWith: "card", expect: 10 } }, token)).status).toBe(403);
+  // How a report's payment stands, with the page it waits on, is for a connection that may publish.
+  expect((await send(w, "", { workspaceId: w.own, operation: "reports/activation:terms", args: { key: first.result } }, token)).status).toBe(403);
+  // What publishing takes says whether a report can be started now, read on the server's clock.
+  expect((await send(w, "", { workspaceId: w.own, operation: "reports/settings:forAuthors", args: {} }, token)).result.taking).toEqual({ open: true, until: null });
 });
 
 it("enforces one monthly budget across concurrent requests", async () => {
@@ -223,6 +227,8 @@ it("quotes the deduplicated draft and enforces the ceiling again at creation and
   expect(estimate).toMatchObject({ status: 200, result: { papers: 2 } });
   const { maxCredits } = estimate.result;
   expect(maxCredits).toBeGreaterThan(1);
+  // The list of models prices a paper as the estimate does, so one is chosen without estimating each.
+  expect((await call("models", { paginationOpts: { numItems: 20, cursor: null } })).result.page).toEqual([{ model: "test/reasons", name: "Reasons", paperCredits: maxCredits / 2, readsPdfs: false }]);
   const args = { draft, sources, models, name: "Tutoring", criteria: [{ text: "A trial", must: true }], people: [],
     rule: { each: 1, settle: "one", blind: "after" }, saveTo: { kind: "none" } };
   const id = crypto.randomUUID();

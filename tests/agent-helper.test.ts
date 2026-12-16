@@ -80,9 +80,10 @@ it("resumes one device, saves the exchange before verification, updates only its
     };
     expect(await Promise.all([call(), call()])).toEqual([200, 200]);
     await rm(lock);
-    version = "2";
+    // The guide's commands are written with this connection's own agent ID.
+    version = "2 --agent YOUR_ID";
     await run("connect", "--skills-dir", skills + "/");
-    expect(await readFile(guide, "utf8")).toBe("2");
+    expect(await readFile(guide, "utf8")).toBe("2 --agent codex");
     await writeFile(guide, "local edit");
     version = "3";
     await run("connect");
@@ -96,6 +97,11 @@ it("resumes one device, saves the exchange before verification, updates only its
     expect(await readFile(older("openscholar-screen"), "utf8")).toBe("their own notes");
     expect(behind.stderr).toContain("9.0");
     expect(behind.stderr).toContain("/install.md");
+    // A helper installed ahead of what the site last named isn't told it is behind.
+    latest = "1.0";
+    expect((await run("connect")).stderr).not.toContain("newer");
+    // A command that doesn't say which agent it is learns the IDs set up on this machine.
+    await expect(promisify(execFile)(process.execPath, [file, "brief"], { env: { ...process.env, HOME: home, USERPROFILE: home } })).rejects.toThrow(/Set up on this machine: codex/);
     expect(devices).toBe(1);
     expect(exchanges).toHaveLength(2);
     expect(JSON.parse(exchanges[0]).nonce).toMatch(/^[a-f0-9]{64}$/);
