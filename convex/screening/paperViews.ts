@@ -58,6 +58,19 @@ function voteOf(job: Doc<"screeningJobs">, vote: Vote, reviewer: Reviewer | unde
  * with whether they have voted and nothing of how. Their own vote always shows, and so does a model's where the
  * models only advise the people on the paper: advice is there to be read before voting.
  */
+/**
+ * Why a model's reading failed, in the words of whatever failed: the vote keeps the action's error as Convex threw it
+ * (./readings.ts `done`), cut at a length, so its wrapping is taken off by shape and never parsed.
+ */
+export const failureOf = (error: string) =>
+  error
+    .split("\n")[0]!
+    .replace(/^Uncaught (Convex)?Error: /, "")
+    .replace(/^\{"code":"[^"]*","message":"/, "")
+    .replace(/"\}$/, "")
+    .replace(/\\"/g, '"')
+    .trim();
+
 export function shown({ job, reviewer, reviewers, first, asked }: Looking, paper: Paper, votes: Vote[]): PaperView {
   const mine = reviewer ? votes.find((vote) => vote.reviewerId === reviewer._id) : undefined;
   const result = paper.result ?? "waiting";
@@ -70,7 +83,7 @@ export function shown({ job, reviewer, reviewers, first, asked }: Looking, paper
       const own = vote.reviewerId === reviewer?._id;
       const open = sees || own || showsEarly(job.rule!, by?.kind);
       const told = open ? voteOf(job, vote, by) : undefined;
-      return { reviewer: by ? viewId(by) : vote.reviewerId, ...(told ? { vote: told } : {}), ...(vote.status === "failed" ? { failed: true } : {}), ...(!open && vote.status === "cast" ? { hidden: true } : {}) };
+      return { reviewer: by ? viewId(by) : vote.reviewerId, ...(told ? { vote: told } : {}), ...(vote.status === "failed" ? { failed: true, ...(vote.error ? { why: failureOf(vote.error) } : {}) } : {}), ...(!open && vote.status === "cast" ? { hidden: true } : {}) };
     });
   return {
     id: paper._id,
@@ -156,7 +169,7 @@ async function searchPage<Row>(read: (options: { cursor: string | null; numItems
 
 export const paperAction = defineUserQuery({
   path: "screening/paperViews:paper",
-  description: "Reads one paper of a screening the person may see: its title, authors and abstract, where it stands, and each reviewer's vote with their answers to the criteria, their reason and their note. A reviewer who has yet to vote on it sees who else is on it and not how they voted, unless the screening shows votes at any time. Where the models only advise, their votes show before the reviewer votes.",
+  description: "Reads one paper of a screening the person may see: its title, authors and abstract, where it stands, and each reviewer's vote with their answers to the criteria, their reason and their note. A model that couldn't read it is `failed`, with `why` in the provider's words: the same reason on every paper is the model's fault, not the paper's, so put another model on. A reviewer who has yet to vote on it sees who else is on it and not how they voted, unless the screening shows votes at any time. Where the models only advise, their votes show before the reviewer votes.",
   args: { ...byJob, paperId: v.id("screeningResults") },
   returns: v.union(paperValidator, v.null()),
   run: async (ctx, actor, { jobId, paperId }) => {
@@ -277,8 +290,8 @@ const SORTS = v.union(v.literal("added"), v.literal("title"), v.literal("title-d
 export const listAction = defineUserQuery({
   path: "screening/paperViews:list",
   description:
-    "Lists a screening's papers, a page at a time, each with where it stands and its reviewers' votes as the person may see them. Kept to one result (`result`: include, maybe, exclude, conflict or waiting), one source, the papers one check of the sources brought (`check`, or `start` for the ones it started with), one reason for excluding, " +
-    "the papers a reviewer is on (`reviewer`, a person's ID or a model's row), with `voted` the ones they voted one way (include, maybe, exclude), have yet to vote on (`none`), a model couldn't read (`failed`) or, for a person, settled themselves whatever the votes said (`settled`), and with `also` the ones those other reviewers voted on too. `text` keeps the papers whose title or authors match. " +
+    "Lists a screening's papers, a page at a time, each with where it stands and its reviewers' votes as the person may see them. A paper's `id` is its row in this screening, which screening/paperViews:paper takes as `paperId`, and its `key` is the paper itself, as the library's actions take it. Kept to one result (`result`: include, maybe, exclude, conflict or waiting), one source, the papers one check of the sources brought (`check`, or `start` for the ones it started with), one reason for excluding, " +
+    "the papers a reviewer has voted on (`reviewer`, a person's ID or a model's row), with `voted` the ones they voted one way (include, maybe, exclude), have yet to vote on (`none`), a model couldn't read (`failed`) or, for a person, settled themselves whatever the votes said (`settled`), and with `also` the ones those other reviewers voted on too. `text` keeps the papers whose title or authors match. " +
     "In the order they were added, by title either way, grouped by result, newest published first, most divided first (`split`) or most points first. " +
     "A vote is exclude when a must-have criterion is answered no, maybe when one is answered unclear and none no, and include otherwise; the screening's rule settles where a paper stands from its votes.",
   args: {

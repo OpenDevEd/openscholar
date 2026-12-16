@@ -158,16 +158,28 @@ const actionBody = ({ action, workspaceId, args, maxCredits, requestId }) => ({
 });
 const runAction = (state, asked) => call(state, actionBody(asked), { retry: true, timeout: 660000 });
 
-const TYPES = { ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".csv": "text/csv", ".txt": "text/plain", ".json": "application/json" };
+const TYPES = {
+  ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+  ".csv": "text/csv", ".tsv": "text/tab-separated-values", ".txt": "text/plain", ".json": "application/json", ".xml": "application/xml", ".ris": "application/x-research-info-systems", ".bib": "application/x-bibtex", ".nbib": "text/plain",
+};
 
 /** Sends a local file to Openscholar's storage, whole or in the parts it asks for, and gives the ID an action takes. */
 async function upload(state, { file, purpose, workspaceId, type }) {
   if (!file || !purpose || !workspaceId) fail("upload takes a file, --for <purpose> and --workspace <id>.");
   const bytes = statSync(file).size;
   const contentType = type || TYPES[extname(file).toLowerCase()] || "application/octet-stream";
-  const started = await runAction(state, { action: "files/uploads:start", workspaceId, args: { purpose, name: basename(file), contentType, bytes } });
+  // A file that isn't a report's is said by its checksum before it is sent: the action that takes it takes only those bytes.
+  const whole = String(purpose).startsWith("report-") ? null : readFileSync(file);
+  const started = await runAction(state, { action: "files/uploads:start", workspaceId, args: { purpose, name: basename(file), contentType, bytes, ...(whole && { sha256: createHash("sha256").update(whole).digest("hex") }) } });
   if (started.status !== 200) return started;
-  const { fileId, url, parts, partBytes } = started.result;
+  const { fileId, url, parts, partBytes, post } = started.result;
+  // It goes up in one POST, and the answer names it.
+  if (post) {
+    const response = await fetch(safeUrl(post), { method: "POST", headers: { "Content-Type": contentType }, body: whole ?? readFileSync(file), redirect: "error", signal: AbortSignal.timeout(900000) });
+    const sent = await response.json().catch(() => null);
+    if (!response.ok || typeof sent?.storageId !== "string") fail("The file's bytes were refused (HTTP " + response.status + "). Nothing was sent.");
+    return { status: 200, result: { fileId: sent.storageId } };
+  }
   const put = async (address, body, headers) => {
     const response = await fetch(safeUrl(address), { method: "PUT", headers, body, redirect: "error", signal: AbortSignal.timeout(900000) });
     if (!response.ok) fail("The file's bytes were refused (HTTP " + response.status + "). Nothing was attached.");
@@ -224,7 +236,7 @@ const MCP_TOOLS = [
     inputSchema: { type: "object", properties: { keywords: text, names: { type: "array", items: text }, missing: { type: "boolean" } } } },
   { name: "run", description: "Runs one Openscholar action by the name find gave, in a workspace, with the arguments its description names. A change is sent under a retry ID, so sending it again changes nothing twice. An action that spends credits takes maxCredits, the most it may hold. The answer is the action's own. run_many, change_papers and undo are run the same way, as brief describes.",
     inputSchema: { type: "object", properties: { action: text, workspaceId: text, args: { type: "object" }, maxCredits: { type: "integer" }, requestId: text }, required: ["action"] } },
-  { name: "upload", description: "Sends a file on this machine to Openscholar and returns its fileId, for an action that takes one, such as reports/flow:attachPdf. `purpose` is what the file is, as files/uploads:start names them.",
+  { name: "upload", description: "Sends a file on this machine to Openscholar and returns its fileId, for the action that takes it. `purpose` is what the file is for, such as report-pdf, screening-pdf or community-file: files/uploads:start names them all, each with the action that takes the file.",
     inputSchema: { type: "object", properties: { file: text, purpose: text, workspaceId: text, type: text }, required: ["file", "purpose", "workspaceId"] } },
   { name: "watch", description: "Reads an action's answer again every few seconds until it differs from the first or the time is up, to wait for something that takes a while, such as a PDF being read. Only for actions that read.",
     inputSchema: { type: "object", properties: { action: text, workspaceId: text, args: { type: "object" }, every: { type: "number" }, seconds: { type: "number" } }, required: ["action"] } },
@@ -283,6 +295,8 @@ async function run(app, site, release) {
   if (!agent || !AGENT_ID.test(agent) || !COMMANDS.includes(command)) {
     // The agent IDs set up here, for an agent that no longer knows its own. Only folder names are read.
     const ids = existsSync(home) ? readdirSync(home).filter((id) => AGENT_ID.test(id) && existsSync(join(home, id, "connection.json"))) : [];
+    // A command that only lacks its ID is told the one to add, where this machine has one connection.
+    if (!agent && COMMANDS.includes(command) && ids.length === 1) fail("Add --agent " + ids[0] + " to the command: that is the connection set up on this machine.");
     fail("Use one of " + COMMANDS.join(", ") + " with --agent <stable-agent-id>." + (ids.length ? " Set up on this machine: " + ids.join(", ") + "." : ""));
   }
   const root = join(home, agent);
@@ -379,7 +393,8 @@ async function run(app, site, release) {
         const pending = state.pending;
         if (command === "connect" && pending.until > Date.now()) {
           console.log(JSON.stringify({ approval: pending.verification_uri_complete,
-            code: pending.user_code, expires: new Date(pending.until).toISOString() }));
+            code: pending.user_code, expires: new Date(pending.until).toISOString(),
+            next: "Show the person the approval link and the code. Once they approve: node " + process.argv[1] + " wait --agent " + agent }));
           if (!values["no-browser"]) openBrowser(pending.verification_uri_complete);
           return;
         }

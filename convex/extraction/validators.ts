@@ -685,6 +685,9 @@ export const resultsSortByValidator = v.union(
   v.literal("confidence-low"),
 );
 
+/** What an answers file leaves out when its option is false: the papers' details, the confidence scores, the models' reasoning, the quoted evidence. Each is in unless it is. */
+export const exportLeavesOut = { metadata: v.optional(v.boolean()), confidence: v.optional(v.boolean()), reasoning: v.optional(v.boolean()), citations: v.optional(v.boolean()) };
+
 export const resultsQuestionFilterValidator = v.object({
   questionKey: v.string(),
   value: answerValidator,

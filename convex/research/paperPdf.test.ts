@@ -10,6 +10,7 @@ import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import { fakeAutumn, fakeAutumnFetch, seedCreditsForTest } from "../billing/billing.test-support";
 import schema from "../schema";
+import { personalWorkspaceOf } from "../workspaces/personal";
 import { people } from "../assistant/assistant.test-support";
 import { callingDoStream, finishingDoStream, waitFor } from "../assistant/turn.test-support";
 import { COMPACT_AT_TOKENS } from "../assistant/context";
@@ -297,6 +298,35 @@ describe("reading a paper's PDF", () => {
     expect(content).toHaveLength(1);
     expect(await pdfCharges(t)).toEqual([STORED_PDF_CREDITS, STORED_PDF_CREDITS]);
     expect(await t.run((ctx) => ctx.db.query("paperPdfReads").collect())).toEqual([]);
+  });
+
+  it("gives a connection an address to download the stored copy from, and counts what a copy costs against its call", async () => {
+    const t = convexTest(schema);
+    const { ada, asAda } = await chat(t);
+    const workspaceId = await t.run((ctx) => personalWorkspaceOf(ctx, ada));
+    await asAda.action(api.access.keys.issue, { request: { fields: { name: "Notebook", permissions: ["read", "spend"], workspaces: [workspaceId] }, days: 30 } });
+    const [{ id: grant }] = (await asAda.query(api.access.grants.list, { paginationOpts: { numItems: 10, cursor: null } })).page;
+    const call = (maximum: number) => t.run((ctx) => ctx.db.insert("accessCalls", { grant, workspace: workspaceId, operation: "research/pdfs:address", maximum }));
+    const counted = async (id: Awaited<ReturnType<typeof call>>) => (await t.run((ctx) => ctx.db.get("accessCalls", id)))?.credits ?? 0;
+    const address = async (accessCall: Awaited<ReturnType<typeof call>>) => (await t.action(internal.research.pdfs.addressForAccess, { userId: ada, workspaceId, accessCall, approvedCredits: STORED_PDF_CREDITS, id: "W1" })) as { id: string; title: string; url: string; cite: string };
+
+    // Fetched from the paper's own link, for nothing: the address is the stored copy's, signed, and the paper's own link is what to cite.
+    const first = await call(STORED_PDF_CREDITS);
+    const got = await address(first);
+    expect(got).toMatchObject({ id: "https://openalex.org/W1", title: "Loot boxes and problem gambling", cite: PDF });
+    expect(got.url.startsWith(`${storedAddress(await byLink(PDF))}?`)).toBe(true);
+    expect(got.url).toContain("X-Amz-Signature=");
+    expect(await counted(first)).toBe(0);
+
+    // The copy is kept now, and a kept copy costs: the call is counted what it cost.
+    const second = await call(STORED_PDF_CREDITS);
+    await address(second);
+    expect(await pdfCharges(t)).toEqual([STORED_PDF_CREDITS]);
+    expect(await counted(second)).toBe(STORED_PDF_CREDITS);
+
+    // A call allowed less than a copy costs holds nothing and is given nothing.
+    await expect(address(await call(STORED_PDF_CREDITS - 1))).rejects.toThrow(/exceed/);
+    expect(await pdfCharges(t)).toEqual([STORED_PDF_CREDITS]);
   });
 
   it("has a chat pay once for a stored copy, however often it reads it, and another chat pay again", async () => {

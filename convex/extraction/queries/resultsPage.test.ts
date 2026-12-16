@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
-import { api } from "../../_generated/api";
+import { api, internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import schema from "../../schema";
 import { foldCounts } from "../counts.test-support";
@@ -9,6 +9,7 @@ import { runWorkersOnTestClock } from "../../lib/workerClock.test-support";
 import { readExtractionExport } from "../../../lib/extraction/export";
 import { buildQuestionAnswerToken, recomputePaperListProjection } from "../listProjection";
 import { madeBy } from "../../workspaces/actor.test-support";
+import { ensureWorkspace } from "../../workspaces/create";
 import { paperOf } from "../../lib/paperRef.test-support";
 
 const CLERK_OWNER = "clerk_results_page_owner";
@@ -392,5 +393,69 @@ describe("listJobResults", () => {
     expect(moved).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toHaveLength(60);
+  });
+
+  it("writes a connection's file of the answers: every paper unless narrowed, in the order asked for, without what it is told to leave out", async () => {
+    const t = convexTest(schema);
+    const { jobId } = await seedJobWithProjectionCorpus(t);
+    const { userId, workspaceId } = await t.run(async (ctx) => {
+      const job = (await ctx.db.get("extractionJobs", jobId))!;
+      await ctx.db.insert("extractionQuestions", { jobId, key: "q1", question: "What did it find?", type: "string", order: 0, createdAt: 1 });
+      return { userId: job.createdBy, workspaceId: job.workspaceId };
+    });
+    type Asked = { format: "csv" | "json" | "xlsx"; filters?: typeof DEFAULT_FILTERS; sortBy?: "default" | "title-asc"; metadata?: boolean; reasoning?: boolean };
+    const file = async (asked: Asked) => {
+      const before = await t.run(async (ctx) => (await ctx.db.system.query("_storage").collect()).map((one) => one._id));
+      const written = (await t.action(internal.extraction.exports.fileForAccess, { userId, workspaceId, jobId, ...asked })) as { url: string; name: string; papers: number; bytes: number; next?: string };
+      const body = await t.run(async (ctx) => {
+        const [made] = (await ctx.db.system.query("_storage").collect()).filter((one) => !before.includes(one._id));
+        return await (await ctx.storage.get(made!._id))!.text();
+      });
+      return { ...written, body };
+    };
+
+    const csv = await file({ format: "csv" });
+    expect(csv).toMatchObject({ url: expect.stringMatching(/^https?:/), name: expect.stringMatching(/^extraction-results-\d+\.csv$/), papers: 60 });
+    expect(csv).not.toHaveProperty("next");
+    const [head, ...rows] = csv.body.split("\r\n");
+    expect(head).toContain('"[q1] What did it find?"');
+    expect(head).toContain('"Abstract"');
+    expect(rows).toHaveLength(60);
+    expect(rows.find((row) => row.includes('"Rare Search Match"'))).toContain('"Target answer"');
+
+    // Narrowed by the list's own filters, and without the papers' details or the reasoning.
+    const lean = await file({ format: "csv", filters: { ...DEFAULT_FILTERS, searchQuery: "rare search" }, metadata: false, reasoning: false });
+    expect(lean.papers).toBe(1);
+    expect(lean.body).not.toContain('"Abstract"');
+    expect(lean.body).not.toContain("(Reasoning)");
+    expect(lean.body).toContain("(Confidence)");
+
+    // The same answers as JSON, in the order asked for.
+    const json = JSON.parse((await file({ format: "json", sortBy: "title-asc" })).body) as { totalPapers: number; questions: Array<{ key: string }>; papers: Array<{ title: string }> };
+    expect(json).toMatchObject({ totalPapers: 60, questions: [{ key: "q1" }] });
+    expect(json.papers[0]!.title).toBe("Alpha Result");
+
+    // Someone else's job is not theirs to take a file of.
+    const other = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { clerkId: "clerk_results_page_other_reader", email: "other-reader@test.com", state: "active", createdAt: 1, updatedAt: 1 });
+      return { userId: id, workspaceId: await ensureWorkspace(ctx, { kind: "personal", userId: id }) };
+    });
+    await expect(t.action(internal.extraction.exports.fileForAccess, { userId: other.userId, workspaceId: other.workspaceId, jobId, format: "csv" })).rejects.toThrow(/No extraction job you can read has that ID/);
+  });
+
+  it("refuses a connection's file of a search that matches more papers than a search lists", async () => {
+    const t = convexTest(schema);
+    const { jobId } = await seedJobWithProjectionCorpus(t);
+    const { userId, workspaceId } = await t.run(async (ctx) => {
+      const job = (await ctx.db.get("extractionJobs", jobId))!;
+      // With the 59 seeded, more papers say "generic" than a search reads.
+      for (let i = 61; i <= 1_030; i += 1) await ctx.db.insert("extractionPapers", { jobId, ...paperOf(`oa:${i}`), title: `Paper ${i}`, processable: true, status: "completed", sortTitle: `paper ${i}`, hasErrors: false, hasPdfSource: false, questionAnswerTokens: [], searchText: `paper ${i} generic corpus text` });
+      return { userId: job.createdBy, workspaceId: job.workspaceId };
+    });
+    const asked = { userId, workspaceId, jobId, format: "csv" as const };
+    // A file of the first 1,024 would end with no word of the rest.
+    await expect(t.action(internal.extraction.exports.fileForAccess, { ...asked, filters: { ...DEFAULT_FILTERS, searchQuery: "generic" } })).rejects.toThrow(/matches more papers than a search can list/);
+    // A search it can list whole is written as before.
+    expect(await t.action(internal.extraction.exports.fileForAccess, { ...asked, filters: { ...DEFAULT_FILTERS, searchQuery: "rare search" } })).toMatchObject({ papers: 1 });
   });
 });

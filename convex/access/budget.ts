@@ -1,4 +1,5 @@
 import { usedThisMonth } from "../../lib/agent-access";
+import { operations, paysReadings } from "../../lib/access-operations";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
@@ -21,7 +22,7 @@ export async function adjust(ctx: MutationCtx, id: Id<"accessCalls">, amount: nu
   if (!call || !grant || !Number.isFinite(amount)) throw createError("FORBIDDEN", "Unknown reservation.");
   // Revoking a credential blocks new calls. An already accepted screening
   // continues under its original per-call ceiling and the monthly limit.
-  const running = !call.failed && call.result !== undefined && (call.operation === "screening/screenings:create" || call.operation === "screening/screenings:resume");
+  const running = !call.failed && call.result !== undefined && paysReadings(operations.get(call.operation)?.policy);
   if (amount > 0 && !running && (grant.revoked !== undefined || (grant.expires && grant.expires <= Date.now()) || !grant.permissions.includes("spend") || (grant.workspaces && (!call.workspace || !grant.workspaces.includes(call.workspace))))) {
     throw createError("AI_INSUFFICIENT_CREDITS", "This connection can no longer spend credits.");
   }

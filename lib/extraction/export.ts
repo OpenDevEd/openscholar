@@ -71,7 +71,7 @@ export interface ExportOptions {
 
 export type ExtractionExport = { papers: PaperWithResults[]; questions: Question[]; job?: ExportOptions["job"] };
 
-function exportRecord(papers: PaperWithResults[], questions: Question[], options: ExportOptions) {
+export function exportRecord(papers: PaperWithResults[], questions: Question[], options: ExportOptions) {
   const { includeMetadata = true, includeConfidence = true, includeReasoning = true, includeCitations = true, job } = options;
   return {
     format: "openscholar.extraction",
@@ -140,8 +140,8 @@ function exportRecord(papers: PaperWithResults[], questions: Question[], options
 }
 
 type ExportRecord = ReturnType<typeof exportRecord>;
-type Cell = string | number;
-const yesNoUnknown = (value: boolean | null | undefined) => value == null ? "Unknown" : value ? "Yes" : "No";
+export type Cell = string | number;
+export const yesNoUnknown = (value: boolean | null | undefined) => value == null ? "Unknown" : value ? "Yes" : "No";
 
 /** Arrays use JSON so commas, semicolons and Unicode survive a round trip. */
 export function formatAnswerForCSV(answer: string | number | boolean | string[] | null | undefined, type: string): string {
@@ -156,7 +156,7 @@ export function formatAnswerForExcel(answer: string | number | boolean | string[
   return String(answer);
 }
 
-function wideTable(data: ExportRecord, options: ExportOptions, citationMode: "json" | "count" = "json") {
+export function wideTable(data: ExportRecord, options: ExportOptions, citationMode: "json" | "count" = "json") {
   const { includeMetadata = true, includeConfidence = true, includeReasoning = true, includeCitations = true } = options;
   const headers = ["Paper ID", "Paper", "OpenAlex ID", "Paper Title", "DOI", "Year", "Job ID", "Run Epoch", "PDF Enabled", "Job Name", "Job Status", "Source Type", "Selected Model ID", "Selected Effort", "Selected Decision Model ID", "Export Version", "Exported At"];
   headers.push("Paper Source Type", "Paper Source ID", "Screening Decision Revision");
@@ -183,71 +183,37 @@ function wideTable(data: ExportRecord, options: ExportOptions, citationMode: "js
   return { headers, rows };
 }
 
-function downloadFile(content: string | Blob, extension: string, mimeType: string, signal?: AbortSignal) {
+/** What an answers file is saved as. */
+export const extractionFileName = (extension: string, at: number) => "extraction-results-" + at + "." + extension;
+
+export function downloadFile(content: string | Blob, extension: string, mimeType: string, signal?: AbortSignal) {
   signal?.throwIfAborted();
   const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "extraction-results-" + Date.now() + "." + extension;
+  link.download = extractionFileName(extension, Date.now());
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
 
-export function exportToCSV(papers: PaperWithResults[], questions: Question[], options: ExportOptions = {}): void {
+/** The answers as a CSV file's text: a row a paper, with a byte-order mark so a spreadsheet reads it as UTF-8. */
+export function csvOf(papers: PaperWithResults[], questions: Question[], options: ExportOptions = {}): string {
   const { headers, rows } = wideTable(exportRecord(papers, questions, options), options);
-  const csv = [headers, ...rows].map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(",")).join("\r\n");
-  downloadFile("\uFEFF" + csv, "csv", "text/csv;charset=utf-8", options.signal);
+  return "\uFEFF" + [headers, ...rows].map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+}
+
+/** The answers as a JSON file's text: the job, its questions, and each paper with every answer and what it was read from. */
+export function jsonOf(papers: PaperWithResults[], questions: Question[], options: ExportOptions = {}): string {
+  return JSON.stringify(exportRecord(papers, questions, options), null, 2);
+}
+
+export function exportToCSV(papers: PaperWithResults[], questions: Question[], options: ExportOptions = {}): void {
+  downloadFile(csvOf(papers, questions, options), "csv", "text/csv;charset=utf-8", options.signal);
 }
 
 export function exportToJSON(papers: PaperWithResults[], questions: Question[], options: ExportOptions = {}): void {
-  downloadFile(JSON.stringify(exportRecord(papers, questions, options), null, 2), "json", "application/json", options.signal);
-}
-
-export async function exportToExcel(papers: PaperWithResults[], questions: Question[], options: ExportOptions = {}): Promise<void> {
-  options.signal?.throwIfAborted();
-  if (options.includeCitations !== false) {
-    const keys = new Set(questions.map(q => q.key));
-    const evidenceRows = papers.reduce((total, paper) => total + paper.results.reduce((count, result) => count + (keys.has(result.questionKey) ? result.citations?.length ?? 0 : 0), 0), 0);
-    if (evidenceRows > 1_048_575) throw new ExtractionExportError("excelRowLimit");
-  }
-  const data = exportRecord(papers, questions, options);
-  const { headers, rows } = wideTable(data, options, "count");
-  const mod = await import("exceljs");
-  const ExcelJS = "default" in mod ? mod.default : mod;
-  const workbook = new ExcelJS.Workbook();
-  const addSheet = (name: string, values: Cell[][]) => {
-    const sheet = workbook.addWorksheet(name);
-    for (const row of values) {
-      if (row.some(cell => typeof cell === "string" && cell.length > 32767)) throw new ExtractionExportError("excelCellLimit");
-      sheet.addRow(row);
-    }
-    sheet.views = [{ state: "frozen", ySplit: 1 }];
-    return sheet;
-  };
-  addSheet("Results", [headers, ...rows]);
-  addSheet("Questions", [["Key", "Question", "Type", "Description"], ...data.questions.map(q => [q.key, q.question, q.type, q.description ?? ""])]);
-  addSheet("Job", [["Field", "Value"], ...Object.entries(data.job).map(([key, value]): Cell[] => [key, value == null ? "" : typeof value === "boolean" ? yesNoUnknown(value) : value]), ["Exported at", data.exportedAt], ["Exported papers", data.totalPapers]]);
-  if (options.includeCitations !== false) {
-    addSheet("Evidence", [
-      ["Paper ID", "Question Key", "Source", "Evidence ID", "Source Hash", "Page", "Start", "End", "Quote"],
-      ...data.papers.flatMap(p => p.results.flatMap(r => (r.citations ?? []).map(c => [p.id, r.questionKey, c.source ?? "pdf", c.evidenceId, c.sourceHash ?? "", c.source === "abstract" ? "" : c.page, c.charRange[0], c.charRange[1], c.quote]))),
-    ]);
-  }
-  const summaryHeaders = ["Question Key", "Question", "Completed", "Answered", "Failed", "Missing", "Total Papers", "Completion Rate"];
-  if (options.includeConfidence !== false) summaryHeaders.push("Average Confidence");
-  addSheet("Summary", [summaryHeaders, ...data.questions.map(q => {
-    const results = data.papers.map(p => p.results.find(r => r.questionKey === q.key)!);
-    const completed = results.filter(r => r.status === "completed").length;
-    const row: Cell[] = [q.key, q.question, completed, results.filter(r => r.answer !== null).length, results.filter(r => r.status === "failed").length, results.filter(r => r.status === "missing").length, data.totalPapers, data.totalPapers ? completed / data.totalPapers : 0];
-    if (options.includeConfidence !== false) {
-      const known = results.flatMap(r => r.status === "completed" && r.confidence != null ? [r.confidence] : []);
-      row.push(known.length ? known.reduce((sum, value) => sum + value, 0) / known.length : "");
-    }
-    return row;
-  })]);
-  const buffer = await workbook.xlsx.writeBuffer();
-  downloadFile(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", options.signal);
+  downloadFile(jsonOf(papers, questions, options), "json", "application/json", options.signal);
 }

@@ -316,26 +316,53 @@ Each gets an entry and a description in phase 1. Names stay as they are.
 ## 3. Done only on pages today, to register for connections
 
 Phase 2 unless marked. The built-in assistant keeps its current rule for these
-(answer 3 in the plan).
+(answer 3 in the plan). The rows of phase 2 give the names as they shipped,
+which differ from the page's own where one action replaced several calls.
 
 | Area | Actions | Needs | Why pages only until now |
 |---|---|---|---|
 | Screening | `screening/reviewers:add`, `remove`, `joinIn`, `move`, `remind`, `retry`, `candidates`, `movable` | screen (reads: read) | "The assistant reads screenings and changes nothing in them" (`plans/screening-reviewers`) |
 | Screening | `screening/screenings:reopen`, `rename`, `remove`, `screening/notices:setEmails`, `screening/living:checkNow`, `readSourceAgain` | screen | same |
-| Screening | `screening/settings:save`, `checkChange`, `saveToCommunity`, `screening/effects:preview` | screen (saving to a community also needs organize) | same |
-| Screening | `screening/held:keepDois`, `correctDoi`, `look`, `pdfLook`, `screening/files:add`, `drop`, `list`, `screening/sending:sendFiles` | screen | "The assistant adds no files to a screening" |
-| Extraction | `extraction/uploads:generateUploadUrl`, `recordUploadedFile`, through the helper's `upload` | extract | a file the person picks in their browser |
-| Library | `exports:start`, `progress`, as one export that returns a file | read | the browser downloads it in parts |
-| Publishing | `reports/flow:discard`, `discardChanges`, `reports/nextPdf:dropNextPdfFor`, `reports/abstract:write`, `reports/communityPdf:answer` | prepare | done on the Publish page |
+| Screening | `screening/settings:save`, `checkChange`, `saveToCommunity`, `screening/effects:preview` | screen (saving to a community also needs organize; the two reads: read) | same |
+| Screening | `screening/held:keepDois`, `correctDoi`, `look`, `pdfLook`, `screening/files:add`, `drop`, `list`, `screening/sending:sendFiles` | screen (reads: read) | "The assistant adds no files to a screening" |
+| Extraction | `extraction/start:extractFiles`, over PDFs sent with the purpose `extraction-pdf` | extract + spend | a file the person picks in their browser |
+| Library | `exports:file`, which writes one file of the library, the saved searches or the shortcuts and returns its address | read | the browser downloads it in parts |
+| Screening | `screening/exports:file`, which writes a screening's papers (CSV, RIS or BibTeX), its votes, its flow diagram (SVG) or its methods paragraph and returns the file's address | read | the browser reads every paper and builds the file |
+| Extraction | `extraction/exports:file`, which writes a job's answers as CSV, JSON or an Excel workbook and returns the file's address | read | same |
+| Papers | `research/pdfs:address`, an address to download a paper's PDF from | read + spend | the built-in assistant's model is handed the file inside a chat |
+| Publishing | `reports/flow:discard`, `reports/abstract:write` | prepare | done on the Publish page |
+| Publishing | `reports/flow:discardChanges`, `reports/communityPdf:answer` (and `question`, a read) | publish | same |
+| Publishing | `reports/nextPdf:dropNextPdfFor` | prepare + publish | same |
 | People | `organizations/manage:setLogo`, `billing/seats:counts` | people, read | an upload from the page; the billing page's count |
 | Community setup (phase 3) | `evidenceLibraries/mutations:retrySetup`, `activateConfiguration`, `evidenceLibraries/operations:queueOperation`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
 | Community setup (phase 3) | `evidenceLibraries/addressActions:checkAddress`, `reserveAddress`, `moveLibraryAddress`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain`, `evidenceLibraries/domains:chooseMainAddress`, `stageMainDomainRemoval` | communities | same |
 | Community setup (phase 3) | `evidenceLibraries/versions:startRuntimeUpdate`, `restoreRevision`, `setDomainPrimary`, `evidenceLibraries/digests/manualActions:send` | communities | same |
 | Community setup (phase 3) | `evidenceLibraries/organizationGrants:grant`, `changeRole`, `remove` | communities | "where its owner sees which organizations it reaches" |
-| Community setup | `evidenceLibraries/uploadActions:upload`, `remove`, `authors/photos:save`, through the helper's `upload` | communities | "The assistant has no file of its own to upload" |
+| Community setup | `evidenceLibraries/uploads:place`, `clear`, `authors/photos:save` | communities | "The assistant has no file of its own to upload" |
 
-Uploads for all of these go through one upload action with a purpose, which
-`convex/files/uploads.ts` has today for report files only.
+Uploads for all of these go through one action, `files/uploads:start`, with a
+purpose: `report-pdf`, `report-supplement`, `report-cover`, `screening-file`,
+`screening-pdf`, `extraction-pdf`, `community-file`, `author-photo` and
+`organization-logo`. Sending one takes the permission of the action that takes
+the file (`uploadNeeds` in `lib/access-operations.ts`). For every purpose but
+a report's the call also gives the file's `sha256`, and the action that takes
+the file takes only those bytes from that person (`convex/files/sent.ts`). The
+helper's `upload` does it all from a file on disk.
+
+The three file actions write one file a call and keep it an hour at an address
+a plain GET downloads (`convex/files/kept.ts`). A file holds one read of what
+it lists (500 library rows, 100 of a screening's papers, 200 of an
+extraction's) and returns `next` for the file that follows. A screening's and
+an extraction's files are built by the code the pages' downloads use
+(`lib/screening/export.ts`, `lib/extraction/export.ts`), from the reads the
+pages make as that person, so a vote kept from them on a page is kept from
+them in a file.
+
+Left to the pages: a screening's whole record as one JSON file, which gathers
+every list the screening has (its parts are what `screening/view:get`,
+`screening/paperViews:list`, `screening/view:activity`, `leftOut`, `merged`
+and `versions` return), and the flow diagram as a PNG, which the browser draws
+from the SVG.
 
 ## 4. Site administration (phase 4)
 

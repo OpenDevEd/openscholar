@@ -40,7 +40,7 @@ const PAYING_FOR_MS = 120_000;
  * Who pays for a paper's PDF, and what it's read for: one charge for a paper in each `scope`, a chat's (`chat:<id>`)
  * or an extraction's (`extraction:<id>`), whose records go when it's deleted. A read with no scope pays each time.
  */
-export type PdfPayer = { userId: Id<"users">; workspaceId: Id<"workspaces">; scope?: string; kind: UsageKind; jobId?: Id<"extractionJobs"> };
+export type PdfPayer = { userId: Id<"users">; workspaceId: Id<"workspaces">; scope?: string; kind: UsageKind; jobId?: Id<"extractionJobs">; /** The call of a connection that reads it, which counts what the read holds against the connection's ceilings. */ accessCall?: Id<"accessCalls"> };
 /** A paper by what names it. `hasCopy` is OpenAlex's `has_content.pdf`, where the caller read it: false skips buying a copy OpenAlex doesn't have. */
 export type PaperRef = { openalexId?: string; doi?: string; url?: string; hasCopy?: boolean; zotero?: DownloadPdfOptions["zoteroConnection"] };
 /** How the caller gets a PDF: the most it takes, whether it needs the file or only the copy's key, who charges, and whether plain-HTTP links are fetched. */
@@ -269,7 +269,7 @@ const forgo = (ctx: ActionCtx, payer: PdfPayer, key: string) => (payer.scope ===
 
 const NO_CREDITS = `There aren't enough credits for this paper's PDF (${PAPER_PDF_CREDITS} credits).`;
 
-const hold = (ctx: ActionCtx, payer: PdfPayer, chargeId: string) => reserveCredits(ctx, { userId: payer.userId, workspaceId: payer.workspaceId, chargeId, credits: PAPER_PDF_CREDITS });
+const hold = (ctx: ActionCtx, payer: PdfPayer, chargeId: string) => reserveCredits(ctx, { userId: payer.userId, workspaceId: payer.workspaceId, chargeId, credits: PAPER_PDF_CREDITS, ...(payer.accessCall && { accessCall: payer.accessCall }) });
 
 const charge = (ctx: ActionCtx, payer: PdfPayer, chargeId: string, usd: number) =>
   settleCredits(ctx, { userId: payer.userId, workspaceId: payer.workspaceId, chargeId, credits: convertUsdToCredits({ usd }), usage: { kind: payer.kind, description: "Paper PDF", costUsd: usd, ...(payer.jobId ? { jobId: payer.jobId } : {}) } });

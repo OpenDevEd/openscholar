@@ -15,12 +15,16 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
+import { sentFile } from "../files/sent";
 import { internalMutation, internalQuery, withAppWrites } from "../lib/functions";
 import { countOf, screeningFilesOf, type PdfStanding } from "../lib/listCounts";
-import { workspaceMutation, workspaceQuery } from "../lib/userActions";
+import { sharedMutation, sharedQuery } from "../lib/userActions";
 import { screeningPool } from "../workpool";
 import { MAX_FILE_NAME, MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/assistant/files";
 import { PDFS_A_CALL, pdfDropValidator, pdfReadValidator, pdfStateValidator, screeningAuthorsValidator } from "./validators";
+import { adjust } from "../access/budget";
+import { pdfLookCredits } from "../../lib/pricing/estimate";
+import { lookModel } from "./held";
 
 /** Readings one drop has in the pool at once. Half the pool, so two drops and the models' own readings all move. */
 const LANES = 20;
@@ -44,13 +48,26 @@ async function start(ctx: MutationCtx, files: Id<"screeningFiles">[]) {
 }
 
 /** Adds PDFs whose upload has ended to a drop, in the order given, and starts reading the ones whose lane is free. */
-export const add = workspaceMutation({
+export const { browser: add, delegated: addForAccess } = sharedMutation({
+  connection: {
+    path: "screening/files:add",
+    description:
+      "Adds PDFs to a batch a screening reads as one source, in the order given. `batch` is a name of your own for it, up to 64 characters and long enough that nobody else has used it: the same name adds to the same batch. Each of `files` is { file, name, bytes }: `file` the ID an upload with purpose \"screening-pdf\" returned, `name` its file name and `bytes` its size. Up to 50 PDFs a call, each up to 100 MB. " +
+      "A model then reads each PDF's first pages once, to tell which paper it is, at up to what screening/held:pdfLook says for one. screening/files:drop says how the batch stands. Give the source as { kind: \"pdf\", batch } to screening/screenings:sync, or to screening/settings:save for a screening that runs: it waits for the first readings still under way.",
+  },
   args: { batch: v.string(), files: v.array(v.object({ file: v.id("_storage"), name: v.string(), bytes: v.number() })) },
   returns: v.null(),
   handler: async (ctx, actor, { batch, files }) => {
     if (!batch || batch.length > 64) throw createError("VALIDATION_ERROR", "These files have no drop to go in.");
     if (files.length > PDFS_A_CALL) throw createError("VALIDATION_ERROR", `Add up to ${PDFS_A_CALL} PDFs in one call.`);
     const last = await own(ctx, actor, batch);
+    // Through a connection, the most the first readings may cost is counted against its call before any starts (lib/access-operations.ts `looks`).
+    if (actor.accessCall) {
+      const model = await lookModel(ctx, actor);
+      const most = model?.files ? pdfLookCredits({ input: model.input, output: model.output }) * files.length : 0;
+      if (most && (await ctx.db.get("accessCalls", actor.accessCall))?.maximum === undefined) throw createError("VALIDATION_ERROR", `Reading these PDFs' first pages may cost ${most.toLocaleString("en")} credits. Supply maxCredits at the top level of the call, at least that.`);
+      if (most) await adjust(ctx, actor.accessCall, most);
+    }
     const from = last ? last.at + 1 : 0;
     const starting: Id<"screeningFiles">[] = [];
     for (const [i, { file, name, bytes }] of files.entries()) {
@@ -58,6 +75,8 @@ export const add = workspaceMutation({
       // A file is the drop's that uploaded it: one already in someone else's drop is theirs.
       const held = await ctx.db.query("screeningFiles").withIndex("by_file", (q) => q.eq("file", file)).first();
       if (held && (held.userId !== actor.userId || held.workspaceId !== actor.workspaceId)) throw createError("FORBIDDEN", "These files were added by someone else.");
+      // One in no drop yet is, from a connection, only an ID: it is taken where that person sent the file (../files/sent.ts).
+      if (!held && actor.delegated) await sentFile(ctx, actor.userId, file, "screening-pdf");
       const at = from + i;
       const fileId = await ctx.db.insert("screeningFiles", { userId: actor.userId, workspaceId: actor.workspaceId, batch, at, file, name: name.slice(0, MAX_FILE_NAME), bytes, state: "waiting" });
       // Its lane is free where the file `LANES` places before it has landed already: that landing found no file to start.
@@ -69,7 +88,12 @@ export const add = workspaceMutation({
 });
 
 /** How a drop stands: how many PDFs it holds, and of them how many are still to be read, are papers the index holds, are screened as the file they are, and don't open. */
-export const drop = workspaceQuery({
+export const { browser: drop, delegated: dropForAccess } = sharedQuery({
+  connection: {
+    path: "screening/files:drop",
+    description:
+      "Says how a batch of PDFs added with screening/files:add stands: `total`, and of them how many are still `waiting` for their first reading, are papers the index holds (`known`), are screened as the file they are (`file`), and don't open (`broken`). Only for whoever added the batch, in the workspace they added it in.",
+  },
   args: { batch: v.string() },
   returns: pdfDropValidator,
   handler: async (ctx, actor, { batch }) => {
@@ -80,7 +104,12 @@ export const drop = workspaceQuery({
 });
 
 /** A page of a drop's PDFs in the order they were added, each with what its first reading found. */
-export const list = workspaceQuery({
+export const { browser: list, delegated: listForAccess } = sharedQuery({
+  connection: {
+    path: "screening/files:list",
+    description:
+      "Lists a batch's PDFs in the order they were added, a page of up to 50 at a time: each with its `state` (\"waiting\", \"read\" or \"broken\"), the `title` its first reading found, whether the index holds the paper (`known`), whether it is screened as the file it is (`asFile`), and its `pages`. Only for whoever added the batch.",
+  },
   args: { batch: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(v.object({ id: v.id("screeningFiles"), name: v.string(), state: pdfStateValidator, title: v.optional(v.string()), known: v.boolean(), /** Read as the file it is: the index doesn't hold it, or holds it with no abstract. */ asFile: v.boolean(), pages: v.optional(v.number()) })),
   handler: async (ctx, actor, { batch, paginationOpts }) => {

@@ -304,6 +304,19 @@ describe("a report's page", () => {
       await world.t.run((ctx) => ctx.db.patch("reports", reportId, { pdfCommunities: [agreed] }));
       expect(await community(agreed)).toMatchObject({ hasPdf: true });
       expect(await community(other)).toMatchObject({ hasPdf: false });
+
+      // A connection is told what a community is asked, and answers it, for a report of the workspace it works in.
+      const here = { userId: world.authorId, workspaceId: world.own };
+      expect(await world.t.query(internal.reports.communityPdf.questionForAccess, { ...here, doi })).toMatchObject({ key, licence: "Our terms", agreed: [agreed] });
+      await world.t.mutation(internal.reports.communityPdf.answerForAccess, { ...here, doi, libraryId: other, give: true });
+      expect(await community(other)).toMatchObject({ hasPdf: true });
+      await world.t.mutation(internal.reports.communityPdf.answerForAccess, { ...here, doi, libraryId: other, give: false });
+      expect(await community(other)).toMatchObject({ hasPdf: false });
+      // From another workspace its author is in, the report isn't one the connection was given: nothing is asked or decided.
+      const elsewhere = { userId: world.authorId, workspaceId: world.lab };
+      expect(await world.t.query(internal.reports.communityPdf.questionForAccess, { ...elsewhere, doi })).toBeNull();
+      await expect(world.t.mutation(internal.reports.communityPdf.answerForAccess, { ...elsewhere, doi, libraryId: other, give: true })).rejects.toThrow(/Only someone who can change this report/);
+      expect(await community(other)).toMatchObject({ hasPdf: false });
     } finally {
       vi.useRealTimers();
     }

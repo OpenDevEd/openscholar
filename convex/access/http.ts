@@ -1,7 +1,7 @@
 import { digestOpaqueToken as hash } from "../lib/opaqueTokenDigest";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
-import { MANY_MAX, bulkable, injected, isCall, operations, retryKeys, standingYes, withheld } from "../../lib/access-operations";
+import { MANY_MAX, bulkable, injected, isCall, mayHold, operations, retryKeys, standingYes, toldCall, uploadNeeds, withheld } from "../../lib/access-operations";
 import { permissionIds } from "../../lib/agent-access";
 import { agentBrief } from "../../lib/agent-brief";
 import { internal } from "../_generated/api";
@@ -141,7 +141,10 @@ export const call = endpoint(async (ctx, body, request) => {
   const readsModels = screening && Array.isArray(args.models) && args.models.length > 0;
   const resume = entry?.policy === "resume";
   const spends = entry?.policy === "spend";
-  if ((spends || resume || readsModels) && (typeof maxCredits !== "number" || !Number.isSafeInteger(maxCredits) || maxCredits <= 0)) throw invalid("This spends credits, so it takes maxCredits at the top level: a positive whole number, the most it may hold.");
+  // A change to a running screening spends only where it has models, and PDFs added to one only where a model reads them: the action says so when it lacks a ceiling (screening/access.ts `payer`, screening/files.ts `add`).
+  const readings = mayHold(entry?.policy);
+  if ((spends || resume || readsModels || (readings && maxCredits !== undefined)) && (typeof maxCredits !== "number" || !Number.isSafeInteger(maxCredits) || maxCredits <= 0)) throw invalid("This spends credits, so it takes maxCredits at the top level: a positive whole number, the most it may hold.");
+  if (entry?.policy === "upload" && (typeof args.purpose !== "string" || !uploadNeeds.has(args.purpose))) throw invalid(`purpose says what the file is: one of ${[...uploadNeeds.keys()].join(", ")}.`);
   const named = [...new Set(namedIn(given))];
   const destinations = [...new Set(given.flatMap((one) => strings(one.to)))];
   if (named.length > NAMED_MAX || destinations.length > NAMED_MAX) throw invalid(`One call names up to ${NAMED_MAX} communities, invitations, applications, profiles or workspaces. Make the rest in further calls.`);
@@ -152,7 +155,8 @@ export const call = endpoint(async (ctx, body, request) => {
     ...(operation.startsWith("screening/") && typeof args.jobId === "string" && { screening: args.jobId as Id<"screeningJobs"> }),
     ...(operation.startsWith("reports/") && typeof args.key === "string" && { report: args.key }),
     ...(typeof maxCredits === "number" && { maximum: maxCredits }),
-    readsModels, organize: screening && record(args.saveTo) && args.saveTo.kind !== "none",
+    readsModels: readsModels || (readings && maxCredits !== undefined), organize: (screening && record(args.saveTo) && args.saveTo.kind !== "none") || (entry?.policy === "readings" && record(args.change) && (args.change.prune === true || (record(args.change.saveTo) && args.change.saveTo.kind !== "none"))),
+    ...(entry?.policy === "upload" && { sends: String(args.purpose) }),
     charge: (entry?.policy === "activate" && args.expect !== 0 && args.otherCard !== true) || (entry?.policy === "seats" && args.addSeat === true),
     ...(own === "run_many" && { of: String(args.name) }),
     ...(own === "undo" && { change: typeof args.change === "string" ? args.change : "" }),
@@ -204,10 +208,10 @@ export const call = endpoint(async (ctx, body, request) => {
       switch (entry.method) {
         case "action":
           // A connection's permission is the person's standing yes: an action the built-in assistant would stop to ask about runs.
-          result = await ctx.runAction(makeFunctionReference<"action">(entry.target), { ...input, ...(entry.twin && standingYes(operation)), ...held });
+          result = await ctx.runAction(makeFunctionReference<"action">(entry.target), { ...input, ...(entry.twin && standingYes(operation)), ...held, ...(readings && { accessCall: call }) });
           break;
         case "mutation":
-          result = await ctx.runMutation(makeFunctionReference<"mutation">(entry.target), { ...input, ...(entry.twin && standingYes(operation)), ...held, ...((screening || resume) && { accessCall: call }) });
+          result = await ctx.runMutation(makeFunctionReference<"mutation">(entry.target), { ...input, ...(entry.twin && standingYes(operation)), ...held, ...((screening || resume || readings || toldCall.has(operation)) && { accessCall: call }) });
           break;
         case "query":
           result = await ctx.runQuery(makeFunctionReference<"query">(entry.target), input);

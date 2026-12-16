@@ -2,16 +2,17 @@
 // done. What it uploaded is then a file only it may hand to something that takes files (a report, say), for a while
 // (`freshUpload`). The server keeps the files it makes the same way (`keepFile`), and reads any of them back (`keyOf`).
 import { forConnections } from "../lib/userActions";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { ActionCtx, MutationCtx } from "../_generated/server";
 import { refuseApps, requireAuth, requireActiveUser } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { action, internalAction, internalMutation, internalQuery } from "../lib/functions";
-import { UPLOAD_MAX_BYTES, UPLOAD_PART_BYTES } from "../../lib/files/limits";
+import { AUTHOR_PHOTO_BYTES, LOGO_BYTES, MAX_PDF_BYTES, PHOTO_SOURCE_BYTES, SCREENING_FILE_BYTES, UPLOAD_MAX_BYTES, UPLOAD_PART_BYTES } from "../../lib/files/limits";
+import { EVIDENCE_LIBRARY_UPLOAD_LIMITS } from "../../lib/evidence-libraries/configuration/uploads";
 import { copy, dropParts, finishParts, headOf, partAddresses, remove, sendAddress, startParts, write } from "./r2";
-import { filePurposeValidator, uploadPurposeValidator, uploadTargetValidator } from "./validators";
+import { filePurposeValidator, storagePurposeValidator, uploadPurposeValidator, uploadTargetValidator } from "./validators";
 
 type Purpose = Doc<"storedFiles">["purpose"];
 
@@ -71,18 +72,50 @@ const startUpload = async (ctx: ActionCtx, args: typeof startInput.type, actingA
     return { fileId, partBytes: UPLOAD_PART_BYTES, parts: await partAddresses(key, uploadId, count) };
 };
 export const start = action({ args: startInput.fields, returns: uploadTargetValidator, handler: (ctx, args) => startUpload(ctx, args) });
+/**
+ * The most a file a connection sends to Convex's own storage may be, by what it is for. The action that takes the file
+ * checks the file itself against its own limit: this only refuses one before its bytes are sent.
+ */
+const STORAGE_MAX_BYTES: Record<Infer<typeof storagePurposeValidator>, number> = {
+  "screening-file": SCREENING_FILE_BYTES,
+  "screening-pdf": MAX_PDF_BYTES,
+  "extraction-pdf": MAX_PDF_BYTES,
+  // A person's photo is cut to size on the server, so it may come larger than any file a community keeps.
+  "community-file": Math.max(PHOTO_SOURCE_BYTES, ...Object.values(EVIDENCE_LIBRARY_UPLOAD_LIMITS)),
+  "author-photo": AUTHOR_PHOTO_BYTES,
+  "organization-logo": LOGO_BYTES,
+};
+const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toLocaleString("en", { maximumFractionDigits: 1 })} MB`;
+
+/**
+ * A connection's upload of any file an action takes. A report's files go to R2, as the Publish page sends them. Every
+ * other file goes where its page sends it, Convex's own storage, at an address that takes one POST: the ID that POST
+ * answers with is the file's, and only whoever sent it knows it.
+ */
 export const startForAccess = forConnections(
   {
     path: "files/uploads:start",
     description:
-      "Opens an upload of one file and returns where to send its bytes. `purpose` is what the file is: \"report-pdf\", \"report-cover\" (a picture of the PDF's first page) or \"report-supplement\". `name` is its file name, `contentType` its type (application/pdf for a PDF) and `bytes` its exact size. " +
-      "Returns `fileId` and either `url`, to PUT the whole file to with the same Content-Type, or for a large file `parts`, an ordered list of addresses, each taking the next `partBytes` bytes by PUT; keep each response's ETag header in order. Send the bytes to those addresses only, never with this connection's token. Then call files/uploads:finish. The helper's `upload` command does all of this from a file on disk.",
+      "Opens an upload of one file and returns where to send its bytes. The helper's `upload` command does all of this from a file on disk and prints the file's ID: use it where there is one. `purpose` says what the file is, and each is taken by the action named: " +
+      "\"report-pdf\" and \"report-supplement\" (reports/flow:attachPdf and the other report actions), \"report-cover\" (a picture of a report's first page, which Openscholar draws itself: rarely needed), " +
+      "\"screening-file\" (a reference file, a table of records or a list of DOIs, for screening/held:look and a screening's sources), \"screening-pdf\" (a PDF to screen, for screening/files:add), \"extraction-pdf\" (a PDF to extract from, for extraction/start:extractFiles), " +
+      "\"community-file\" (a community's logo, icon or sharing picture, an institution's or funder's logo, or a person's photo, for evidenceLibraries/uploads:place), \"author-photo\" (authors/photos:save) and \"organization-logo\" (organizations/manage:setLogo). " +
+      "`name` is its file name, `contentType` its type (application/pdf for a PDF) and `bytes` its exact size. For every purpose but a report's, `sha256` is the file's SHA-256 checksum in hex: the action that takes the file takes only one whose bytes are the ones said here, so an ID that isn't this file's is refused. " +
+      "For a report's files it returns `fileId` and either `url`, to PUT the whole file to with the same Content-Type, or for a large file `parts`, an ordered list of addresses, each taking the next `partBytes` bytes by PUT; keep each response's ETag header in order, then call files/uploads:finish. " +
+      "For every other purpose it returns `post`: POST the whole file there with its Content-Type, and the `storageId` in the JSON answer is the file's ID. There is no finish call, and the address works for an hour. Send the bytes to those addresses only, never with this connection's token.",
   },
   internalAction({
-  args: { ...startInput.fields, userId: v.id("users"), workspaceId: v.id("workspaces") }, returns: uploadTargetValidator,
-  handler: async (ctx, { userId, workspaceId, ...args }) => {
+  args: { ...startInput.fields, purpose: v.union(uploadPurposeValidator, storagePurposeValidator), sha256: v.optional(v.string()), userId: v.id("users"), workspaceId: v.id("workspaces") },
+  returns: v.union(uploadTargetValidator, v.object({ post: v.string() })),
+  handler: async (ctx, { userId, workspaceId, purpose, sha256, ...args }): Promise<Infer<typeof uploadTargetValidator> | { post: string }> => {
     await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
-    return startUpload(ctx, args, userId);
+    if (purpose === "report-pdf" || purpose === "report-cover" || purpose === "report-supplement") return startUpload(ctx, { ...args, purpose }, userId);
+    if (!Number.isInteger(args.bytes) || args.bytes <= 0) throw createError("VALIDATION_ERROR", "That file is empty.");
+    if (args.bytes > STORAGE_MAX_BYTES[purpose]) throw createError("VALIDATION_ERROR", `A file sent as ${purpose} can be up to ${megabytes(STORAGE_MAX_BYTES[purpose])}.`);
+    if (!sha256) throw createError("VALIDATION_ERROR", "Give `sha256`, the file's SHA-256 checksum in hex.");
+    // Said before the address is given, so the file is there only after: ./sent.ts takes a file by that order.
+    await ctx.runMutation(internal.files.sent.expect, { userId, purpose, sha256, bytes: args.bytes });
+    return { post: await ctx.storage.generateUploadUrl() };
   },
 }));
 
@@ -144,7 +177,7 @@ export const finishForAccess = forConnections(
   {
     path: "files/uploads:finish",
     description:
-      "Says a file's bytes have all been sent, by the `fileId` files/uploads:start returned. A file sent in parts gives `etags`, the ETag of each part in order. The file can then be attached, as with reports/flow:attachPdf, for an hour after this call. One nothing took is deleted after a day.",
+      "Says a report's file's bytes have all been sent, by the `fileId` files/uploads:start returned. Only a report's files take this call: for any other purpose the POST's answer is the end of it. A file sent in parts gives `etags`, the ETag of each part in order. The file can then be attached, as with reports/flow:attachPdf, for an hour after this call. One nothing took is deleted after a day.",
   },
   internalAction({
   args: { ...finishInput.fields, userId: v.id("users"), workspaceId: v.id("workspaces") }, returns: v.null(),

@@ -51,6 +51,8 @@ export const authorDirectoryValidator = v.object({page: capped(v.array(v.object(
 export const authorProfileReadValidator = v.union(v.null(), v.object({
   ...authorSummaryFields, bio: v.string(), website: v.string(), linkedin: v.string(),
   role: v.union(profileRoleValidator, v.null()), member: v.boolean(),
+  /** Its photo's address, and the count a save of it takes (./photos.ts). */
+  photo: v.union(v.string(), v.null()), revision: v.number(),
 }));
 
 /** A profile's publications one read of the assistant's gives, each read from its library (./assistant.ts). */

@@ -13,7 +13,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { getModelIcon } from "@/components/icons/provider-icons";
-import { modelInputs, stripProviderPrefix } from "@/lib/ai/model-display";
+import { effortOf, modelInputs, stripProviderPrefix } from "@/lib/ai/model-display";
 import type { LongPrompt } from "@/lib/pricing/estimate";
 import { BROWSER_TASKS, CLOUD_TASKS, PRESET_KEYS, type AiTask, type PresetKey } from "@/lib/ai/tasks";
 import type { Effort } from "@/lib/ai/core/call-options";
@@ -44,10 +44,6 @@ export type MapModel = {
   inputs?: string[];
 };
 
-/** Whether a model takes a reasoning effort. */
-const reasons = (model: Pick<MapModel, "reasoningEfforts">) => Boolean(model.reasoningEfforts?.length);
-/** The effort a model runs at: its pick's, else its own default. Null when it doesn't reason or OpenRouter names no default. */
-export const effortOf = (model: Pick<MapModel, "effort" | "reasoningEfforts" | "defaultEffort">): Effort | null => (reasons(model) ? (model.effort ?? model.defaultEffort ?? null) : null);
 
 export const PRESET_ICONS: Record<PresetKey, Ico> = { cheap: PiggyBank, fast: Zap, balanced: Scale, intelligent: Brain };
 

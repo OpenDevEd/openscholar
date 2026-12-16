@@ -100,7 +100,7 @@ it("resumes one device, saves the exchange before verification, updates only its
     latest = "1.0";
     expect((await run("connect")).stderr).not.toContain("newer");
     // A command that doesn't say which agent it is learns the IDs set up on this machine.
-    await expect(promisify(execFile)(process.execPath, [file, "brief"], { env: { ...process.env, HOME: home, USERPROFILE: home } })).rejects.toThrow(/Set up on this machine: codex/);
+    await expect(promisify(execFile)(process.execPath, [file, "brief"], { env: { ...process.env, HOME: home, USERPROFILE: home } })).rejects.toThrow(/--agent codex/);
     expect(devices).toBe(1);
     expect(exchanges).toHaveLength(2);
     expect(JSON.parse(exchanges[0]).nonce).toMatch(/^[a-f0-9]{64}$/);

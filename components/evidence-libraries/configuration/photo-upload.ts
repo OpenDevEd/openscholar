@@ -1,4 +1,4 @@
-import { squareCrop } from "@/lib/evidence-libraries/configuration/home-people";
+import { PHOTO_QUALITY, PHOTO_SIZE, squareCrop } from "@/lib/evidence-libraries/configuration/home-people";
 
 /** Photos people pick straight from a camera or a website. They are converted before upload, so any of these will do. */
 export const PHOTO_ACCEPT: Record<string, string[]> = {
@@ -7,10 +7,7 @@ export const PHOTO_ACCEPT: Record<string, string[]> = {
   "image/webp": [".webp"],
 };
 
-/** Shown at most a few dozen pixels wide on the page, so this is plenty even on sharp screens. */
-const PHOTO_SIZE = 480;
-
-/** A person's photo as it is stored: a square WebP of at most 480 pixels, a few dozen kilobytes. */
+/** A person's photo as it is stored: a square WebP of at most `PHOTO_SIZE` pixels. A connection's is made the same on the server (convex/evidenceLibraries/uploadActions.ts). */
 export async function toPersonPhoto(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
   try {
@@ -22,7 +19,7 @@ export async function toPersonPhoto(file: File): Promise<File> {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("No canvas");
     context.drawImage(bitmap, x, y, side, side, 0, 0, size, size);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", PHOTO_QUALITY));
     if (!blob || blob.type !== "image/webp") throw new Error("This browser cannot make a WebP");
     return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "photo"}.webp`, { type: "image/webp" });
   } finally {

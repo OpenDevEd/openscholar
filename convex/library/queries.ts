@@ -401,11 +401,11 @@ async function countLibraryView(ctx: QueryCtx, library: Library | null, args: Om
 /** The characters of each text the assistant gets of a saved paper. */
 const PAPER_SHOWN = { title: 160, authors: 120, journal: 60 };
 const short = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
-const SORTS = { saved: "savedAt", rating: "rating", year: "publicationYear", citations: "citedByCount", title: "title" } as const;
+export const SORTS = { saved: "savedAt", rating: "rating", year: "publicationYear", citations: "citedByCount", title: "title" } as const;
 const optional = <V extends Parameters<typeof v.union>[number]>(validator: V) => v.optional(v.union(validator, v.null()));
 
 /** What narrows the library, as the assistant gives it. */
-const narrowing = {
+export const narrowing = {
   search: optional(v.string()),
   collectionId: optional(v.id("collections")),
   rated: optional(v.boolean()),
@@ -424,7 +424,7 @@ function dayAt(text: string, name: string, end = false) {
   return end ? start + 24 * 60 * 60 * 1000 - 1 : start;
 }
 /** The library's own filters from those. A model that fills in every argument sends null or nothing for what it doesn't mean: each reads as left out. */
-function viewOf(given: ObjectType<typeof narrowing>) {
+export function viewOf(given: ObjectType<typeof narrowing>) {
   const text = given.search?.trim();
   const view = {
     ...(text ? { searchText: text } : {}),
@@ -447,6 +447,12 @@ async function inCollection(ctx: QueryCtx, libraryItemIds: (Id<"libraryItems"> |
   return await Promise.all(libraryItemIds.map(async (libraryItemId) => !!libraryItemId && (await livePlaces(ctx, libraryItemId).first()) !== null));
 }
 
+/** How a list of the library is ordered, as the assistant gives it. */
+export const ordering = {
+  sort: optional(v.union(...Object.keys(SORTS).map((name) => v.literal(name as keyof typeof SORTS)))),
+  ascending: optional(v.boolean()),
+};
+
 export const papersAction = defineUserQuery({
   path: "library/queries:papers",
   description:
@@ -458,8 +464,7 @@ export const papersAction = defineUserQuery({
     "`sort` is saved, rating, year, citations or title, and `ascending` turns its order round. `cursor` is `next` from the page before.",
   args: {
     ...narrowing,
-    sort: optional(v.union(...Object.keys(SORTS).map((name) => v.literal(name as keyof typeof SORTS)))),
-    ascending: optional(v.boolean()),
+    ...ordering,
     cursor: optional(v.string()),
   },
   returns: libraryPapersValidator,

@@ -1,6 +1,6 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
-import { CHANGE_PAPERS_NEEDS, bulkNeeds, bulkable, isCall, operations, personal } from "../../lib/access-operations";
+import { CHANGE_PAPERS_NEEDS, bulkNeeds, bulkable, isCall, operations, personal, uploadNeeds } from "../../lib/access-operations";
 import { permissions, usedThisMonth, type Permission } from "../../lib/agent-access";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
@@ -54,7 +54,7 @@ export const authorize = internalMutation({
     digest: v.string(), operation: v.string(), workspaceId: v.optional(v.id("workspaces")),
     requestId: v.optional(v.string()), fingerprint: v.optional(v.string()), maximum: v.optional(v.number()),
     screening: v.optional(v.id("screeningJobs")), report: v.optional(v.string()), organize: v.optional(v.boolean()),
-    charge: v.optional(v.boolean()), readsModels: v.optional(v.boolean()),
+    charge: v.optional(v.boolean()), readsModels: v.optional(v.boolean()), sends: v.optional(v.string()),
     of: v.optional(v.string()), change: v.optional(v.string()), named: v.optional(v.array(v.string())), destinations: v.optional(v.array(v.string())), helper: v.optional(v.string()),
   },
   returns: v.object({
@@ -63,7 +63,7 @@ export const authorize = internalMutation({
     undoes: v.optional(v.id("accessCalls")),
     name: v.string(), person: v.string(), permissions: scope.fields.permissions, monthlyCredits: v.optional(v.number()), used: v.number(), expires: v.optional(v.number()),
   }),
-  handler: async (ctx, { digest, operation, workspaceId, requestId, fingerprint, maximum, screening, report, organize, charge, readsModels, of, change, named, destinations, helper }) => {
+  handler: async (ctx, { digest, operation, workspaceId, requestId, fingerprint, maximum, screening, report, organize, charge, readsModels, sends, of, change, named, destinations, helper }) => {
     const grant = await ctx.db.query("accessGrants").withIndex("by_digest", q => q.eq("digest", digest)).unique();
     if (!grant || grant.revoked !== undefined || (grant.expires && grant.expires <= Date.now())) throw createError("UNAUTHENTICATED", "Credential expired or revoked.");
     const user = await requireActiveUser(ctx, grant.owner);
@@ -90,6 +90,12 @@ export const authorize = internalMutation({
       if (charge) requirePermission(grant, "card");
       if (organize) requirePermission(grant, "organize");
       if (readsModels) requirePermission(grant, "spend");
+      // A file is sent under the permission of what it is for.
+      if (entry?.policy === "upload") {
+        const need = uploadNeeds.get(sends ?? "");
+        if (!need) throw denied();
+        requirePermission(grant, need);
+      }
       if (screening && (await ctx.db.get("screeningJobs", screening))?.workspaceId !== workspaceId) throw denied();
       if (report) {
         const row = await ctx.db.query("reports").withIndex("by_key", q => q.eq("key", report)).unique();

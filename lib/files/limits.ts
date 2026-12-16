@@ -19,6 +19,15 @@ export const UPLOAD_MAX_BYTES = {
   "report-supplement": ZENODO_RECORD_BYTES,
 } as const;
 
+/** The most a file a screening reads may weigh: what Zotero's importer takes in one request. */
+export const SCREENING_FILE_BYTES = 5 * 1024 * 1024;
+/** The most an author profile's photo may weigh. */
+export const AUTHOR_PHOTO_BYTES = 500_000;
+/** The most an organization's logo may weigh. */
+export const LOGO_BYTES = 5 * 1024 * 1024;
+/** The most a picture a connection sends as a person's photo on a community's homepage may weigh, before the server cuts it to size (convex/evidenceLibraries/uploadActions.ts `personPhoto`). */
+export const PHOTO_SOURCE_BYTES = 10 * 1024 * 1024;
+
 /**
  * A file larger than this goes up in parts of this size, several at a time: one that fails is sent again on its own,
  * and none comes near what one request to R2 takes.

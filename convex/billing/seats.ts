@@ -24,7 +24,8 @@
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
+import { forConnections } from "../lib/userActions";
 import { paginationOptsValidator } from "convex/server";
 import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type QueryCtx } from "../lib/functions";
 import { getCurrentUser } from "../lib/auth";
@@ -506,13 +507,29 @@ async function countsOf(ctx: QueryCtx, workspaceId: Id<"workspaces">, organizati
 export const counts = query({
   args: { workspaceId: v.id("workspaces") },
   returns: v.union(countsValidator, v.null()),
-  handler: async (ctx, { workspaceId }) => {
-    const user = await getCurrentUser(ctx);
-    const workspace = await ctx.db.get("workspaces", workspaceId);
-    if (!user || workspace?.kind !== "organization" || !(await actorIn(ctx, user, workspaceId))) return null;
-    return await countsOf(ctx, workspaceId, workspace.organizationId);
-  },
+  handler: async (ctx, { workspaceId }) => countsAs(ctx, await getCurrentUser(ctx), workspaceId),
 });
+
+async function countsAs(ctx: QueryCtx, user: Doc<"users"> | null, workspaceId: Id<"workspaces">) {
+  const workspace = await ctx.db.get("workspaces", workspaceId);
+  if (!user || workspace?.kind !== "organization" || !(await actorIn(ctx, user, workspaceId))) return null;
+  return await countsOf(ctx, workspaceId, workspace.organizationId);
+}
+
+/** The same counts for a connection, as the person it acts for. */
+export const countsForAccess = forConnections(
+  {
+    path: "billing/seats:counts",
+    description:
+      "Counts an organization's people and seats, for anyone in it: its `members`, its `invitations` still waiting, the `seats` it has bought and the seats `held` until the renewal by members who left after spending its credits. On the Team plan members, waiting invitations and held seats each take a seat, so an invitation needs one free or bought with it (organizations/manage:invite). " +
+      "On other plans `seats` and `held` are 0. Null in the person's own workspace.",
+  },
+  internalQuery({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces") },
+    returns: v.union(countsValidator, v.null()),
+    handler: async (ctx, { userId, workspaceId }) => countsAs(ctx, await ctx.db.get("users", userId), workspaceId),
+  }),
+);
 
 /** The same counts, for an action. */
 export const countsFor = internalQuery({

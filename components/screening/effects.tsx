@@ -19,7 +19,8 @@ import { cn } from "@/lib/utils";
 import { baseTaken, bringsPdfs, readersOf, activeReviewers, defaultScoring, growing, modelsOf, type Criterion, type Result, type Reviewer, type Screening } from "./data";
 import { papersHref } from "./links";
 import { ResultChip, INLINE_LINK, ShutNote } from "./pieces";
-import { paperCredits, readingOf, takesFiles } from "./store";
+import { paperCredits, readingOf } from "./store";
+import { takesFiles } from "@/lib/screening/view";
 import { useWords, type Words } from "./words";
 
 /** What a function here says things with: the shared words and this part's own messages. */
