@@ -8,6 +8,8 @@ import { estimateJobForAccess } from "../extraction/queries/costs";
 import { extractFilesForAccess } from "../extraction/start";
 import { countsForAccess as seatCountsForAccess } from "../billing/seats";
 import { fileForAccess as exportFileForAccess } from "../exports";
+import { fileForAccess as extractionFileForAccess } from "../extraction/exports";
+import { fileForAccess as screeningFileForAccess } from "../screening/exports";
 import { saveForAccess as saveProfileForAccess } from "../authors/photos";
 import { clearForAccess as clearFileForAccess, placeForAccess as placeFileForAccess } from "../evidenceLibraries/uploads";
 import { setLogoForAccess } from "../organizations/manage";
@@ -55,7 +57,7 @@ const FUNCTIONS: readonly object[] = [
   checkNowForAccess, readSourceAgainForAccess, checkChangeForAccess, saveForAccess, saveToCommunityForAccess, previewForAccess, pdfLookForAccess, lookForAccess, keepDoisForAccess, correctDoiForAccess, dropForAccess, listPdfsForAccess,
   addPdfsForAccess, sendFilesForAccess,
   extractFilesForAccess, saveProfileForAccess, placeFileForAccess, clearFileForAccess, setLogoForAccess,
-  seatCountsForAccess, exportFileForAccess, discardForAccess, discardChangesForAccess, dropNextPdfForForAccess, writeAbstractForAccess, communityPdfQuestionForAccess, answerCommunityPdfForAccess, paperPdfForAccess,
+  seatCountsForAccess, exportFileForAccess, screeningFileForAccess, extractionFileForAccess, discardForAccess, discardChangesForAccess, dropNextPdfForForAccess, writeAbstractForAccess, communityPdfQuestionForAccess, answerCommunityPdfForAccess, paperPdfForAccess,
 ];
 
 export const CONNECTION_ACTIONS = FUNCTIONS.map((fn) => {

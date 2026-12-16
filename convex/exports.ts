@@ -10,6 +10,7 @@ import { validateAndExpandKeywordsSilently } from "../lib/keyword-validation";
 import { LIBRARY_SEARCH_RESULTS_MAX } from "../lib/library/limits";
 import { expandShortcuts, shortcutNames } from "../lib/query-shortcuts";
 import { exportFormatValidator, exportSourceValidator } from "./exportValidators";
+import { keepFile } from "./files/kept";
 import { SORTS, libraryOf, narrowing, ordering, readLibraryPage, viewOf } from "./library/queries";
 import { shortcutExpansions } from "./research/records";
 
@@ -227,10 +228,7 @@ export const download = httpAction(async (ctx, request) => {
  * in another file (`next`).
  */
 const FILE_ROWS = 500;
-/** How long a file a connection's export made is kept for its download. */
-const FILE_KEEP_MS = 60 * 60_000;
-
-/** Deletes a file a connection's export made, once its download has had its time. */
+/** Deletes a file a connection's action wrote (./files/kept.ts), once its download has had its time. */
 export const dropFile = internalMutation({
   args: { id: v.id("_storage") },
   returns: v.null(),
@@ -267,11 +265,7 @@ export const fileForAccess = forConnections(
       const read: { text: string; count: number; cursor: string | null } = await ctx.runQuery(internal.exports.page, { userId, workspaceId, source, format, cursor: from || null, written: 0, rows: FILE_ROWS });
       const text = file.start(at) + read.text + file.end(read.count);
       const { count: rows, cursor } = read;
-      const bytes = new TextEncoder().encode(text).byteLength;
-      const id = await ctx.storage.store(new Blob([text], { type: file.contentType }));
-      await ctx.scheduler.runAfter(FILE_KEEP_MS, internal.exports.dropFile, { id });
-      const url = await ctx.storage.getUrl(id);
-      if (!url) throw createError("INVALID_DATA", "The file couldn't be kept. Try again.");
+      const { url, bytes } = await keepFile(ctx, new Blob([text], { type: file.contentType }));
       return { url, name: exportFilename(files.name(at), format), rows, bytes, ...(cursor === null ? {} : { next: cursor }) };
     },
   }),

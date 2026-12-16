@@ -170,6 +170,8 @@ include("billing/caps", "setCap", "action", ["people"]);
 include("billing/usage", "listCharges countCharges balance plan spending", "query", ["read"]);
 include("billing/seats", "counts", "query", ["read"], "ForAccess");
 include("exports", "file", "action", ["read"], "ForAccess", false);
+include("screening/exports", "file", "action", ["read"], "ForAccess", false);
+include("extraction/exports", "file", "action", ["read"], "ForAccess", false);
 include("research/pdfs", "address", "action", ["read", "spend"], "ForAccess", true, "spend");
 include("topics/assistant", "publications", "action", ["read"], "ForAssistant", false);
 include("reports/flow", "waitingElsewhere", "query", ["read"]);

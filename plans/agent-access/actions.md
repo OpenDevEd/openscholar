@@ -327,6 +327,8 @@ which differ from the page's own where one action replaced several calls.
 | Screening | `screening/held:keepDois`, `correctDoi`, `look`, `pdfLook`, `screening/files:add`, `drop`, `list`, `screening/sending:sendFiles` | screen (reads: read) | "The assistant adds no files to a screening" |
 | Extraction | `extraction/start:extractFiles`, over PDFs sent with the purpose `extraction-pdf` | extract + spend | a file the person picks in their browser |
 | Library | `exports:file`, which writes one file of the library, the saved searches or the shortcuts and returns its address | read | the browser downloads it in parts |
+| Screening | `screening/exports:file`, which writes a screening's papers (CSV, RIS or BibTeX), its votes, its flow diagram (SVG) or its methods paragraph and returns the file's address | read | the browser reads every paper and builds the file |
+| Extraction | `extraction/exports:file`, which writes a job's answers as CSV, JSON or an Excel workbook and returns the file's address | read | same |
 | Papers | `research/pdfs:address`, an address to download a paper's PDF from | read + spend | the built-in assistant's model is handed the file inside a chat |
 | Publishing | `reports/flow:discard`, `reports/abstract:write` | prepare | done on the Publish page |
 | Publishing | `reports/flow:discardChanges`, `reports/communityPdf:answer` (and `question`, a read) | publish | same |
@@ -347,9 +349,20 @@ a report's the call also gives the file's `sha256`, and the action that takes
 the file takes only those bytes from that person (`convex/files/sent.ts`). The
 helper's `upload` does it all from a file on disk.
 
-Still to come in phase 2: the files a screening and an extraction export
-(papers, votes, the flow diagram, the methods paragraph, the answers table),
-which only the browser builds today.
+The three file actions write one file a call and keep it an hour at an address
+a plain GET downloads (`convex/files/kept.ts`). A file holds one read of what
+it lists (500 library rows, 100 of a screening's papers, 200 of an
+extraction's) and returns `next` for the file that follows. A screening's and
+an extraction's files are built by the code the pages' downloads use
+(`lib/screening/export.ts`, `lib/extraction/export.ts`), from the reads the
+pages make as that person, so a vote kept from them on a page is kept from
+them in a file.
+
+Left to the pages: a screening's whole record as one JSON file, which gathers
+every list the screening has (its parts are what `screening/view:get`,
+`screening/paperViews:list`, `screening/view:activity`, `leftOut`, `merged`
+and `versions` return), and the flow diagram as a PNG, which the browser draws
+from the SVG.
 
 ## 4. Site administration (phase 4)
 

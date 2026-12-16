@@ -25,7 +25,8 @@ import { usableFor, type AiTask } from "@/lib/ai/tasks";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { Segmented } from "@/components/settings/parts";
 import { EffortMeter, IntelligenceMeter, priceLabel } from "@/components/models/meters";
-import { PRESET_ICONS, effortOf, toMapModel, type MapModel, type PickedModel, type PresetPick } from "@/components/settings/model-map";
+import { PRESET_ICONS, toMapModel, type MapModel, type PickedModel, type PresetPick } from "@/components/settings/model-map";
+import { effortOf } from "@/lib/ai/model-display";
 import { Spinner } from "@/components/ui/spinner";
 
 export type CatalogModel = FunctionReturnType<typeof api.models.queries.listCatalogOptions>[number];

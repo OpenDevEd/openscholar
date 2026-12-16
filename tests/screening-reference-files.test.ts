@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 // The export module reaches the app's Convex client as it loads; an address is all it needs here, nothing is fetched.
 vi.hoisted(() => { process.env.NEXT_PUBLIC_CONVEX_URL ??= "https://example.convex.cloud"; });
-import { bibOf, risOf } from "../components/screening/export";
+import { bibOf, risOf } from "../lib/screening/export";
 import type { Paper } from "../components/screening/data";
 
 const paper = (workType: string | undefined, venue: string) => ({ id: `p-${workType ?? "none"}`, key: "k", title: "A title", authors: ["Ana Silva"], year: 2024, venue, abstract: "An abstract.", cast: [], ...(workType ? { workType } : {}) }) as unknown as Paper;

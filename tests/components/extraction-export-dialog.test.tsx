@@ -9,7 +9,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ExportDialog } from "@/components/extraction/export-dialog";
 
 const { exportToCSV } = vi.hoisted(() => ({ exportToCSV: vi.fn() }));
-vi.mock("@/lib/extraction/export", () => ({ exportToCSV, exportToJSON: vi.fn(), exportToExcel: vi.fn() }));
+vi.mock("@/lib/extraction/export", () => ({ exportToCSV, exportToJSON: vi.fn() }));
+vi.mock("@/lib/extraction/export-excel", () => ({ exportToExcel: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ useAppToast: () => ({ io: { downloadFailed: vi.fn() } }) }));
 vi.mock("next-intl", () => ({
   useLocale: () => "en-US",
