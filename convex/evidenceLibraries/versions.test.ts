@@ -173,6 +173,9 @@ describe("Evidence Library versions", () => {
     });
     expect(state.library?.activeRevisionId).toBe(second.revisionId);
     expect(state.library?.latestRevisionId).toBe(restored.revisionId);
+    // The community is called what its draft names it, on Openscholar's own
+    // pages too: the version comes back with the name it had.
+    expect(state.library?.name).toBe(essentialSetupSections.identity.name);
 
     const { page: versionsWhileDeploying } = await fixture.admin.query(
       api.evidenceLibraries.versions.listVersionRows,

@@ -33,6 +33,7 @@ import {
   requireFreeEvidenceLibraryAddress,
   requireStoppedAddress,
 } from "./addressRecovery";
+import { readEvidenceLibraryIdentityNames } from "./setupNaming";
 import {
   claimAndScheduleConfigurationDeployment,
   claimAndScheduleInternalConfigurationDeployment,
@@ -704,8 +705,16 @@ export async function restoreEvidenceLibraryRevision(
     updatedByClerkUserId: running.clerkUserId,
     updatedAt: now,
   });
+  // A community is called what its draft names it, as a save keeps it
+  // (./mutations.ts): a version comes back with the name it had.
+  const identity = restored.sections.find(
+    (section) => section.sectionKey === "identity",
+  );
   await ctx.db.patch(args.libraryId, {
     latestRevisionId: candidate.revisionId,
+    ...(identity
+      ? { name: readEvidenceLibraryIdentityNames(identity.payload, "INVALID_DATA").name }
+      : {}),
     updatedByClerkUserId: running.clerkUserId,
     updatedAt: now,
   });
@@ -1005,7 +1014,7 @@ export const { browser: restoreRevision, delegated: restoreRevisionForAccess } =
     path: "evidenceLibraries/versions:restoreRevision",
     description:
       "Brings an earlier version of a running Evidence Community's settings back, for an owner: `revisionId` of a version evidenceLibraries/versions:listVersionRows lists. Its settings go live again as a new version, and they replace the draft, so changes in the draft that were never put live are lost. " +
-      "The software it runs stays, unless those settings need a newer one, which then comes with it. Returns the new version and the draft's new `editVersion`. It runs on, and evidenceLibraries/assistant:draft shows how it stands.",
+      "The community keeps the address it answers on today, whatever address that version had. The software it runs stays, unless those settings need a newer one, which then comes with it. Returns the new version and the draft's new `editVersion`. It runs on, and evidenceLibraries/assistant:draft shows how it stands.",
     outsideEffect: true,
   },
   args: {
