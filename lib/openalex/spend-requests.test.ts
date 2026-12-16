@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let userId: string | null = null;
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId, sessionClaims: { aud: "convex" }, getToken: async () => "token" }) }));
 let requestHeaders = new Headers();
-vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
+// Each request has passed Clerk's proxy, which marks it so auth() reads it (lib/auth/server.ts).
+vi.mock("next/headers", () => ({ headers: async () => new Headers([...requestHeaders, ["x-clerk-auth-status", "signed-in"]]) }));
 // Convex's answer to the app server counting a visitor's requests: true, false, or a call that fails.
 const convexCounts = vi.fn<(reference: unknown, args: { secret: string; address: string; count: number }) => Promise<boolean>>();
 vi.mock("convex/nextjs", () => ({ fetchMutation: (reference: unknown, args: { secret: string; address: string; count: number }) => convexCounts(reference, args) }));
