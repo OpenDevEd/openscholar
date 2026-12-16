@@ -3,10 +3,12 @@ import { api, internal } from "../_generated/api";
 import { changePapersSchema } from "../assistant/paperChanges";
 import { give, paper } from "../screening/reviewers.test-support";
 import { setupScreeningWorkpool } from "../screening/workpool.test-support";
-import { setup, uploaded, type World } from "../reports/reports.test-support";
+import { checked, passed, row, setup, stubUploads, uploaded, type World } from "../reports/reports.test-support";
 import { installFakeAutumn, seedCreditsForTest } from "../billing/billing.test-support";
 import { sha256Of } from "../files/sent.test-support";
-import { permissions } from "../../lib/agent-access";
+import { offered, permissionIds, permissions } from "../../lib/agent-access";
+import { administers, operations } from "../../lib/access-operations";
+import { ensureWorkspace } from "../workspaces/create";
 import type { Scope } from "./validators";
 
 beforeEach(() => {
@@ -614,4 +616,83 @@ it("counts what a connection's call holds where the hold is taken, and gives bac
   expect(await used()).toBe(4);
   // A call that spends says the most it may hold.
   expect((await send(w, "", { operation: "research/web:search", workspaceId: w.own, args: { query: "tutoring" } }, token)).status).toBe(400);
+});
+
+it("keeps site administration to Openscholar's admins, and to anyone else its actions are names no action has", async () => {
+  const w = await setup({ humanReview: true });
+  const report = await checked(w, [passed("byline"), passed("harm")]);
+  const site = new Set([...operations].filter(([, entry]) => administers(entry)).map(([name]) => name));
+  expect(site.has("reports/review:decide") && site.has("admins/mutations:addUser")).toBe(true);
+  type Found = { actions?: Array<{ name: string }>; more?: string[]; index?: Array<{ name: string }>; unknown?: string[] };
+  const ofSite = (found: Found) => [...(found.actions ?? []), ...(found.index ?? [])].map((action) => action.name).concat(found.more ?? []).filter((name) => site.has(name));
+
+  // Someone who isn't an admin, with every permission they are offered. The one for site administration isn't theirs to give.
+  const token = await issue(w, offered(permissionIds, false));
+  await expect(issue(w, ["read", "admin"])).rejects.toThrow("Choose permissions");
+  const { id } = (await w.author.query(api.access.grants.list, { paginationOpts: { numItems: 100, cursor: null } })).page[0];
+  await expect(w.author.mutation(api.access.grants.save, { id, fields: fields(w, ["read", "admin"]) })).rejects.toThrow("Choose permissions");
+  for (const args of [{}, { missing: true }, { keywords: "reviewer approve decline report admins models", missing: true }]) {
+    const found = await send(w, "", { operation: "find", args }, token);
+    expect(found.status).toBe(200);
+    expect(ofSite(found.result)).toEqual([]);
+  }
+  expect((await send(w, "", { operation: "find", args: { names: ["reports/review:decide"] } }, token)).result).toEqual({ actions: [], unknown: ["reports/review:decide"] });
+  expect((await send(w, "", { operation: "brief" }, token)).result.brief).not.toContain("Administering Openscholar");
+  // Naming one is answered as naming nothing is, word for word, whatever else the call holds: its answer never says the action exists.
+  const answered = async (name: string, body: (name: string) => object) => {
+    const { status, message } = await send(w, "", body(name), token);
+    return { status, message: String(message).replaceAll(name, "<name>") };
+  };
+  const ways: Array<(name: string) => object> = [
+    (operation) => ({ operation }),
+    (operation) => ({ operation, workspaceId: w.own, requestId: "r1", args: { key: report.key, decision: "approve", seenPdfAt: report.pdfAt } }),
+    (name) => ({ operation: "run_many", workspaceId: w.own, requestId: "r2", args: { name } }),
+    (name) => ({ operation: "run_many", workspaceId: w.own, requestId: "r3", args: { name, each: [{ key: report.key, decision: "approve" }] } }),
+  ];
+  for (const way of ways) {
+    const hidden = await answered("reports/review:decide", way);
+    expect(hidden).toEqual(await answered("reports/review:nope", way));
+    expect(hidden.status).toBe(400);
+  }
+  expect((await row(w.t, report.key)).approved).toBeUndefined();
+  // The catalogue anyone reads holds none of it.
+  const open = async (query = "") => (await (await w.t.fetch("/access/actions" + query)).json()) as Found;
+  expect((await open()).index!.length).toBeGreaterThan(50);
+  expect(ofSite(await open())).toEqual([]);
+  expect(await open("?names=reports/review:decide")).toEqual({ actions: [], unknown: ["reports/review:decide"] });
+  expect(ofSite(await open("?keywords=reviewer approve decline report admins models"))).toEqual([]);
+
+  // An admin, in a workspace of their own that the report isn't in.
+  const own = await w.t.run(async (ctx) => ensureWorkspace(ctx, { kind: "personal", userId: (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "reviewer")).unique())!._id }));
+  const connect = (name: string, held: Scope["permissions"]) => w.reviewer.action(api.access.keys.issue, { request: { fields: { name, permissions: held, workspaces: [own] }, days: 30 } });
+  const page = (key: string) => send(w, "", { operation: "reports/review:page", workspaceId: own, args: { page: 1, show: "review" } }, key);
+  // Without the permission it is theirs to switch on: refused by the permission's name, with the link that does it.
+  const plain = await connect("Plain", ["read"]);
+  expect(await page(plain)).toMatchObject({ status: 403, message: expect.stringMatching(/\/settings\/connections\?connection=\w+&allow=admin/) });
+  expect((await send(w, "", { operation: "find", args: { names: ["reports/review:decide"] } }, plain)).result.actions[0]).toMatchObject({ name: "reports/review:decide", missing: [permissions.admin] });
+  expect((await send(w, "", { operation: "brief" }, plain)).result.brief).not.toContain("Administering Openscholar");
+  // With it, the connection reviews every workspace's reports, whichever workspaces it was given.
+  const reviewing = await connect("Reviewing", ["read", "admin"]);
+  expect((await send(w, "", { operation: "brief" }, reviewing)).result.brief).toContain("Administering Openscholar");
+  expect(ofSite((await send(w, "", { operation: "find" }, reviewing)).result).sort()).toEqual([...site].sort());
+  expect((await page(reviewing)).result.rows.map((one: { key: string }) => one.key)).toEqual([report.key]);
+  // A reviewer sends a report's file under this permission, with no Prepare reports: the admin without it can't, and a file for anything else takes its own permission still.
+  stubUploads();
+  const start = (key: string, purpose: string) => send(w, "", { workspaceId: own, requestId: crypto.randomUUID(), operation: "files/uploads:start", args: { purpose, name: "report.pdf", contentType: "application/pdf", bytes: 100, sha256: "ab".repeat(32) } }, key);
+  expect(await start(reviewing, "report-pdf")).toMatchObject({ status: 200, result: { fileId: expect.any(String), url: expect.stringMatching(/^https?:/) } });
+  expect((await start(plain, "report-pdf")).status).toBe(403);
+  expect((await start(reviewing, "screening-pdf")).status).toBe(403);
+  const declined = await send(w, "", { operation: "reports/review:decide", workspaceId: own, requestId: "d1", args: { key: report.key, decision: "decline", note: "Not a report", seenPdfAt: report.pdfAt } }, reviewing);
+  expect(declined).toMatchObject({ status: 200 });
+  expect(await row(w.t, report.key)).toMatchObject({ status: "declined", note: "Not a report" });
+
+  // Taken off the admin list, their connection has it no more, whatever it was given.
+  await w.t.run(async (ctx) => {
+    for (const admin of await ctx.db.query("admins").take(10)) await ctx.db.delete("admins", admin._id);
+  });
+  expect(await page(reviewing)).toMatchObject({ status: 400, message: expect.stringContaining("No action is named reports/review:page") });
+  expect((await send(w, "", { operation: "brief" }, reviewing)).result.brief).not.toContain("Administering Openscholar");
+  expect(ofSite((await send(w, "", { operation: "find", args: { missing: true } }, reviewing)).result)).toEqual([]);
+  const kept = (await w.reviewer.query(api.access.grants.list, { paginationOpts: { numItems: 100, cursor: null } })).page.find((grant) => grant.name === "Reviewing")!;
+  expect(kept.permissions).toEqual(["read"]);
 });

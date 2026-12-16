@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
-import { maxConnections, usedThisMonth, agentLinks, expiryDays, helperBehind, permissionIds, permissions, permissionPresets, presetFor, standing, type Permission } from "@/lib/agent-access";
+import { maxConnections, usedThisMonth, agentLinks, expiryDays, helperBehind, offered, permissionIds, permissions, permissionPresets, presetFor, standing, type Permission } from "@/lib/agent-access";
 import { useWorkspaces } from "@/components/workspaces/parts";
 import { WorkspacePicker } from "@/components/workspaces/workspace-picker";
 import { useWorkspace } from "@/lib/workspaces/url";
@@ -73,14 +73,17 @@ export default function AgentAccess() {
   const [setup, setSetup] = useQueryState("setup");
   const { data: requester } = useProtectedQuery(api.access.grants.request, setup ? { code: setup } : "skip");
   const { list } = useWorkspaces();
+  // Site administration is offered to Openscholar's admins alone. The settings sidebar reads the same answer, so it is here with the page.
+  const { data: admin } = useProtectedQuery(api.admins.queries.amI, {});
+  const offer = offered(permissionIds, admin === true);
   const [connection, setConnection] = useQueryState("connection");
   const [allow, setAllow] = useQueryState("allow");
   const linked = connection ? entries?.find((e) => e.id === connection) : undefined;
   const [localPanel, setPanel] = useState<Exclude<Panel, { kind: "agent" }> | null>(null);
   const panel: Panel | null = setup
     ? { kind: "agent", code: setup }
-    : localPanel ?? (linked ? { kind: "manage", entry: linked, allow: permissionIds.find((p) => p === allow) } : null);
-  const ready = Boolean(entries && workspace && list);
+    : localPanel ?? (linked ? { kind: "manage", entry: linked, allow: offer.find((p) => p === allow) } : null);
+  const ready = Boolean(entries && workspace && list && admin !== undefined);
   const close = () => {
     if (setup) void setSetup(null);
     if (connection) void setConnection(null);
@@ -166,14 +169,14 @@ export default function AgentAccess() {
           }}
         >
           <DialogContent aria-describedby={undefined}>
-            {workspace && entries && panel && <AccessPanel key={setup ?? (panel.kind === "manage" ? panel.entry.id : panel.kind)} panel={panel} requester={requester} entries={entries} defaultWorkspace={workspace} close={close} />}
+            {workspace && entries && panel && <AccessPanel key={setup ?? (panel.kind === "manage" ? panel.entry.id : panel.kind)} panel={panel} requester={requester} entries={entries} defaultWorkspace={workspace} offer={offer} close={close} />}
           </DialogContent>
         </Dialog>
       </div>
     </Enter>
   );
 }
-type PanelProps = { panel: Panel; defaultWorkspace: Workspace; close: () => void };
+type PanelProps = { panel: Panel; defaultWorkspace: Workspace; /** The permissions this person may give a connection. */ offer: Permission[]; close: () => void };
 type Requester = FunctionReturnType<typeof api.access.grants.request>;
 function AccessPanel({ requester, entries, ...props }: PanelProps & { requester: Requester | undefined; entries: Access[] }) {
   const label = useScopeLabel();
@@ -210,7 +213,7 @@ function AccessPanel({ requester, entries, ...props }: PanelProps & { requester:
   }
   return <AccessForm {...props} requester={client} onSubmit={setSubmitted} onApprove={setApproved} />;
 }
-function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApprove }: PanelProps & { requester?: Access["client"]; onSubmit: (request?: Access["client"]) => void; onApprove: (id: Access["id"]) => void }) {
+function AccessForm({ panel, defaultWorkspace, offer, close, requester, onSubmit, onApprove }: PanelProps & { requester?: Access["client"]; onSubmit: (request?: Access["client"]) => void; onApprove: (id: Access["id"]) => void }) {
   const now = useNow({ updateInterval: 60_000 });
   const label = useScopeLabel();
   const current = panel.kind === "manage" ? panel.entry : null;
@@ -242,7 +245,7 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
     try {
       const fields = {
         name: name.trim(), workspaces: allWorkspaces ? null : selected,
-        permissions: permissionIds.filter(p => allowed.includes(permissions[p])),
+        permissions: offer.filter(p => allowed.includes(permissions[p])),
         ...(spends && limit && { monthlyCredits: Number(limit) }),
       };
       if (panel.kind === "agent") {
@@ -394,7 +397,7 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
       <fieldset className="min-w-0">
         <legend className="sr-only">Permissions</legend>
         <div className={LIST}>
-          {permissionIds.map((id) => {
+          {offer.map((id) => {
             const p = permissions[id];
             return (
               <label key={id} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm">

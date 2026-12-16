@@ -5,7 +5,8 @@ import { v } from "convex/values";
 import { fileRefValidator } from "../files/validators";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { internalMutation, internalQuery, mutation, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { sessionMutation } from "../lib/userActions";
 import { requireAdmin } from "../admins/access";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -260,7 +261,13 @@ export const verifyPublished = internalMutation({
 });
 
 /** A reviewer sends a report whose registration was refused to its registrars again. */
-export const retry = mutation({
+export const { browser: retry, delegated: retryForAccess } = sessionMutation({
+  connection: {
+    path: "reports/registration:retry",
+    description:
+      "Sends a live report again to the registrars that refused it (Crossref, Zenodo, DOCiD), as a reviewer, with whatever waited behind them: what was already registered stays as it is. reports/review:get shows a refusal as `deposit` or `archive` failed, with `registrationError` saying what the registrar answered. Refused when nothing was refused, and for a report that never went live.",
+    outsideEffect: true,
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, { key }) => {

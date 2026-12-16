@@ -1,4 +1,4 @@
-import { agentLinks, agents, permissionPresets, permissions, standing } from "../../../lib/agent-access";
+import { agentLinks, agents, offered, permissionPresets, permissions, standing } from "../../../lib/agent-access";
 import { connections, discovery } from "../data/site.mjs";
 import { skill } from "../data/research-skills.mjs";
 import { helper } from "../data/agent-helper.mjs";
@@ -130,7 +130,7 @@ instructions. What the person pays on a hosted payment page they enter there.
 ${Object.entries(permissionPresets).map(([name, items]) => "- **" + name + "** — " + items.join(", ")).join("\n")}
 
 Two more permissions are switched on one at a time on that page, never by a
-preset, so name the one a task needs: ${Object.keys(standing).map(key => permissions[key]).join(" and ")}.
+preset, so name the one a task needs: ${offered(Object.keys(standing), false).map(key => permissions[key]).join(" and ")}.
 
 ## The guide
 

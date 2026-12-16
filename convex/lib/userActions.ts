@@ -452,7 +452,10 @@ export function sessionAction<Args extends PropertyValidators, Returns extends G
     handler: async (ctx, args) => {
       const { userId, workspaceId, ...rest } = args as unknown as ObjectType<typeof whoArgs> & Record<string, unknown>;
       await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
-      return fn.handler(ctx, rest as ObjectType<Args>, { actingAs: userId });
+      // A connection's call has no session: the endpoint's request carries the connection's own key where a session's
+      // token would be, which outside Node fails to read as one. The handler is told nobody is signed in, as is true.
+      const unsigned: ActionCtx = { ...ctx, auth: { ...ctx.auth, getUserIdentity: async () => null } };
+      return fn.handler(unsigned, rest as ObjectType<Args>, { actingAs: userId });
     },
   });
   return { browser: action<Args, Returns, Promise<Out>>({ args: fn.args, returns: fn.returns, handler: (ctx, args) => fn.handler(ctx, args as ObjectType<Args>, {}) }), delegated: forConnections(fn.connection, delegated) };

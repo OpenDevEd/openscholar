@@ -5,8 +5,10 @@ import { fileAddress } from "../files/read";
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
-import { requireAdmin } from "../admins/access";
+import { internalAction, internalMutation, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { requireAdmin, requireAdminAs } from "../admins/access";
+import { actingArg, forConnections, sessionMutation, sessionQuery } from "../lib/userActions";
+import { readAddress } from "../files/r2";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
@@ -92,7 +94,14 @@ async function checked(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined)
  * stage, or those that want a reviewer now (waiting for review, failed with its author asking, live with changes
  * waiting); `q` keeps those whose title, key, DOI or signer holds its words. With how many each filter holds.
  */
-export const page = query({
+export const { browser: page, delegated: pageForAccess } = sessionQuery({
+  connection: {
+    path: "reports/review:page",
+    description:
+      "Lists the reports Openscholar's reviewers work on, eight to a page: every report whose checks have run, in every workspace, or one workspace's with `workspace`, its ID. " +
+      "`show` keeps one stage (review, ready, live, failed or declined), and review is the ones that want a reviewer now: waiting for review, failed with their author asking for one (`asked`), and live with changes waiting (`changes` review). `q` keeps those whose title, key, DOI or signer holds its words, and a report's key finds it however old it is. `sort` is newest, oldest or title, by when each last changed. " +
+      "`page` counts from 1. The answer says how many `pages` and reports (`total`) the list holds, and `counts`, how many each `show` would keep. Each row has the report's `key`, which the other reviewing actions take, its `stage`, `free` when approving it puts it live at once because nothing is left to pay, and `due`, what is left to pay in US dollars. reports/review:get reads one whole.",
+  },
   args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()), /** The workspace whose reports it lists; without, every one's. An ID that is no workspace's lists none. */ workspace: v.optional(v.string()) },
   returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields) }),
   handler: async (ctx, { page, show = "all", sort = "newest", q, workspace }) => {
@@ -136,7 +145,14 @@ export const page = query({
 const REVIEWS_SHOWN = 50;
 
 /** One report as a reviewer reads it: everything its author sees, and the model behind each answer, who it belongs to, and every reviewer's word on it. A draft too, which an email about a PDF that couldn't be read links to. */
-export const get = query({
+export const { browser: get, delegated: getForAccess } = sessionQuery({
+  connection: {
+    path: "reports/review:get",
+    description:
+      "Reads one report as a reviewer does, by its key: its details as read from its PDF and corrected (`metadata`), each check's answer with how sure the model was and why (`results`), what its author wrote when asking for a review (`reviewRequest`), changes to a live report that wait to be decided (`correction`, with their own `metadata`, `results` and `at`), who it belongs to (`owner`, and `workspace` when an organization's), its licence and who may get its PDF (`fileAccess`), its `bill`, every reviewer's word on it so far (`reviews`) and the emails sent about it (`emails`). " +
+      "`stage` says where it stands: review waits for a reviewer; failed was stopped by a check, with `asked` when its author asked for a review anyway; ready is its author's to pay for and put live; live; declined, with `withdrawn` when it was live first; draft while its author is still working on it. `humanReview` says whether its workspace sends every report to a reviewer, or only the ones a check flagged. " +
+      "`pdf.url` and `coverUrl` open on Openscholar's own pages for a signed-in reviewer: reports/review:file gives an address a connection can fetch the PDF from. `pdfAt` and `updatedAt` are what reports/review:decide takes as `seenPdfAt` and `seenAt`. Null for a key no report has.",
+  },
   args: { key: v.string() },
   returns: v.union(adminReportValidator, v.null()),
   handler: async (ctx, { key }) => {
@@ -192,7 +208,13 @@ export const get = query({
 });
 
 /** Who may get a report's PDF, changed by a reviewer, as its licence allows: as its author changes it (`changeFileAccess`). */
-export const setFileAccess = mutation({
+export const { browser: setFileAccess, delegated: setFileAccessForAccess } = sessionMutation({
+  connection: {
+    path: "reports/review:setFileAccess",
+    description:
+      "Changes who may get a report's PDF, as a reviewer, within what its licence allows: `mode` open (anyone), readers (people signed in to Openscholar), private (nobody but its own workspace and the reviewers), or embargo with `until`, the day it opens, as YYYY-MM-DD. A live report's record is sent to its registrars again, and a file made private stops being served at once. Refused with why when the licence doesn't allow the choice.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), fileAccess: fileAccessValidator },
   returns: v.null(),
   handler: async (ctx, { key, fileAccess }) => {
@@ -214,7 +236,15 @@ const record = (ctx: MutationCtx, reportId: Id<"reports">, by: Id<"users">, deci
  * its DOI can't be removed; reinstate a withdrawn one. `seenPdfAt` is the PDF the reviewer had open: a word is never
  * taken for one uploaded since.
  */
-export const decide = mutation({
+export const { browser: decide, delegated: decideForAccess } = sessionMutation({
+  connection: {
+    path: "reports/review:decide",
+    description:
+      "Gives a reviewer's word on a report, whatever its checks said and whether or not its author asked. approve is for one in review or failed: its author may then pay for it and put it live, and one with nothing to pay (`free`) goes live at once. decline is for one not yet live. withdraw is for a live one: its DOI can't be removed, so its page and its registrars say it was withdrawn, and its PDF stops being served. reinstate puts a withdrawn one live again. " +
+      "`note` is what the author is told with a decline or a withdrawal. `seenPdfAt` is the `pdfAt` of the report as it was read, and is required once it has a PDF: a word is never taken for a PDF uploaded since. `seenAt` is its `updatedAt` as read, and the call is refused when another reviewer or the author changed the report meanwhile, so read it again first. " +
+      "The author is emailed each decision but an approval that leaves something to pay, which they see on their Publish page. A decision is recorded with the reviewer's name and can't be taken back, only followed by another.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), decision: v.union(v.literal("approve"), v.literal("decline"), v.literal("withdraw"), v.literal("reinstate")), seenPdfAt: v.optional(v.number()), /** The report as the reviewer had it open, by when it last changed. */ seenAt: v.optional(v.number()), note: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, { key, decision, seenPdfAt, seenAt, note }) => {
@@ -281,7 +311,13 @@ export const decide = mutation({
  * keeps them for the author to change or discard. The report itself stays live either way. `seenAt` names the
  * changes the reviewer read, so changes the author has since replaced are never the ones decided.
  */
-export const decideChanges = mutation({
+export const { browser: decideChanges, delegated: decideChangesForAccess } = sessionMutation({
+  connection: {
+    path: "reports/review:decideChanges",
+    description:
+      "Gives a reviewer's word on the changes waiting on a live report (`correction` in reports/review:get): approve puts them live and sends the report to its registrars again, decline keeps them for the author to change or discard, with `note` saying why. The report itself stays live either way. `seenAt` is `correction.at` as read, so changes the author has replaced since are never the ones decided. The author is emailed either way.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), decision: v.union(v.literal("approve"), v.literal("decline")), seenAt: v.number(), note: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, { key, decision, seenAt, note }) => {
@@ -315,11 +351,11 @@ export const decideChanges = mutation({
  * other. Answers what changed, field by field.
  */
 export const saveEdit = internalMutation({
-  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator, /** The PDF with its added page written with this edit, for the PDF read at `at`. */ page: v.optional(v.object({ at: v.number(), file: fileRefValidator, bytes: v.number() })) },
+  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator, /** The PDF with its added page written with this edit, for the PDF read at `at`. */ page: v.optional(v.object({ at: v.number(), file: fileRefValidator, bytes: v.number() })), ...actingArg },
   returns: v.string(),
-  handler: async (ctx, { key, seenAt, metadata, page }) => {
+  handler: async (ctx, { key, seenAt, metadata, page, actingAs }) => {
     await refuseApps(ctx);
-    const reviewer = await requireAdmin(ctx);
+    const reviewer = await requireAdminAs(ctx, actingAs);
     const report = await byKey(ctx, key);
     const details = report ? await detailsOf(ctx, report._id) : null;
     if (!report || !details?.metadata || report.step !== "done") throw createError("CONFLICT", "This report's details aren't a reviewer's to edit yet: its author is still working on it.");
@@ -411,7 +447,12 @@ export const tellReleased = internalMutation({
 });
 
 /** The agreement a report's author signed, for a reviewer: what its workspace reads at the same address (./flow.ts `agreement`). */
-export const agreement = query({
+export const { browser: agreement, delegated: agreementForAccess } = sessionQuery({
+  connection: {
+    path: "reports/review:agreement",
+    description:
+      "Gives the agreement a report's author signed, for a reviewer, by the report's key: its `text` as it was when signed, who signed and when, whether on behalf of every author, the licence, the series and publisher, and the identifier services it was signed for. Null for a key no report has.",
+  },
   args: { key: v.string() },
   returns: v.union(v.null(), signedAgreementValidator),
   handler: async (ctx, { key }) => {
@@ -421,3 +462,31 @@ export const agreement = query({
     return report ? await signedAgreement(ctx, report) : null;
   },
 });
+
+/** Minutes the address `file` gives works for (../files/r2.ts `readAddress`). */
+const FILE_MINUTES = 15;
+
+/**
+ * A reviewer's connection has no page to open a report's file on (lib/reports/report.ts `keptFileAddress` asks who is
+ * signed in): it is given an address signed for minutes, as that page's own route is sent to (./files.ts `kept`).
+ */
+export const fileForAccess = forConnections(
+  {
+    path: "reports/review:file",
+    description:
+      `Gives a reviewer an address to download a report's file from, for ${FILE_MINUTES} minutes, by the report's key: \`part\` is pdf (the report's PDF), next (the new PDF waiting on a live report) or cover (the picture of its first page). \`url\` is fetched with a plain GET and no key, so keep it out of anything shared: the report may be private or not yet published. Null when the report has no such file.`,
+  },
+  internalAction({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover"), v.literal("next")) },
+    returns: v.union(v.null(), v.object({ url: v.string(), name: v.string(), minutes: v.number() })),
+    handler: async (ctx, { userId, key, part }): Promise<{ url: string; name: string; minutes: number } | null> => {
+      await ctx.runQuery(internal.reports.activation.reviewer, { actingAs: userId });
+      const found: { file: string; name: string } | null = await ctx.runQuery(internal.reports.paper.keptFile, { key, part, actingAs: userId });
+      if (!found) return null;
+      const kept: { key: string } | null = await ctx.runQuery(internal.files.uploads.keyOf, { id: found.file });
+      // One stored before files had signed addresses has a single address that works for anyone, for good: it stays on the page.
+      if (!kept) throw createError("CONFLICT", "This report's file was stored before files could be handed out for a few minutes at a time. It opens only on its page, for a signed-in reviewer.");
+      return { url: await readAddress(kept.key, { filename: found.name, inline: true, contentType: part === "cover" ? "image/jpeg" : "application/pdf" }), name: found.name, minutes: FILE_MINUTES };
+    },
+  }),
+);

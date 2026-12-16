@@ -5,7 +5,7 @@
 // actions that exist. The catalogue itself is served live (convex/access/catalogue.ts).
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { adminOnly, calls, operations, personal, retryKeys, withheld } from "../lib/access-operations";
+import { calls, operations, personal, retryKeys, withheld } from "../lib/access-operations";
 import { HELPER_VERSION } from "../lib/agent-access";
 import { misworded, undescribed } from "../convex/access/catalogue";
 import { CONNECTION_ACTIONS } from "../convex/lib/connectionActions";
@@ -60,11 +60,11 @@ export function checkAccess(endpoints: Map<string, Endpoint>, problems: string[]
     if (retryKey !== retryKeys.get(operation)) problems.push(operation + ": its retry key is " + (retryKey ?? "none") + "; say so in retryKeys.");
   }
   for (const path of registered.keys()) {
-    const places = [operations.has(path), path in withheld, adminOnly.has(path)].filter(Boolean).length;
+    const places = [operations.has(path), path in withheld].filter(Boolean).length;
     if (places === 0) problems.push(path + ": a registered action a connection can neither run nor is told why not. Add it to lib/access-operations.ts with the permission it needs, or to `withheld` with the reason.");
     if (places > 1) problems.push(path + ": listed more than once in lib/access-operations.ts.");
   }
-  for (const path of [...Object.keys(withheld), ...adminOnly]) if (!registered.has(path)) problems.push(path + ": withheld in lib/access-operations.ts, but no longer a registered action; remove it.");
+  for (const path of Object.keys(withheld)) if (!registered.has(path)) problems.push(path + ": withheld in lib/access-operations.ts, but no longer a registered action; remove it.");
   for (const path of personal) if (!operations.has(path)) problems.push(path + ": listed as the person's own in lib/access-operations.ts, but not an action a connection runs; remove it.");
   for (const path of connection.keys()) if (!operations.has(path)) problems.push(path + ": described in convex/lib/connectionActions.ts, but not in lib/access-operations.ts.");
   for (const name of calls) if (operations.has(name) || registered.has(name)) problems.push(name + ": an action has the name of one of the endpoint's own calls.");

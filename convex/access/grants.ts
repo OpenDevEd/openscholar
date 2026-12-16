@@ -1,6 +1,6 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
-import { expiryDays, maxConnections, maxWorkspaces, permissionIds, type Permission } from "../../lib/agent-access";
+import { ADMIN, expiryDays, maxConnections, maxWorkspaces, offered, permissionIds, type Permission } from "../../lib/agent-access";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
@@ -9,6 +9,7 @@ import { writeAuditLogRecord } from "../lib/audit";
 import { createError } from "../lib/errors";
 import { rateLimit } from "../lib/rateLimit";
 import { actorFor } from "../workspaces/actor";
+import { isAdmin } from "../admins/access";
 import { client, grantView, scope, secret, type Scope } from "./validators";
 
 import { month } from "./budget";
@@ -29,6 +30,8 @@ function clean(value: string) {
 async function validate(ctx: QueryCtx, user: Doc<"users">, fields: Scope) {
   const { permissions, workspaces, monthlyCredits } = fields;
   if (!permissions.length || permissions.length > permissionIds.length || new Set(permissions).size !== permissions.length) throw invalid("Choose permissions.");
+  // Site administration is an admin's to give, and nobody else is offered it.
+  if (permissions.includes(ADMIN) && !(await isAdmin(ctx, user._id))) throw invalid("Choose permissions.");
   if (workspaces) {
     if (!workspaces.length || workspaces.length > maxWorkspaces || new Set(workspaces).size !== workspaces.length) throw invalid("Choose workspaces.");
     await Promise.all(workspaces.map((workspace) => actorFor(ctx, user, workspace)));
@@ -74,7 +77,9 @@ export const list = query({
     await refuseApps(ctx);
     const user = await requireAuth(ctx);
     const page = await ctx.db.query("accessGrants").withIndex("by_owner_and_revoked", q => q.eq("owner", user._id).eq("revoked", undefined)).order("desc").paginate(paginationOpts);
-    return { ...page, page: page.page.map(({ _id, _creationTime, owner, digest, revoked, ...view }) => ({ ...view, id: _id })) };
+    // One given site administration by someone who has since stopped being an admin no longer has it (./calls.ts `authorize`), and is shown without it.
+    const admin = await isAdmin(ctx, user._id);
+    return { ...page, page: page.page.map(({ _id, _creationTime, owner, digest, revoked, ...view }) => ({ ...view, permissions: offered(view.permissions, admin), id: _id })) };
   },
 });
 

@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { getCurrentUser } from "../lib/auth";
+import { getCurrentUser, requireActiveUser } from "../lib/auth";
 import { createError } from "../lib/errors";
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
@@ -22,6 +22,17 @@ export async function requireAdminUser(ctx: QueryCtx | MutationCtx, userId: Id<"
 export async function requireAdmin(ctx: QueryCtx | MutationCtx): Promise<Doc<"users">> {
   const user = await getCurrentUser(ctx);
   if (!user) throw createError("UNAUTHENTICATED", "Authentication required");
+  await requireAdminUser(ctx, user._id);
+  return user;
+}
+
+/**
+ * The admin an internal function runs for, inside an action: the signed-in user, or the person a connection's action
+ * acts for (lib/userActions.ts `actingArg`), who is checked against the admin list as the signed-in one is.
+ */
+export async function requireAdminAs(ctx: QueryCtx | MutationCtx, actingAs: Id<"users"> | undefined): Promise<Doc<"users">> {
+  if (!actingAs) return await requireAdmin(ctx);
+  const user = await requireActiveUser(ctx, actingAs);
   await requireAdminUser(ctx, user._id);
   return user;
 }
