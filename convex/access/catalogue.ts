@@ -60,7 +60,7 @@ const ALSO: Record<string, string> = {
   "evidenceLibraries/assistant:addPapers": "A report of the person's own whose PDF only Openscholar's readers may get goes without its PDF until reports/communityPdf:answer says yes for that community.",
   "evidenceLibraries/assistant:draft":
     "A setting that is switched off or was never given can be left out of what is read: evidenceLibraries/assistant:shape says everything a section takes. " +
-    "`underway` is what is being done to it now, with the step it is at. A `failed` one that is `retryable` is tried again, as on its page, with evidenceLibraries/mutations:retrySetup when its `kind` is setup, and otherwise with evidenceLibraries/configurationDeployment:retryConfigurationDeployment by its `operationId`.",
+    "`state` provisioning is a community that isn't live yet, launched or not: `underway` says whether a launch is running. `underway` is what is being done to it now, with the step it is at. A `failed` one that is `retryable` is tried again, as on its page, with evidenceLibraries/mutations:retrySetup when its `kind` is setup, and otherwise with evidenceLibraries/configurationDeployment:retryConfigurationDeployment by its `operationId`.",
   "evidenceLibraries/assistant:putLive":
     "A community's site answers people's browsers and turns a script's request away with 403 and the header `x-ode-library-shield`, which says nothing is wrong with it: `state` active in evidenceLibraries/assistant:draft is what says it is up, at `liveAddress`. " +
     "A site with no sources connected is live and empty, which nothing flags.",

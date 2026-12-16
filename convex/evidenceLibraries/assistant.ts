@@ -113,7 +113,7 @@ export const librariesForAssistant = assistantQuery(librariesAction);
 export const draftAction = defineUserQuery({
   path: "evidenceLibraries/assistant:draft",
   description:
-    "Reads an Evidence Community's draft settings, as its configuration page shows them: each section by its key (identity, home, features, ai, sources and the rest) with its settings, its `editVersion`, whether it has changes not yet live, where it answers, and whether the person can change it. A section nobody has saved yet reads as the page shows it. " +
+    "Reads an Evidence Community's draft settings, as its configuration page shows them: `sections`, a list with each section's `sectionKey` (identity, home, features, ai, sources and the rest) and its settings in `payload`, its `editVersion`, whether it has changes not yet live, where it answers, and whether the person can change it. A section nobody has saved yet reads as the page shows it. " +
     "Give `sections` to read only those, and with one section named, `path` to read only the value there: for a section too long to read whole. Change values with evidenceLibraries/assistant:editDraft. " +
     "`problems` is what the page flags on its cards, the whole draft's, by the card and the page's name for each (nameMissing, linkUrl, badColour and the like): the draft can't be put live with any. For an owner, `failed` is the last check, attempt to put it live or restore of a version, when that failed: why, and what the full check found, each by where in the settings.",
   args: { libraryId: v.id("evidenceLibraries"), sections: v.optional(v.union(v.array(v.string()), v.null())), path: v.optional(draftPathValidator) },
@@ -149,7 +149,7 @@ export const shapeForAccess = forConnections(
     path: "evidenceLibraries/assistant:shape",
     description:
       "Says what one section of an Evidence Community's settings takes, the same for every community: `shape` is its JSON Schema, each field with its type, the values it allows and its limits, so a change with evidenceLibraries/assistant:editDraft is written right the first time. " +
-      "A field evidenceLibraries/assistant:draft doesn't show is one that isn't set. `owner` false marks a section Openscholar fills in, which a change never writes, and so are the address in `identity.baseUrl` and the keys behind a service. Pictures go in with evidenceLibraries/uploads:place.",
+      "A field evidenceLibraries/assistant:draft doesn't show is one that isn't set. `owner` false marks a section Openscholar fills in, which a change never writes, and so are the address in `identity.baseUrl` and the keys behind a service. `identity.assets.logoDark` and `favicon` left empty are filled with Openscholar's own, though the schema marks them required. Pictures go in with evidenceLibraries/uploads:place.",
   },
   internalQuery({
     args: { userId: v.id("users"), workspaceId: v.id("workspaces"), sectionKey: sectionKeyValidator },
@@ -381,10 +381,10 @@ export const editDraftAction = defineUserMutation({
   path: EDIT_PATH,
   description:
     "Changes an Evidence Community's draft settings, for an owner. Each change sets the value at a `path` inside one section (its keys and list places, as evidenceLibraries/assistant:draft shows the section), or with no `value` takes that key out; an empty path sets the section whole, and a list item is added or taken out by setting the list whole. " +
-    "The homepage's text is `home.intro`, and the homepage shows once `features.homePage` is true: until then the community's address opens its list of publications. `identity.tagline` and `identity.description` only feed page titles and search results. " +
+    "The homepage shows once `features.homePage` is true: until then the community's address opens its list of publications. It shows `identity.tagline` under the community's name and `home.intro` as its text. `identity.tagline` and `identity.description` also feed page titles and search results. " +
     "A second language in `localization.locales` gives visitors no way to pick it by itself: `features.languageSwitcher` does, once there are two. " +
     "Give the draft's `expectedEditVersion` from that read (`unchanged` is Undo's own). The result is checked as the configuration page checks it, and a refusal says what's wrong. " +
-    "Uploaded files (logos, photos, documents) are changed on the page: a change can't replace a value holding one or write one in. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. Undo puts the values back. " +
+    "Uploaded files (logos, photos, documents) are changed on the page: a change can't replace a value holding one or write one in. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. Undo puts the values back, except in the homepage's answers (`home`) while none has been given yet: the first stays once it is in, so that change comes with no undo. " +
     "Returns `problems`, what the page flags on the draft after the change: fix any it made.",
   args: { libraryId: v.id("evidenceLibraries"), changes: draftChangesValidator, expectedEditVersion: v.optional(v.number()), unchanged: v.optional(v.string()) },
   returns: assistantEditResultValidator,
