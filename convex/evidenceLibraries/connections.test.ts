@@ -54,6 +54,8 @@ it("launches a draft community for a connection, and leaves the built-in assista
   // The built-in assistant runs the same action with the person's yes, and is told where a first launch is done.
   await expect(fixture.t.mutation(internal.evidenceLibraries.assistant.putLiveForAssistant, { ...live, userId, workspaceId, approved: true })).rejects.toThrow(/first setup is done on its configuration page/);
   expect((await fixture.t.run((ctx) => ctx.db.get(fixture.created.setupOperationId)))?.status).toBe("queued");
+  // Its setup is made queued with the draft, and waits for a launch: a draft never launched reads as nothing underway.
+  expect((await run("evidenceLibraries/assistant:draft", { libraryId, sections: ["identity"] })).result).not.toHaveProperty("underway");
 
   const launched = await run("evidenceLibraries/assistant:putLive", live);
   expect(launched).toMatchObject({ status: 200, result: { kind: "setup", operationId: fixture.created.setupOperationId } });
