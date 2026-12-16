@@ -14,7 +14,7 @@ import { addressFields, readReferenceRows, readSimilarRows, type SimilarPaper } 
 import type { PaperResult } from "@/lib/types/search.types";
 import { ownIdOf, paperAddress, paperPageId } from "./page-address";
 import { openalexWork } from "./paper-ref";
-import { paperDetail, paperDetailFields, type PaperDetail } from "@/lib/papers/paper-detail";
+import { paperDetail, paperDetailFields, paperExtras, type PaperDetail } from "@/lib/papers/paper-detail";
 import { displayNames } from "@/lib/i18n/display-names";
 import { readReport } from "@/lib/reports/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
@@ -64,11 +64,17 @@ export async function readPaperLists(paper: PaperResult, visitor: Visitor): Prom
   return { similar, references };
 }
 
-/** Keep a full fallback record and each selection of extra fields under distinct cache keys. */
+/** When our index lacks the paper, OpenAlex provides the record itself. */
 const readOpenAlexForPage = daily(
   "paper-page-openalex",
-  async (work: string, select?: string): Promise<PaperResult | null> => (await readOpenAlexWork(work, select)) as PaperResult | null,
+  (work: string): Promise<PaperResult | null> => readOpenAlexWork(work),
 );
+
+/** Extra fields never stand in for the full record. The selection also distinguishes requests for an abstract. */
+const readExtrasForPage = daily("paper-page-extras", async (work: string, select: string) => {
+  const extra = await readOpenAlexWork(work, select);
+  return extra && paperExtras(extra, select);
+});
 
 
 /** The keys a paper's records in communities are found by, as topic pages find them. */
@@ -165,7 +171,7 @@ export async function readPaperPage(raw: string) {
 
 export async function completePaperPage({ paper, id, work, hasDetails }: ReturnType<typeof pageRecord>) {
   const openalex = hasDetails ? paper : work
-    ? await readOpenAlexForPage(work, paperDetailFields(paper)).catch(quietly("OpenAlex record", id, null))
+    ? await readExtrasForPage(work, paperDetailFields(paper)).catch(quietly("OpenAlex record", id, null))
     : null;
   // What kind of work it is and whether it's free to read, as OpenAlex says when it says: our index has called journal
   // articles book chapters and left open ones closed, which the badges and the citation then repeated.

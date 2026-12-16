@@ -64,18 +64,56 @@ type Raw = {
   is_retracted?: boolean | null;
 };
 
+type PageFields = Raw & Pick<PaperResult, "id" | "type" | "open_access" | "abstract" | "cited_by_count">;
+
 /** What the page takes from a second record, including its type and access badges. */
 const detailFields = [
   "id", "ids", "type", "open_access", "authorships", "counts_by_year", "citation_normalized_percentile",
   "cited_by_percentile_year", "locations", "funders", "awards", "primary_location", "apc_list", "cited_by_count",
   "institutions", "keywords", "topics", "sustainable_development_goals", "mesh", "doi", "language", "is_retracted",
-] as const satisfies readonly (keyof Raw | "id" | "type" | "open_access" | "cited_by_count")[];
+] as const satisfies readonly (keyof PageFields)[];
 const selection = detailFields.join(",");
-type SelectedDetails = Pick<Raw, keyof Raw & (typeof detailFields)[number]>;
+const withAbstract = `${selection},abstract_inverted_index`;
+type SelectedDetails = Pick<PageFields, (typeof detailFields)[number] | "abstract">;
 
 export function paperDetailFields(own: PaperResult) {
-  return own.abstract ? selection : `${selection},abstract_inverted_index`;
+  return own.abstract ? selection : withAbstract;
 }
+
+/** OpenAlex selects whole groups. Keep only the parts used alongside our record in the daily cache.
+ * When OpenAlex refuses a selection, even a full reply goes through this same projection. */
+export function paperExtras(paper: PaperResult, select: string) {
+  const data = paper as SelectedDetails;
+  const source = data.primary_location?.source;
+  // A missing list entry must not discard all the other details or cause another fetch.
+  const entries = <T>(rows?: T[] | null) => rows?.filter(Boolean);
+  const institution = ({ id, display_name, country_code, ror }: Institution) => ({ id, display_name, country_code, ror });
+  return {
+    id: paper.id, type: paper.type, open_access: paper.open_access, cited_by_count: paper.cited_by_count,
+    abstract: select === withAbstract ? paper.abstract : undefined,
+    ids: data.ids, doi: data.doi, language: data.language, is_retracted: data.is_retracted, apc_list: data.apc_list,
+    counts_by_year: entries(data.counts_by_year), citation_normalized_percentile: data.citation_normalized_percentile,
+    cited_by_percentile_year: data.cited_by_percentile_year, sustainable_development_goals: entries(data.sustainable_development_goals),
+    authorships: entries(data.authorships)?.map(({ author, is_corresponding, institutions }) => ({
+      author, is_corresponding, institutions: entries(institutions)?.map(institution),
+    })),
+    institutions: entries(data.institutions)?.map(institution),
+    primary_location: source && { source: {
+      id: source.id, display_name: source.display_name, issn_l: source.issn_l, host_organization_name: source.host_organization_name,
+    } },
+    locations: entries(data.locations)?.map(({ landing_page_url, pdf_url, license, raw_source_name, restricted, source }) => ({
+      landing_page_url, pdf_url, license, raw_source_name, restricted,
+      source: source && { display_name: source.display_name, type: source.type },
+    })),
+    keywords: entries(data.keywords)?.map(({ display_name }) => ({ display_name })),
+    topics: entries(data.topics)?.map(({ id, display_name, score }) => ({ id, display_name, score })),
+    funders: entries(data.funders)?.map(({ id, display_name }) => ({ id, display_name })),
+    awards: entries(data.awards)?.map(({ funder_id, funder_display_name, funder_award_id }) => ({ funder_id, funder_display_name, funder_award_id })),
+    mesh: entries(data.mesh)?.map(({ descriptor_name, is_major_topic }) => ({ descriptor_name, is_major_topic })),
+  } satisfies Record<keyof SelectedDetails, unknown> & SelectedDetails;
+}
+
+type PaperExtras = ReturnType<typeof paperExtras>;
 
 const bare = (id: string | null | undefined) => id?.split("/").at(-1) ?? null;
 /** Names some sources send escaped for a web page, such as "Poverty &amp; Public Policy". */
@@ -112,9 +150,9 @@ function kindOf(location: Location): PaperDetail["copies"][number]["kind"] {
 }
 
 /** The two records of one paper as one: ours holds the address and the abstract, OpenAlex fills in what ours leaves empty. */
-export function paperDetail(own: PaperResult, openalex: PaperResult | null, openscholarId: string, thisYear: number): PaperDetail {
+export function paperDetail(own: PaperResult, openalex: PaperResult | PaperExtras | null, openscholarId: string, thisYear: number): PaperDetail {
   const ours = own as unknown as Raw;
-  const theirs = (openalex ?? {}) as unknown as SelectedDetails;
+  const theirs = (openalex ?? {}) as PaperExtras;
   // OpenAlex's authors carry ORCID iDs, institutions and the corresponding author, none of which ours has.
   // OpenAlex sometimes lists one person twice; each is shown once.
   const authorships = onceEach(some(theirs.authorships) ?? ours.authorships ?? []);
