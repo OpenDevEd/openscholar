@@ -57,6 +57,8 @@ const changes: Scenario[] = [
   { name: "a criterion becomes a must-have", make: (_, { criteria }) => ({ criteria: criteria.map((criterion) => ({ ...criterion, must: true })) }) },
   { name: "another rule, with the settled papers checked again", make: (_, { each, settle }) => ({ rule: { each, settle: settle === "one" ? "all" : "one", blind: "after" }, recheck: true }) },
   { name: "a person taken off with their votes kept is put back", first: (_, { ben }) => ({ remove: [{ reviewerId: ben }] }), make: ({ ids }) => ({ addPeople: [ids.ben!] }) },
+  { name: "a person joins and checks the settled papers", make: ({ ids }) => ({ addPeople: [ids.dan!], check: [ids.dan!] }) },
+  { name: "a person on it checks the settled papers", make: (_, { ben }) => ({ check: [ben] }) },
   { name: "a person joins and everyone reads every paper", make: ({ ids }, { settle }) => ({ addPeople: [ids.dan!], rule: { each: "all", settle, blind: "after" } }) },
 ];
 

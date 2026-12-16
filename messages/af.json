@@ -8185,6 +8185,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Gaan ook die beslisde artikels na",
+      "reads": "{kind, select, model {{name} lees} other {{name} stem oor}} die {count, plural, one {# beslisde artikel} other {# beslisde artikels}}.",
+      "adviceNote": "Sy stemme is raad, so geen uitslag verander nie.",
+      "firstVoteNote": "Die eerste stem het elkeen reeds beslis, so geen uitslag verander nie.",
+      "majorityNote": "Die ander stemme behou ’n meerderheid op elkeen, so geen uitslag verander nie.",
+      "back": "Waar {kind, select, model {dit verskil} other {hulle verskil}}, gaan tot {count, plural, one {# artikel} other {# artikels}} terug na konflik vir {you, select, true {jou} other {{resolver}}}.",
+      "marked": "Waar {kind, select, model {dit verskil} other {hulle verskil}} van ’n uitslag wat bly staan, word die artikel gemerk.",
+      "handKeep": "{count, plural, one {Die # artikel wat met die hand beslis is, behou sy uitslag.} other {Die # artikels wat met die hand beslis is, behou hul uitslag.}}",
+      "offNone": "{kind, select, model {{name} lees} other {{name} kry}} net oop en nuwe artikels. Geeneen is nou oop nie, so daar is niks om te doen tot nuwe artikels inkom nie.",
+      "offSome": "{kind, select, model {{name} lees} other {{name} kry}} net die {count, plural, one {# oop artikel} other {# oop artikels}} en nuwes.",
+      "rowButton": "Gaan die {count, plural, one {# beslisde artikel} other {# beslisde artikels}} na",
+      "edit": "{name} gaan die beslisde artikels na",
+      "checking": "{name} gaan die beslisde artikels na",
+      "checked": "{name} het die beslisde artikels nagegaan",
+      "progress": "{done, number} van {count, number}",
+      "backChip": "{count, number} terug na konflik",
+      "markedChip": "{count, number} gemerk",
+      "seeThem": "Sien hulle by Artikels",
+      "agrees": "Stem saam met elke uitslag",
+      "voted": "{name} het {decision, select, include {Sluit in} maybe {Miskien} other {Sluit uit}} gestem",
+      "filter": "{name} verskil",
+      "filterChoice": "Verskil van die beslisde uitslag",
+      "chip": "{you, select, true {Beslisde artikels waaroor jy verskil} other {Beslisde artikels waaroor {name} verskil}}",
+      "wasSettled": "Beslis as {result, select, include {Sluit in} maybe {Miskien} other {Sluit uit}} totdat {name} {decision, select, include {Sluit in} maybe {Miskien} other {Sluit uit}} gestem het",
+      "stands": "{name} het met die nagaan {decision, select, include {Sluit in} maybe {Miskien} other {Sluit uit}} gestem. Die uitslag bly staan, {why, select, hand {omdat dit met die hand beslis is} advice {omdat sy stemme raad is} first {omdat die eerste stem dit beslis het} other {omdat die ander ’n meerderheid behou}}.",
+      "checkingYou": "Gaan die beslisde artikels na",
+      "checkingYouSays": "Hierdie artikel is sonder jou stem beslis. Die ander stemme wys sodra jy gestem het."
+    },
     "effects": {
       "counting": "Bereken wat dit doen",
       "countFailed": "Kon nie bereken wat dit doen nie",
@@ -8200,7 +8229,8 @@
         "invited": "{name} kry ’n uitnodiging per e-pos, en artikels sodra hulle aansluit",
         "invitedNoneOpen": "{name} kry ’n uitnodiging per e-pos, en artikels wat inkom nadat hulle aangesluit het. Elke artikel wat die siftering nou het, is beslis, so geeneen daarvan gaan na hulle nie",
         "dealt": "{name} kry {count, plural, one {# oop artikel} other {# oop artikels}}, ’n gelyke deel, en ’n e-pos wat dit sê",
-        "joinsWithNone": "{name} sluit aan en kry ’n e-pos wat dit sê. Elke oop artikel het reeds sy beoordelaars, so nog geeneen gaan na hulle nie"
+        "joinsWithNone": "{name} sluit aan en kry ’n e-pos wat dit sê. Elke oop artikel het reeds sy beoordelaars, so nog geeneen gaan na hulle nie",
+        "joins": "{name} sluit aan en kry ’n e-pos wat dit sê"
       },
       "votesStay": "Stemme wat reeds uitgebring is, bly soos hulle is",
       "modelVotes": {
@@ -8346,7 +8376,14 @@
         "reads": "Dit lees {count, plural, one {# artikel} other {# artikels}}",
         "papersMovedBy": "{count, plural, one {# artikel} other {# artikels}} geskuif {detail}",
         "left": "{count, plural, one {# artikel het} other {# artikels het}} die siftering verlaat",
-        "rechecked": "{count, plural, one {# beslisde artikel is} other {# beslisde artikels is}} weer nagegaan"
+        "rechecked": "{count, plural, one {# beslisde artikel is} other {# beslisde artikels is}} weer nagegaan",
+        "checksSettled": "{name} het die {count, plural, one {# beslisde artikel} other {# beslisde artikels}} gekry om na te gaan"
+      },
+      "check": {
+        "model": "{name} lees die {count, plural, one {# beslisde artikel} other {# beslisde artikels}} om hulle na te gaan",
+        "person": "{name} kry die {count, plural, one {# beslisde artikel} other {# beslisde artikels}} om na te gaan",
+        "back": "Tot {count, plural, one {# artikel gaan} other {# artikels gaan}} terug na konflik waar {name} verskil",
+        "noMove": "Geen uitslag verander nie. Die artikels waaroor {name} verskil, word gemerk"
       }
     },
     "files": {

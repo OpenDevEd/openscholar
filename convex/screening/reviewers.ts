@@ -24,7 +24,7 @@ import { payer, requireMember } from "./access";
 import { bookkeepLater } from "./bookkeeping";
 import { logChange } from "./log";
 import { noticeOf } from "./notices";
-import { countDealt, dealable, keepVersion, settlerFor, MAX_REVIEWERS, modelName, modelRow, nameOf, readingModel, readsOf, reviewersOf, teamFor, votesOf } from "./dealing";
+import { countDealt, dealable, keepVersion, settlerFor, MAX_REVIEWERS, modelName, modelRow, nameOf, personRow, readingModel, readsOf, reviewersOf, teamFor, votesOf } from "./dealing";
 import { modelFor, modelInput, NEEDS_CRITERIA } from "./screenings";
 import { modelsLimit, startWaitingVotes } from "./slots";
 
@@ -33,7 +33,8 @@ type Reviewer = Doc<"screeningReviewers">;
 /** Papers one step of a change to the reviewers looks at. */
 const STEP = 100;
 
-const calledOf = async (ctx: Pick<MutationCtx, "db">, reviewer: Reviewer) =>
+/** A reviewer by name, as Activity names them. */
+export const calledOf = async (ctx: Pick<MutationCtx, "db">, reviewer: Reviewer) =>
   reviewer.kind === "model" ? modelName(reviewer.modelId ? await ctx.db.get("models", reviewer.modelId) : null) : nameOf(reviewer.userId ? await ctx.db.get("users", reviewer.userId) : null);
 
 /** Stamps a paper for the bookkeeping worker without waking it: a step that stamps many wakes it once. */
@@ -547,6 +548,57 @@ export const { browser: retry, delegated: retryForAccess } = sharedMutation({
   },
 });
 
+/**
+ * Gives a reviewer the papers settled before they came, to check (lib/screening/project.ts `Place` `check`): a
+ * place on each settled paper they haven't voted on, or haven't read. Each paper keeps its result until their vote
+ * comes, which then counts as any other does under the screening's rule (./settling.ts). Settled papers are held at
+ * their results first, as through any change of who reviews.
+ */
+export async function checkSettled(ctx: MutationCtx, job: Doc<"screeningJobs">, reviewerId: Id<"screeningReviewers">) {
+  if (job.finishedAt !== undefined) throw createError("CONFLICT", "This screening is finished. Reopen it to check its settled papers.");
+  await holdSettled(ctx, job._id);
+  await ctx.db.patch("screeningReviewers", reviewerId, { checkAt: Date.now() });
+  await ctx.scheduler.runAfter(0, internal.screening.reviewers.check, { jobId: job._id, reviewerId, result: "include", cursor: null });
+}
+
+const NEXT_SETTLED = { include: "maybe", maybe: "exclude", exclude: null } as const;
+
+/** Gives a reviewer a place on each of a screening's settled papers to check, a step at a time: the included ones, then the maybes, then the excluded ones. */
+export const check = internalMutation({
+  args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers"), result: v.union(v.literal("include"), v.literal("maybe"), v.literal("exclude")), cursor: v.union(v.string(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { jobId, reviewerId, result, cursor }) => {
+    const [job, reviewer] = await Promise.all([ctx.db.get("screeningJobs", jobId), ctx.db.get("screeningReviewers", reviewerId)]);
+    if (!job?.rule || !reviewer || reviewer.left !== undefined || job.finishedAt !== undefined) return null;
+    const page = await ctx.db.query("screeningResults").withIndex("by_job_and_result", (q) => q.eq("jobId", jobId).eq("result", result)).paginate({ cursor, numItems: STEP });
+    const reads = await readsOf(ctx, [reviewer]);
+    let dealt = 0;
+    for (const paper of page.page) {
+      if (paper.withdrawn) continue;
+      // A paper that is only its PDF is not for a model that takes no files (./dealing.ts `teamFor`).
+      if (reviewer.kind === "model" && !teamFor({ people: [], models: [reviewerId as string] }, paper, reads).models.length) continue;
+      const mine = await ctx.db.query("screeningVotes").withIndex("by_result_and_reviewer", (q) => q.eq("resultId", paper._id).eq("reviewerId", reviewerId)).first();
+      // A paper they voted on, read, or have yet to, is theirs already. A place closed when the paper was settled without them, or one whose vote was thrown out, is theirs to check.
+      if (mine && mine.status !== "closed" && mine.status !== "discarded") continue;
+      const row = { ...(reviewer.kind === "model" ? modelRow(job, paper, reviewer) : personRow(job, paper, reviewer)), check: paper.result as "include" | "maybe" | "exclude" };
+      if (mine) await ctx.db.patch("screeningVotes", mine._id, { ...row, decision: undefined, answers: undefined, confidences: undefined, passages: undefined, reason: undefined, note: undefined, at: undefined, edited: undefined, flagged: undefined, error: undefined });
+      else {
+        await ctx.db.insert("screeningVotes", row);
+        dealt++;
+      }
+      // The worker counts the place; the paper keeps its result until the vote comes.
+      await stamp(ctx, paper._id);
+    }
+    if (dealt) await countDealt(ctx, new Map([[reviewerId, dealt]]));
+    if (reviewer.kind === "model" && page.page.length) await startWaitingVotes(ctx, job.workspaceId);
+    if (page.page.length) await bookkeepLater(ctx);
+    const next = NEXT_SETTLED[result];
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.screening.reviewers.check, { jobId, reviewerId, result, cursor: page.continueCursor });
+    else if (next) await ctx.scheduler.runAfter(0, internal.screening.reviewers.check, { jobId, reviewerId, result: next, cursor: null });
+    return null;
+  },
+});
+
 /** Puts a model's failed readings back in its workspace's queue, a step at a time. */
 export const reread = internalMutation({
   args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers") },
@@ -560,7 +612,8 @@ export const reread = internalMutation({
       if (!paper) continue;
       // A paper its other votes settled meanwhile keeps its result, as one settled before a model joins does (`enlist`): the model lets go of it, and it isn't paid for again. A closed place would be one the rule still waits for.
       // A paper whose source was taken out is in the screening no more: the model lets go of it too, and nothing is paid to read it.
-      await ctx.db.patch("screeningVotes", vote._id, isFinal(paper.result) || paper.withdrawn ? { status: "discarded", error: undefined } : { ...modelRow(job, paper, reviewer), error: undefined });
+      // A paper it was given to check is settled already, and is read again: checking it is what the place is for.
+      await ctx.db.patch("screeningVotes", vote._id, (isFinal(paper.result) && vote.check === undefined) || paper.withdrawn ? { status: "discarded", error: undefined } : { ...modelRow(job, paper, reviewer), error: undefined });
       await stamp(ctx, vote.resultId);
     }
     if (failed.length) {

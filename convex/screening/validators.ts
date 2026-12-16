@@ -326,6 +326,8 @@ export const reviewerViewValidator = v.object({
   missed: v.number(),
   // How they voted is kept from whoever looks, who still has papers of this screening to vote on: only how far they are is said.
   kept: v.optional(v.literal(true)),
+  // Their check of the papers settled before them (./reviewers.ts `checkSettled`): the papers given to check, the ones got through, and, where how they voted shows, how many their vote sent back to be settled again and how many kept a result it disagrees with.
+  checking: v.optional(v.object({ papers: v.number(), done: v.number(), back: v.optional(v.number()), marked: v.optional(v.number()) })),
 });
 export const reviewerViewsValidator = capped(v.array(reviewerViewValidator), MAX_REVIEWERS);
 /** Invitations to vote on one screening that wait for an answer, every one the rule waits for (./dealing.ts `invitedTo`), as its Overview lists them among its reviewers. No more can wait than a screening has room for reviewers. */
@@ -390,7 +392,7 @@ export const voteViewValidator = v.object({
   passages: optionalPassagesValidator,
 });
 /** One reviewer's place on a paper: their vote where the person looking may see it, that a model couldn't read the paper, that they voted and how is kept from the person (`hidden`), or only that they are on it. */
-const castViewValidator = v.object({ reviewer: v.string(), vote: v.optional(voteViewValidator), failed: v.optional(v.boolean()), /** Why a model's reading failed, in the provider's words. */ why: v.optional(v.string()), hidden: v.optional(v.boolean()) });
+const castViewValidator = v.object({ reviewer: v.string(), vote: v.optional(voteViewValidator), failed: v.optional(v.boolean()), /** Why a model's reading failed, in the provider's words. */ why: v.optional(v.string()), hidden: v.optional(v.boolean()), /** A place given to check the paper after it was settled: what it was settled as then (./reviewers.ts `checkSettled`). */ checked: v.optional(decisionValidator) });
 
 /** A paper with the votes the person looking may see (./paperViews.ts `shown`). */
 export const paperViewValidator = v.object({
@@ -485,6 +487,8 @@ export const previewValidator = v.object({
   moves: capped(v.array(previewMoveValidator), RESULT_MOVES),
   // Settled papers that would move if they were checked again.
   again: v.number(),
+  // Each reviewer the change gives the settled papers to check (screening/settings:save `check`), by the name it gives them: the papers they would be given, how many of those someone settled by hand, which keep their result, and how many a vote against the result would send back to be settled again.
+  checks: v.optional(capped(v.record(v.string(), v.object({ papers: v.number(), byHand: v.number(), back: v.number() })), MAX_REVIEWERS)),
   // The fewest and the most papers a person would have.
   loads: v.optional(v.object({ least: v.number(), most: v.number() })),
 });

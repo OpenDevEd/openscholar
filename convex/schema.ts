@@ -1633,6 +1633,8 @@ export default defineSchema({
     reminded: v.optional(v.number()),
     // Papers given to them, voted on or not: kept by whatever deals papers (convex/screening/dealing.ts).
     dealt: v.number(),
+    // When they were last given the papers settled before them to check (convex/screening/reviewers.ts `checkSettled`): their places from then on that say what a paper was settled as (`screeningVotes.check`) are counted for them.
+    checkAt: v.optional(v.number()),
   })
     .index("by_job", ["jobId"])
     .index("by_job_and_user", ["jobId", "userId"])
@@ -1649,6 +1651,8 @@ export default defineSchema({
     place: v.number(),
     status: voteStatusValidator,
     decision: v.optional(decisionValidator),
+    // A place given on a paper settled before its reviewer came, for them to check it: the result the paper had then (lib/screening/project.ts `Place`).
+    check: v.optional(decisionValidator),
     answers: capped(v.optional(v.record(v.string(), answerValidator)), MAX_QUESTIONS),
     confidences: capped(v.optional(v.record(v.string(), v.number())), MAX_QUESTIONS),
     passages: capped(v.optional(v.record(v.string(), v.number())), MAX_QUESTIONS),

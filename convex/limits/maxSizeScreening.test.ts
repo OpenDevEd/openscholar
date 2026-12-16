@@ -145,3 +145,44 @@ describe("a step of papers that goes to many reviewers", { tags: ["size", "scree
     }
   }, 900_000);
 });
+
+describe("a reviewer who joins a finished screening of 5,000 papers to check them", { tags: ["size", "screeningScale"] }, () => {
+  it("is given every settled paper a step at a time, previewed over all of them, and found among the papers they disagree on", async () => {
+    vi.useFakeTimers();
+    try {
+      const made = await team(["ann", "ben"]);
+      await saved(made, PAPERS);
+      const { workspaceId } = made;
+      // Ann alone, the first vote deciding: she settles every paper, a hundred at a time.
+      const { jobId } = await started(made, ["ann"], 0, { rule: { each: 1, settle: "one", blind: "after" } });
+      await runReading(made.t);
+      for (let left = PAPERS; left > 0; left -= 100) {
+        const todo = (await made.as.ann!.query(api.screening.paperViews.queue, { workspaceId, jobId, queue: "todo", ...page(100) })).page.map((one) => one.id);
+        await made.as.ann!.mutation(api.screening.voting.voteMany, { workspaceId, jobId, paperIds: todo, decision: "include" });
+        await runReading(made.t);
+      }
+      expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!.counts).toMatchObject({ include: PAPERS, waiting: 0 });
+
+      // What checking them would be is counted over all 5,000, a step at a time.
+      const change = { addPeople: [made.ids.ben!], check: [made.ids.ben!] };
+      const preview = await made.as.ann!.action(api.screening.effects.preview, { workspaceId, jobId, change });
+      expect(preview.checks?.[made.ids.ben!]).toEqual({ papers: PAPERS, byHand: 0, back: 0 });
+      await made.as.ann!.mutation(api.screening.settings.save, { workspaceId, jobId, change });
+      await runReading(made.t);
+      const view = (await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!;
+      expect(view.counts).toMatchObject({ include: PAPERS });
+      expect(view.reviewers.find((one) => one.id === made.ids.ben)?.checking).toEqual({ papers: PAPERS, done: 0, back: 0, marked: 0 });
+
+      // Ben disagrees with a hundred of them: the first vote decided each, so they are only marked, and Ann finds them among the 5,000.
+      const theirs = (await made.as.ben!.query(api.screening.paperViews.queue, { workspaceId, jobId, queue: "todo", ...page(100) })).page.map((one) => one.id);
+      await made.as.ben!.mutation(api.screening.voting.voteMany, { workspaceId, jobId, paperIds: theirs, decision: "exclude", reason: "other" });
+      await runReading(made.t);
+      const differs = await made.as.ann!.query(api.screening.paperViews.list, { workspaceId, jobId, reviewer: made.ids.ben!, voted: "differs", ...page(100) });
+      expect(differs.page).toHaveLength(100);
+      expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!.reviewers.find((one) => one.id === made.ids.ben)?.checking).toEqual({ papers: PAPERS, done: 100, back: 0, marked: 100 });
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  }, 3_600_000);
+});

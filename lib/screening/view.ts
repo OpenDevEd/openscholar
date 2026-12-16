@@ -63,6 +63,7 @@ function toReviewer(row: Summary["reviewers"][number]): Reviewer {
     ...(row.reminded === undefined ? {} : { reminded: row.reminded }),
     ...(row.quiet ? { quiet: true as const } : {}),
     tally: { dealt, cast, include, maybe, exclude, failed, waiting, closed, spent, missed, ...(row.kept ? { kept: true } : {}) },
+    ...(row.checking ? { checking: row.checking } : {}),
   };
 }
 

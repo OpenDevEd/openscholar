@@ -451,6 +451,8 @@ function Reviewers({ open, figures, now }: { open: Open; figures: Figures | unde
               ) : null}
             </div>
           ) : null}
+          {/* Whoever is checking the papers settled before them: how far they are, and what their votes moved. */}
+          <SettledCheckRows open={open} />
           {/* Whoever was taken off, and what became of their votes: results can rest on votes from someone no longer in the lists above. */}
           {gone.length ? (
             <div role="rowgroup" className={cn(ACROSS, "divide-y divide-border-subtle border-t border-border-subtle")}>
@@ -1210,3 +1212,41 @@ function Flow({ open, figures, onExport }: { open: Open; figures: Figures | unde
   );
 }
 
+/** Each reviewer checking the papers settled before them, as a group of the reviewers' table: how far they are, and what their votes moved. */
+function SettledCheckRows({ open }: { open: Open }) {
+  const t = useTranslations("screening.check");
+  const words = useWords();
+  const checkers = open.screening.reviewers.filter((one) => one.checking && !one.left);
+  if (!checkers.length) return null;
+  return (
+    <div role="rowgroup" className={cn(ACROSS, "divide-y divide-border-subtle border-t border-border-subtle")}>
+      <div role="row" className="flex items-center gap-2 bg-inset px-4 py-1.5 text-xs font-medium">
+        <span role="cell">{t("checkingYou")}</span>
+      </div>
+      {checkers.map((reviewer) => {
+        const check = reviewer.checking!;
+        const done = check.done >= check.papers;
+        const name = reviewer.kind === "person" ? words.firstName(reviewer.name) : reviewer.name;
+        // Where how they voted is kept from the person looking, only how far they are shows.
+        const differ = check.back === undefined ? null : check.back + (check.marked ?? 0);
+        return (
+          <div key={reviewer.id} role="row" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-sm">
+            <span role="cell" className="flex min-w-0 flex-1 items-center gap-3">
+              <ReviewerMark reviewer={reviewer} className="size-8" />
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{done ? t("checked", { name }) : t("checking", { name })}</span>
+                <span className="block text-xs tabular-nums text-muted-foreground">{t("progress", { done: check.done, count: check.papers })}</span>
+              </span>
+            </span>
+            <span role="cell" className="flex shrink-0 flex-wrap items-center gap-1.5">
+              {!done ? <Meter value={check.done} max={check.papers} className="w-24" /> : null}
+              {check.back ? <StateChip tone="warning" icon={RESULT_STYLE.conflict.icon}>{t("backChip", { count: check.back })}</StateChip> : null}
+              {check.marked ? <StateChip tone="info" icon={GitCompare}>{t("markedChip", { count: check.marked })}</StateChip> : null}
+              {differ ? <LinkChip href={papersHref(open.screening.id, { reviewer: reviewer.id, voted: "differs" })}>{t("seeThem")}</LinkChip> : differ === 0 && done ? <span className="text-xs text-muted-foreground">{t("agrees")}</span> : null}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

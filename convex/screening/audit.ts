@@ -74,7 +74,14 @@ export async function auditJob(ctx: QueryCtx, jobId: Id<"screeningJobs">) {
     const taken = people.filter((vote) => vote.status !== "discarded").map((vote) => vote.reviewerId);
     if (new Set(taken).size !== taken.length) problems.push(`${paper.title}: someone holds two places`);
     if (isFinal(result)) {
-      if (people.some((vote) => vote.status === "waiting")) problems.push(`${paper.title}: settled, and still waits for someone`);
+      // Only someone checking it waits on a settled paper, and it is held for them until they vote (../reviewers.ts `checkSettled`).
+      if (people.some((vote) => vote.status === "waiting" && vote.check === undefined)) problems.push(`${paper.title}: settled, and still waits for someone`);
+      for (const vote of on) {
+        if (vote.status !== "waiting" || vote.check === undefined) continue;
+        if (!held && !paper.resolved) problems.push(`${paper.title}: let go while ${names.get(vote.reviewerId)} still checks it`);
+        if (vote.check !== result) problems.push(`${paper.title}: checked as ${vote.check}, stands at ${result}`);
+        if (byId.get(vote.reviewerId)?.left !== undefined) problems.push(`${paper.title}: checked by ${names.get(vote.reviewerId)}, who left`);
+      }
       continue;
     }
     for (const vote of people) if (vote.status === "waiting" && byId.get(vote.reviewerId)?.left !== undefined) problems.push(`${paper.title}: waits for ${names.get(vote.reviewerId)}, who left`);

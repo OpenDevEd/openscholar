@@ -74,7 +74,7 @@ export const NO_RESULTS = { include: 0, maybe: 0, exclude: 0, conflict: 0 };
 const OUTCOME: Record<Result, Doc<"screeningResults">["outcome"]> = { include: "included", maybe: "unclear", exclude: "excluded", conflict: undefined, waiting: undefined };
 
 /** A vote's row as the rules read a place (lib/screening/project.ts). */
-export const placeOf = (vote: Vote, reviewer: Reviewer | undefined): Place => ({ reviewer: vote.reviewerId, kind: reviewer?.kind ?? "person", status: vote.status, ...(vote.decision ? { decision: vote.decision } : {}), ...(vote.reason ? { reason: vote.reason } : {}), ...(vote.at === undefined ? {} : { at: vote.at }), ...(vote.answers ? { answers: vote.answers as Record<string, Answer> } : {}) });
+export const placeOf = (vote: Vote, reviewer: Reviewer | undefined): Place => ({ reviewer: vote.reviewerId, kind: reviewer?.kind ?? "person", status: vote.status, ...(vote.decision ? { decision: vote.decision } : {}), ...(vote.reason ? { reason: vote.reason } : {}), ...(vote.at === undefined ? {} : { at: vote.at }), ...(vote.answers ? { answers: vote.answers as Record<string, Answer> } : {}), ...(vote.check ? { check: vote.check } : {}) });
 
 /** What a vote adds to its reviewer's counts, by sign. */
 function add(counts: Counts, counted: Counted | undefined, sign: 1 | -1) {

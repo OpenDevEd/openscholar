@@ -69,6 +69,8 @@ export type Reviewer = {
   /** They turned off its emails: no reminder reaches them. */
   quiet?: true;
   tally?: Tally;
+  /** Their check of the papers settled before them (convex/screening/reviewers.ts `checkSettled`): the papers given to check, the ones got through, and, where how they voted shows, how many their vote sent back to be settled again and how many kept a result it disagrees with. */
+  checking?: { papers: number; done: number; back?: number; marked?: number };
 };
 export const personReviewer = (person: Person, addedAt: number): Reviewer => ({ id: person.id, kind: "person", name: person.name, imageUrl: person.imageUrl, addedAt, ...(person.guest ? { guest: true } : {}) });
 export const invitedReviewer = (email: string, addedAt: number): Reviewer => ({ id: `invite:${email}`, kind: "person", name: email, email, addedAt, guest: true });
@@ -280,6 +282,8 @@ export const reasonCriteria = (screening: Pick<Screening, "criteria" | "retired"
 export type Screening = {
   /** In Settings, the invitations to take back on Save: kept with the other unsaved changes. */
   uninviting?: string[];
+  /** In Settings, which reviewers check the settled papers on Save, by id, where someone chose: kept with the other unsaved changes. One who joins checks them by default where no paper is open. */
+  checkFor?: Record<string, boolean>;
   id: Id<"screeningJobs">;
   /** Criteria taken off, which reasons kept from before still name. */
   retired: RetiredCriterion[];
@@ -317,6 +321,8 @@ export type Screening = {
 export const personIn = (screening: Pick<Screening, "reviewers" | "people">, id: string): Person | undefined => screening.people[id] ?? screening.reviewers.find((one) => one.id === id && one.kind === "person");
 
 export const activeReviewers = (screening: Pick<Screening, "reviewers">) => screening.reviewers.filter((reviewer) => !reviewer.left);
+/** How a save names a reviewer it asks to check the settled papers, and how its preview counts them (convex/screening/settings.ts `check`): a model that joins, or comes back, by its model, anyone else by their id. */
+export const checkNameOf = (saved: Pick<Screening, "reviewers">, reviewer: Reviewer) => (reviewer.kind === "model" && reviewer.model && !activeReviewers(saved).some((one) => one.id === reviewer.id) ? modelKey(reviewer.model) : reviewer.id);
 /**
  * The people who read a screening's papers, and how many people each paper waits for. Someone invited by email is dealt
  * no paper until they join, so they are not among `people`, but the rule waits for them (lib/screening/project.ts), so

@@ -109,6 +109,8 @@ export const done = screeningPool.defineOnComplete({
     const job = (await ctx.db.get("screeningJobs", vote.jobId)) as Doc<"screeningJobs"> | null;
     const reading = result.kind === "success" ? (result.returnValue as typeof readingValidator.type) : null;
     const reviewer = (await ctx.db.get("screeningReviewers", vote.reviewerId)) as Doc<"screeningReviewers"> | null;
+    // A vote that checks a settled paper lets go of the result the paper was held at, as a person's vote does: it counts like any other (./settling.ts).
+    let release = false;
     // A model taken off with its votes thrown out while this reading ran: the reading is paid for, and counts for nothing.
     const thrown = reviewer?.left !== undefined && reviewer?.discarded !== undefined;
     if (reading?.read && vote.status === "waiting" && thrown) {
@@ -127,6 +129,7 @@ export const done = screeningPool.defineOnComplete({
       // Its decision follows its answers: the worker reads it from them as it settles the paper (lib/screening/project.ts `ballotOf`).
       // It is cast when it comes back, never when it was asked: under "first vote decides" a slower reading started earlier never overturns a vote cast before it.
       await ctx.db.patch("screeningVotes", vote._id, { status: "cast", answers: reading.answers, confidences: reading.confidences, passages: reading.passages, at: Date.now(), credits: (vote.credits ?? 0) + reading.credits, workId: undefined, error: undefined });
+      release = vote.check !== undefined;
     } else if ((result.kind === "failed" || (reading && !reading.read && reading.why === "unreadable")) && vote.status === "waiting") {
       await ctx.db.patch("screeningVotes", vote._id, { status: "failed", error: (result.kind === "failed" ? result.error : (reading as { error: string }).error).slice(0, ERROR_SHOWN), workId: undefined });
     } else {
@@ -136,7 +139,7 @@ export const done = screeningPool.defineOnComplete({
       await ctx.db.patch("screeningJobs", job._id, { outOfCredits: true, ...touched() });
       await ctx.scheduler.runAfter(0, internal.screening.readings.hold, { jobId: job._id, cursor: null });
     }
-    await ctx.db.patch("screeningResults", vote.resultId, { doneAt: ctx.db.vars.commitTs });
+    await ctx.db.patch("screeningResults", vote.resultId, { doneAt: ctx.db.vars.commitTs, ...(release ? { reopen: "vote" as const } : {}) });
     await bookkeepLater(ctx);
   }),
 });
