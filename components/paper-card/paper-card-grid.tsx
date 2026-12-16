@@ -3,14 +3,9 @@
 import { CitationControl } from "@/components/citation-control";
 import { PaperPageLink, PaperShare } from "@/components/papers/paper-links";
 
-import React from "react";
 import { QueryMatchText } from "@/components/query-highlight";
 import { usePathname } from "next/navigation";
 import { useTranslations, useFormatter } from "next-intl";
-import { workToCoins } from "@/lib/utils";
-import { useUIStore } from "@/lib/store";
-import { useIsTablet } from "@/lib/hooks/use-media-query";
-import { openFocusMode } from "@/lib/search-actions";
 import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -22,7 +17,7 @@ import { useAuthorFilter, useJournalFilter, useTranslate, useScreening, useCitat
 import { cn } from "@/lib/utils";
 import {
   PaperCardProps,
-  CardContainer,
+  FocusCard,
   OpenAccessBadge,
   DOIBadge,
   AuthorNames,
@@ -45,8 +40,6 @@ export function PaperCardGrid({
   const pathname = usePathname();
   const tp = useTranslations("paperCard");
   const format = useFormatter();
-  const { isFocusModeOpen } = useUIStore();
-  const isMobile = useIsTablet();
 
   const { handleCitesSearch, handleRelatedSearch } = useCitationHandlers(result.id);
   const ownIndex = useSearchSource() === "openscholar";
@@ -77,23 +70,7 @@ export function PaperCardGrid({
   const isCompact = viewMode === "grid-3";
 
   return (
-    <CardContainer className="overflow-hidden h-full flex flex-col">
-      {/* COINS metadata span */}
-      {!isFocusModeOpen && (
-        <span
-          className="Z3988"
-          title={workToCoins(result)}
-          style={{ display: "none" }}
-        />
-      )}
-      
-      <div
-        role={hide?.focusMode ? undefined : "button"}
-        tabIndex={hide?.focusMode ? undefined : 0}
-        onClick={hide?.focusMode ? undefined : () => openFocusMode(isMobile, resultIndex, result.id)}
-        onKeyDown={hide?.focusMode ? undefined : (e) => e.key === "Enter" && openFocusMode(isMobile, resultIndex, result.id)}
-        className={cn("flex-1 w-full text-start flex flex-col", !hide?.focusMode && "cursor-pointer")}
-      >
+    <FocusCard result={result} resultIndex={resultIndex} hide={hide} grid>
         <div className={cn("flex flex-col h-full", isCompact ? "p-3" : "p-4")}>
           {/* Header: Year badge and quick actions */}
           <div className="flex items-start justify-between gap-2 mb-2">
@@ -223,7 +200,7 @@ export function PaperCardGrid({
                       : "@min-[22.5rem]/card:basis-auto",
                   )}
                 >
-                  <RatingSelector paper={result} variant="compact" />
+                  <RatingSelector paper={result} />
                 </div>
                 <SaveControl paper={result} compact />
               </>
@@ -268,7 +245,6 @@ export function PaperCardGrid({
             </div>
           </div>
         </div>
-      </div>
-    </CardContainer>
+    </FocusCard>
   );
 }

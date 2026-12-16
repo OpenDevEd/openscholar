@@ -154,19 +154,6 @@ vi.mock("@/lib/confirmation", () => ({
   showConfirmation: vi.fn(),
 }));
 
-vi.mock("@/lib/store", () => ({
-  useRatingsStore: () => ({ setRating: vi.fn() }),
-  useUIStore: Object.assign(
-    () => ({ isFocusModeOpen: false }),
-    {
-      getState: () => ({
-        setIsFocusModeOpen: vi.fn(),
-      }),
-    },
-  ),
-}));
-
-
 vi.mock("@/lib/library/library-item-to-paper-result", () => ({
   libraryCardId: (item: { openalexId: string }) => item.openalexId,
   libraryItemToPaperResult: (item: {

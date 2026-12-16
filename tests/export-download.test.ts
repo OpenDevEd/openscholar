@@ -19,13 +19,6 @@ vi.mock("../lib/store", () => ({
         Object.fromEntries(paperIds.filter((paperId) => paperId === "W123").map((paperId) => [paperId, { "Randomized?": true }])),
     })),
   },
-  useUIStore: {
-    getState: vi.fn(() => ({
-      setIsDialogOpen: vi.fn(),
-      setIsFocusModeOpen: vi.fn(),
-      setFocusModeIndex: vi.fn(),
-    })),
-  },
 }));
 
 // Mock keyword validation

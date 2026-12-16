@@ -1,5 +1,6 @@
 "use client";
 
+import { useShallow } from "zustand/react/shallow";
 import { cn } from "@/lib/utils";
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -97,12 +98,9 @@ export function BookmarksCommandCenter() {
   // Bookmarks and view settings are saved in the browser; wait for them rather than flash an empty list.
   const { ready: listReady, error, retry } = useResearchStatus();
   const settingsReady = usePersistedStoreReady(useUIStore);
-  const {
-    bookmarkViewMode: pickedView,
-    setBookmarkViewMode,
-    bookmarkSortBy,
-    setBookmarkSortBy,
-  } = useUIStore();
+  const [pickedView, setBookmarkViewMode, bookmarkSortBy, setBookmarkSortBy] = useUIStore(
+    useShallow((s) => [s.bookmarkViewMode, s.setBookmarkViewMode, s.bookmarkSortBy, s.setBookmarkSortBy] as const),
+  );
   // On a phone or tablet each bookmark is a card of its own: the only view with room for its chips.
   const bookmarkViewMode = usePhoneView(pickedView, "grid-2");
   // Read a page at a time: the page number can't be jumped to, so it stays out of the URL.

@@ -7,9 +7,8 @@ import React from "react";
 import { QueryMatchText } from "@/components/query-highlight";
 import { BookOpen, Award, ExternalLink, FileText } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import { workToCoins } from "@/lib/utils";
 import { ScreeningResponses } from "@/components/paper-card";
-import { AuthorNames, InstitutionsLine, JournalName } from "@/components/paper-card/shared";
+import { AuthorNames, InstitutionsLine, JournalName, PaperCoins } from "@/components/paper-card/shared";
 import type { FilterValue } from "@/lib/hooks";
 import { TooltipHint } from "@/components/ui/tooltip";
 import type { PaperResult } from "@/lib/types";
@@ -72,13 +71,7 @@ export function PaperContent({
   return (
     <div className={contentClasses}>
       {/* COINS metadata span - only render for the currently focused paper (not preview) */}
-      {!isPreview && isOpen && (
-        <span
-          className="Z3988"
-          title={workToCoins(paper)}
-          style={{ display: "none" }}
-        ></span>
-      )}
+      {!isPreview && isOpen && <PaperCoins paper={paper} focused />}
 
       <ScreeningResponses data={paper} expandShortcut="e" variant="mobile" />
 

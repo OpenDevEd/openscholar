@@ -54,7 +54,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { PaperCard } from "@/components/paper-card";
 import { PaperCardList } from "@/components/papers/list-icons";
 import { FocusMode } from "@/components/ui/focus-mode";
-import { useUIStore } from "@/lib/store";
+import { closeListFocus, usePaperFocus } from "@/lib/store/focus";
 import type { PaperResult } from "@/lib/types";
 import {
   downloadLibraryItem,
@@ -164,7 +164,7 @@ export default function AuthorPage({
   // Their papers by their OpenAlex record once the profile is linked to one, otherwise by their name as written.
   const searchAuthor = authorFilterValue(profile.openalex || profile.name);
   const photoInput = useRef<HTMLInputElement>(null);
-  const isFocusModeOpen = useUIStore((state) => state.isFocusModeOpen);
+  const isFocusModeOpen = usePaperFocus((state) => state.open);
   const [draft, setDraft] = useState<AuthorProfile | null>(() =>
     configuration ? structuredClone(profile) : null,
   );
@@ -822,9 +822,7 @@ export default function AuthorPage({
               <>
                 <FocusMode
                   isOpen={isFocusModeOpen}
-                  onClose={() =>
-                    useUIStore.getState().setIsFocusModeOpen(false)
-                  }
+                  onClose={closeListFocus}
                   papers={openAlexPapers}
                   onDownloadItem={downloadLibraryItem}
                   onDownloadEssentialItem={downloadLibraryEssentialItem}

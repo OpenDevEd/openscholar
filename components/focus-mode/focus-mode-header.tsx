@@ -226,7 +226,7 @@ export function FocusModeHeader({
           {/* Compact rating selector - only on mobile */}
           {saveable ? (
             <div className="flex items-center gap-1 lg:hidden">
-              <RatingSelector paper={currentPaper} variant="compact" />
+              <RatingSelector paper={currentPaper} />
               <SaveControl paper={currentPaper} />
             </div>
           ) : null}

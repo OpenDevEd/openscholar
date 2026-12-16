@@ -3,15 +3,10 @@
 import { CitationControl } from "@/components/citation-control";
 import { PaperPageLink, PaperShare } from "@/components/papers/paper-links";
 
-import React from "react";
 import { QueryMatchText } from "@/components/query-highlight";
 import { usePathname } from "next/navigation";
 import { useTranslations, useFormatter } from "next-intl";
-import { workToCoins } from "@/lib/utils";
-import { useUIStore } from "@/lib/store";
 import { getEffectiveSearchId } from "@/lib/utils";
-import { useIsTablet } from "@/lib/hooks/use-media-query";
-import { openFocusMode } from "@/lib/search-actions";
 import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -19,10 +14,9 @@ import { BookOpen, Quote } from "@/components/icons";
 import { PaperIcon } from "@/components/papers/list-icons";
 import { useAuthorFilter, useJournalFilter, useTranslate, useCitationHandlers } from "./hooks";
 import { SimilarIconButton } from "./similar-button";
-import { cn } from "@/lib/utils";
 import {
   PaperCardProps,
-  CardContainer,
+  FocusCard,
   OpenAccessBadge,
   DOIBadge,
   AuthorNames,
@@ -42,8 +36,6 @@ export function PaperCardListSimple({
   const pathname = usePathname();
   const tp = useTranslations("paperCard");
   const format = useFormatter();
-  const { isFocusModeOpen } = useUIStore();
-  const isMobile = useIsTablet();
 
   const { handleCitesSearch } = useCitationHandlers(result.id);
 
@@ -64,55 +56,39 @@ export function PaperCardListSimple({
   const journal = result.primary_location?.source?.display_name || "";
 
   return (
-    <CardContainer className="overflow-hidden">
-      {/* COINS metadata span */}
-      {!isFocusModeOpen && (
-        <span
-          className="Z3988"
-          title={workToCoins(result)}
-          style={{ display: "none" }}
-        />
-      )}
-      
-      <div
-        role={hide?.focusMode ? undefined : "button"}
-        tabIndex={hide?.focusMode ? undefined : 0}
-        onClick={hide?.focusMode ? undefined : () => openFocusMode(isMobile, resultIndex, result.id)}
-        onKeyDown={hide?.focusMode ? undefined : (e) => e.key === "Enter" && openFocusMode(isMobile, resultIndex, result.id)}
-        className={cn("w-full text-start", !hide?.focusMode && "cursor-pointer")}
-      >
-        <div className="flex items-center gap-3 p-3 @sm/card:p-4">
+    <FocusCard result={result} resultIndex={resultIndex} hide={hide}>
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-2 px-2 py-3 @xs/card:px-3 @sm/card:gap-x-3 @sm/card:gap-y-1.5 @sm/card:p-4 @3xl/card:gap-y-3">
           {/* Rating - always visible */}
           <div
             role="group"
-            className="flex flex-shrink-0 items-center gap-2"
+            className="flex max-w-full flex-shrink-0 flex-wrap items-center gap-2 empty:hidden"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >
             {!hide?.rating && (
               <div className="flex items-center gap-2">
-                <RatingSelector paper={result} variant="compact" />
+                <RatingSelector paper={result} />
                 <SaveControl paper={result} compact />
               </div>
             )}
             {extra}
           </div>
 
-          {/* Main content area */}
-          <div className="flex-1 min-w-0 flex flex-col @sm/card:flex-row @sm/card:items-center gap-1 @sm/card:gap-3">
+          {/* When the byline has buttons, lift only the title above the ratings so Tab follows the rows. */}
+          <div className="order-first flex min-w-0 grow basis-full flex-wrap items-center gap-1 @sm/card:contents @3xl/card:order-none @3xl/card:flex @3xl/card:basis-96 @3xl/card:gap-3">
             {/* Title and year */}
-            <div className="flex-1 min-w-0">
-              <h3 dir="auto" className="font-medium text-sm leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+            <div className="min-w-0 grow basis-36 @sm/card:contents @3xl/card:block">
+              <h3 dir="auto" className="order-first basis-full font-medium text-sm leading-tight line-clamp-2 @3xl/card:line-clamp-1 group-hover:text-primary transition-colors">
                 <QueryMatchText text={displayTitle} />
                 {result.publication_year != null && <span className="ms-1.5 text-muted-foreground font-normal">
                   ({result.publication_year})
                 </span>}
               </h3>
               
-              {/* Authors and journal - hidden on smallest, visible on @sm. The journal gives up its room first, so an author control is cut only once the journal is down to its icon. */}
-              <div className="hidden @sm/card:flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+              {/* Keep each author reachable. The journal can wrap to the next line or shorten beside the authors on a wide card. */}
+              <div className="mt-0.5 hidden min-w-0 grow basis-[45%] flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground @sm/card:flex @3xl/card:flex-nowrap">
                 {result.authorships?.length || result.authors_unparsed ? (
-                  <span className="min-w-0 overflow-clip text-ellipsis whitespace-nowrap">
+                  <span className="min-w-0 wrap-anywhere">
                     <AuthorNames
                       authorships={result.authorships ?? []}
                       unparsed={result.authors_unparsed}
@@ -123,7 +99,7 @@ export function PaperCardListSimple({
                   </span>
                 ) : null}
                 {journal && (
-                  <span className="flex min-w-3 shrink-[100] items-center gap-1.5 italic">
+                  <span className="flex min-w-14 max-w-full shrink-[100] items-center gap-1.5 italic">
                     <PaperIcon icon={BookOpen} className="h-3 w-3 shrink-0" />
                     <JournalName source={result.primary_location?.source} selected={journalFilter.selected} onToggle={journalFilter.toggle} className="min-w-0 truncate" />
                   </span>
@@ -134,7 +110,7 @@ export function PaperCardListSimple({
             {/* Screening badges - icon only */}
             <div
               role="group"
-              className="hidden @md/card:flex items-center gap-1 flex-wrap flex-shrink-0"
+              className="hidden @md/card:flex max-w-full items-center gap-1 flex-wrap flex-shrink-0 empty:hidden"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
@@ -171,6 +147,17 @@ export function PaperCardListSimple({
               </TooltipHint>
             </div>
 
+            {/* Mobile citation count */}
+            <div
+              role="group"
+              className="@sm/card:hidden flex items-center gap-1 flex-shrink-0 text-xs ink-cites"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              <PaperIcon icon={Quote} className="h-3 w-3" />
+              <span className="font-medium">{format.number(result.cited_by_count ?? 0)}</span>
+            </div>
+
             {/* Quick actions */}
             <div
               role="group"
@@ -203,22 +190,12 @@ export function PaperCardListSimple({
             </div>
           </div>
 
-          <PaperPageLink paper={result} />
-          <PaperShare paper={result} />
-          <CitationControl paper={result} />
-
-          {/* Mobile citation count */}
-          <div
-            role="group"
-            className="@sm/card:hidden flex items-center gap-1 flex-shrink-0 text-xs ink-cites"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-          >
-            <PaperIcon icon={Quote} className="h-3 w-3" />
-            <span className="font-medium">{format.number(result.cited_by_count ?? 0)}</span>
+          <div className="ms-auto flex items-center gap-0.5 @xs/card:gap-1 @sm/card:gap-3">
+            <PaperPageLink paper={result} />
+            <PaperShare paper={result} />
+            <CitationControl paper={result} />
           </div>
         </div>
-      </div>
-    </CardContainer>
+    </FocusCard>
   );
 }

@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { readOpenAlexWork, readOpenAlexWorks, readWorkById } from "@/lib/openalex/read-works";
 import type { Visitor } from "@/lib/openalex/request-url";
 import { SearchError } from "@/lib/search/search-error";
+import { isOwnId } from "@/lib/search/source";
 import { MAX_LOCATIONS, normalizeDoi } from "@/lib/topics/identity";
 import { readPublicationPdf } from "@/lib/evidence-libraries/publication-card";
 import { addressFields, readReferenceRows, readSimilarRows, type SimilarPaper } from "./paper-lists";
@@ -55,8 +56,9 @@ export async function readPaperLists(paper: PaperResult, visitor: Visitor): Prom
   const id = ownIdOf(paper);
   const cited = (paper.referenced_works ?? []).slice(0, 100).map((reference) => reference.split("/").at(-1)!);
   const [similar, references] = await Promise.all([
-    // A report isn't in our index, so nothing is like it there yet.
-    id.startsWith("R") ? [] : readSimilarForPage(id, visitor).catch(quietly("similar papers", id, [])),
+    // Only a paper our index holds, by its OS ID, has papers like it there. A report, or a paper read from OpenAlex because
+    // our index lacks it, has none, and asking only got a refusal logged as an error on every crawl (15 December 2026).
+    isOwnId(id) ? readSimilarForPage(id, visitor).catch(quietly("similar papers", id, [])) : [],
     cited.length ? readReferencesForPage(cited, visitor).catch(quietly("references", id, [])) : [],
   ]);
   return { similar, references };
