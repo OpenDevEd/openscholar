@@ -110,7 +110,11 @@ Each replaces a line of the draft below, which is kept as written.
   starts one with `extraction/start:extract`), a chat's bulk undo, and
   deleting an organization.
 - **Admin reads are answered as unknown** until phase 4, so who isn't an admin
-  isn't told they exist.
+  isn't told they exist. Since phase 4 (16 December 2026) every admin action
+  is answered that way to anyone who isn't an admin, by itself or inside
+  `run_many`, in the words an unknown name gets. The admin list is read on
+  every call, so someone taken off it loses the actions at once, whatever
+  their connection holds.
 - **Names that shipped stay.** `scripts/agent-action-names.json` lists every
   action name a connection has been able to run, and the check fails when one
   goes. This stands in for the draft's test that runs each of the 81.

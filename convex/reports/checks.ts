@@ -3,7 +3,7 @@
 // Runs a report's checks side by side and saves each answer the moment it comes, then decides where the report
 // stands (./checkRuns.ts). The checks take from under a second (the byline) to about ten (Already published). A page
 // that leaves stops nothing: the checks still finish and their outcome is still saved.
-import { forConnections } from "../lib/userActions";
+import { forConnections, sessionAction } from "../lib/userActions";
 import { keepFile } from "../files/uploads";
 import { displayNames } from "../../lib/i18n/display-names";
 import { fileText } from "../files/read";
@@ -152,12 +152,19 @@ export const redoPage = internalAction({
  * goes live saying other details. On the report's own PDF the page is saved with the edit, so nothing reads the details
  * and the PDF apart; one that can't be written leaves the page before, and says why in the logs.
  */
-export const editDetails = action({
+export const { browser: editDetails, delegated: editDetailsForAccess } = sessionAction({
+  connection: {
+    path: "reports/checks:editDetails",
+    description:
+      "Saves a reviewer's own edit of a checked report's details, to fix what isn't worth sending back to its author: `metadata` is the whole of its details as reports/review:get gives them, with the changes made, and `seenAt` the report's `updatedAt` as read. The edit is the report's at once. A live report registers again, so Crossref and Zenodo hold it too, and the page Openscholar added to its PDF is written again with it. A new PDF given with reports/nextPdf:attachNextPdfAsReviewer goes live with the edit. " +
+      "The author is emailed what changed, and the edit is recorded with the reviewer's name. Refused while the author's own changes wait (decide them first with reports/review:decideChanges), while its checks run, when nothing was changed, and when the report changed since it was read. Returns the names of what changed.",
+    outsideEffect: true,
+  },
   args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator },
   returns: v.string(),
-  handler: async (ctx, { key, seenAt, metadata }): Promise<string> => {
+  handler: async (ctx, { key, seenAt, metadata }, acting): Promise<string> => {
     await refuseApps(ctx);
-    const stamping = await ctx.runQuery(internal.reports.nextPdf.reviewerPage, { key });
+    const stamping = await ctx.runQuery(internal.reports.nextPdf.reviewerPage, { key, ...acting });
     if (stamping) {
       try {
         await restamp(ctx, stamping.reportId, null, stamping.page, { ...metadata, licence: stamping.licence });
@@ -165,9 +172,9 @@ export const editDetails = action({
         console.error(JSON.stringify({ event: "report-byline-page-failed", reportId: stamping.reportId, ...pageTrouble(error) }));
         throw createError("EXTERNAL_SERVICE_ERROR", "The page Openscholar added to the new PDF couldn't be written with these details. Nothing was saved. Try again, or upload the PDF with the line on it.");
       }
-      return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata });
+      return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata, ...acting });
     }
-    const added = await ctx.runQuery(internal.reports.readingState.pageForEdit, { key });
+    const added = await ctx.runQuery(internal.reports.readingState.pageForEdit, { key, ...acting });
     let page: { at: number; file: FileRef; bytes: number } | undefined;
     if (added) {
       try {
@@ -177,7 +184,7 @@ export const editDetails = action({
       }
     }
     try {
-      return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata, ...(page && { page }) });
+      return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata, ...(page && { page }), ...acting });
     } catch (error) {
       // An edit refused leaves the page written for it unused.
       if (page) await ctx.runMutation(internal.reports.readingState.pageUnused, { file: page.file });

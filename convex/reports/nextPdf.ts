@@ -9,13 +9,13 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
-import { requireAdmin } from "../admins/access";
+import { requireAdmin, requireAdminAs } from "../admins/access";
 import { freshUpload } from "../files/uploads";
 import { fileRefValidator } from "../files/validators";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
-import { internalMutation, internalQuery, mutation } from "../lib/functions";
-import { sharedMutation } from "../lib/userActions";
+import { internalMutation, internalQuery } from "../lib/functions";
+import { actingArg, sessionMutation, sharedMutation } from "../lib/userActions";
 import { isCoverShape } from "../../lib/papers/cover";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
 import { FILE_NAME_MAX, keptFileAddress, licenceOf, pdfChangeableUntil } from "../../lib/reports/report";
@@ -133,7 +133,13 @@ export const { browser: attachNextPdf, delegated: attachNextPdfForAccess } = sha
 });
 
 /** An Openscholar reviewer gives a live report a new PDF, to put live with their own edit (./review.ts `editDetails`). */
-export const attachNextPdfAsReviewer = mutation({
+export const { browser: attachNextPdfAsReviewer, delegated: attachNextPdfAsReviewerForAccess } = sessionMutation({
+  connection: {
+    path: "reports/nextPdf:attachNextPdfAsReviewer",
+    description:
+      "Gives a live report a new PDF, as a reviewer, to put live with the reviewer's own edit of its details (reports/checks:editDetails): `file` is the file ID an upload returned, sent with files/uploads:start as purpose report-pdf, which this permission covers, and `name` the file's name, ending in .pdf. `cover`, `coverShape` and `bylineBy` mean what they do on reports/flow:attachPdf. " +
+      "It is read as the first was, and reports/review:get then shows it under `nextPdf`, with the details read from it under `nextRead`. Nothing public changes until the edit is saved. Refused while the author's own changes wait (decide them first), and once the time for replacing the PDF has passed (`pdfUntil`). Returns null when it took the file, or the reason it didn't, as text.",
+  },
   args: attachArgs,
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, { key, ...upload }) => {
@@ -164,7 +170,11 @@ export const { browser: dropNextPdfFor, delegated: dropNextPdfForForAccess } = s
   },
 });
 
-export const dropNextPdfAsReviewer = mutation({
+export const { browser: dropNextPdfAsReviewer, delegated: dropNextPdfAsReviewerForAccess } = sessionMutation({
+  connection: {
+    path: "reports/nextPdf:dropNextPdfAsReviewer",
+    description: "Takes back a new PDF given to a live report before it has gone live, as a reviewer: the report keeps the PDF it has. Does nothing while changes with that PDF are being checked.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, { key }) => {
@@ -181,10 +191,10 @@ export const dropNextPdfAsReviewer = mutation({
  * goes live (./checks.ts `editDetails`); null when it has none.
  */
 export const reviewerPage = internalQuery({
-  args: { key: v.string() },
+  args: { key: v.string(), ...actingArg },
   returns: v.union(v.null(), v.object({ reportId: v.id("reports"), licence: licenceValidator, page: v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), original: v.optional(fileRefValidator), next: v.literal(true) }) })),
-  handler: async (ctx, { key }) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { key, actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     const report = await byKey(ctx, key);
     const pdf = report?.nextPdf;
     if (!report || !pdf?.stamped || pdf.pages === undefined) return null;

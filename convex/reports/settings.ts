@@ -1,4 +1,4 @@
-import { signedInAs as accessContext, forConnections } from "../lib/userActions";
+import { signedInAs as accessContext, forConnections, sessionMutation, sessionQuery } from "../lib/userActions";
 import { internalQuery as accessQuery } from "../lib/functions";
 // Openscholar Reports' settings (plans/publish-reports): whether publishing is on, whether a person reviews every
 // report, the series, the model that reads a PDF's details, the checks and the agreement. Admins change them at
@@ -13,7 +13,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { internalMutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
 import { getCurrentUser, refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -334,7 +334,12 @@ export async function workspaceCard(ctx: QueryCtx, workspaceId: Id<"workspaces">
 }
 
 /** A workspace by its ID, for the admins' pages that are about one; null for an ID that is no workspace's. */
-export const workspace = query({
+export const { browser: workspace, delegated: workspaceForAccess } = sessionQuery({
+  connection: {
+    path: "reports/settings:workspace",
+    description:
+      "Names a workspace by its ID, for an admin: an organization's `name` and logo, or a person's name with their email as `detail`. Null for an ID that is no workspace's. organizations/libraryAccess:list and listPeople find a workspace's ID, with what publishing settings of its own it has.",
+  },
   args: { id: v.string() },
   returns: v.union(v.null(), v.object({ ...workspaceCardValidator.fields, _id: v.id("workspaces") })),
   handler: async (ctx, args) => {
@@ -378,7 +383,15 @@ export async function publishingSummaries(ctx: QueryCtx) {
 }
 
 /** Everything the admin's Settings shows, the series' or a workspace's. A check's or the reader's `model` is null when its model has left the catalog. */
-export const admin = query({
+export const { browser: admin, delegated: adminForAccess } = sessionQuery({
+  connection: {
+    path: "reports/settings:admin",
+    description:
+      "Reads the publishing settings as Openscholar's admins set them: the series' own, which every workspace follows, or with `workspace`, a workspace's ID, that workspace's, where `own` names the sections that are its own and the rest read as the series'. " +
+      "`enabled` is whether publishing is open at all, and `humanReview` whether a reviewer reads every report or only the ones a check flagged. `series` is its name, its ISSN, the `byline` each PDF carries (`bylineOff` when none is asked for), its publisher, the `namespace` its DOIs are under, how they end (`numbering`: key, with each report's key, or numbered, with the namespace's next number, where `numbers` says what comes next) and what an author may change of their DOI (`doiEdit`: none, number or suffix). " +
+      "`prices` is what publishing costs in whole US dollars, by licence: standard (CC BY and CC BY-SA), other (any other open licence) and closed (an author's own licence that isn't open). `identifiers` says which registration services (crossref, zenodo, docid) are required, optional or off, what each adds to the price, and how many optional ones an author picks (`choose`). `landing` says where a report's Crossref DOI may lead: its `page` here, its page with a `notice` that sends the reader on, or an `official` page elsewhere. " +
+      "`publication` is the registrar accounts in use, without their secrets. `metadataModel` is the model that reads a PDF's details. `checks` are the questions asked of every report, each with its model, how sure it must be (`threshold`, 0 to 1), whether failing it stops the report (`blocking`) and whether it is on. `agreement` is the text authors sign, with its version. New reports' opening times and limits are read with reports/intake:admin.",
+  },
   args: { workspace: scopeValidator },
   returns: v.object({
     enabled: v.boolean(),
@@ -548,7 +561,16 @@ export async function checksOf(ctx: QueryCtx, report: Pick<Doc<"reports">, "work
 export const limitsOf = (settings: Pick<ReportSettings, "own">, workspaceId: Id<"workspaces"> | undefined) => (settings.own.includes("intake") ? workspaceId : undefined);
 
 /** The switches and the series, of the series or of a workspace's own sections. Only what is given changes. */
-export const update = mutation({
+export const { browser: update, delegated: updateForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:update",
+    description:
+      "Changes publishing settings, the series' or with `workspace` a workspace's own: only what is given changes, and a workspace's section is changed only once it is its own (reports/settings:follow). " +
+      "`enabled` opens or closes publishing for everyone it covers. `humanReview` off lets a report that passes its checks go straight to its author to pay for and put live, and switching it off releases the reports and changes that waited only for a reviewer, whose authors are emailed. " +
+      "`series` takes any of its parts, as reports/settings:admin describes them: a new `namespace` is where every DOI reserved from then on goes, and a new name is carried to the saved copies of reports signed before. `prices` takes standard, other or closed, each a whole number of US dollars from 0 to 10,000, and is what every report not yet paid for costs from then on. " +
+      "`identifiers` is given whole, since its parts depend on each other: a service is used only while its account is set, Zenodo goes with every Crossref DOI, and every pick an author can make must leave the byline an identifier to print. `landing` switches places a DOI may lead to on or off, and at least one stays on. Refused with what to change when a value can't be kept.",
+    outsideEffect: true,
+  },
   args: {
     workspace: scopeValidator,
     enabled: v.optional(v.boolean()),
@@ -643,7 +665,14 @@ async function startOf(ctx: MutationCtx, section: Section, site: Sections, now: 
  * the section as a copy of the series'; following the series again keeps the workspace's own, and the next switch
  * brings them back as they were.
  */
-export const follow = mutation({
+export const { browser: follow, delegated: followForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:follow",
+    description:
+      `Switches sections of one workspace's publishing settings between the series' and its own: \`sections\` are any of ${SECTIONS.join(", ")}, and \`follows\` false makes them the workspace's own, true has it follow the series again. The first switch to its own starts the section as a copy of the series' as it is now. Following the series again keeps the workspace's own aside, and the next switch brings it back as it was. ` +
+      "Its reports read its own sections from then on: its own prices, checks, agreement, review rule, limits on new reports or registrar accounts. A workspace that follows the series in a section is refused a change to it until this makes it its own.",
+    outsideEffect: true,
+  },
   args: { workspace: v.id("workspaces"), sections: sectionsValidator, follows: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { workspace: workspaceId, sections, follows }) => {
@@ -678,7 +707,12 @@ export const follow = mutation({
 });
 
 /** The model that reads a PDF's details, and the effort it reads at. */
-export const setMetadataModel = mutation({
+export const { browser: setMetadataModel, delegated: setMetadataModelForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:setMetadataModel",
+    description:
+      "Sets the model that reads a report's details from its PDF, and the effort it reads at, for the series or with `workspace` a workspace's own Metadata section: `modelId` is a model's `_id` as models/admin:listModels gives it. Refused for a model that isn't offered, can't do this kind of reading, or doesn't take that effort. Reports uploaded from then on are read with it.",
+  },
   args: { workspace: scopeValidator, modelId: v.id("models"), effort: v.optional(effortValidator) },
   returns: v.null(),
   handler: async (ctx, { workspace: workspaceId, modelId, effort }) => {
@@ -715,7 +749,14 @@ export const upgradeResearch = internalMutation({
 });
 
 /** Adds a check, or changes the one with `id`. A new one goes last. */
-export const saveCheck = mutation({
+export const { browser: saveCheck, delegated: saveCheckForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:saveCheck",
+    description:
+      `Adds a check to the ones every report is put through, or with \`id\` changes that one, for the series or with \`workspace\` a workspace's own checks. A check is a \`question\` a model answers yes or no about the report, under a \`name\` authors see: \`threshold\` is how sure the model must be for a pass, from 0 to 1, \`blocking\` whether failing it stops the report until a reviewer approves it or only flags it for review, \`enabled\` whether it runs, and \`fix\` the advice an author is shown when it fails. \`modelId\` is a model's \`_id\` as models/admin:listModels gives it. ` +
+      `A change makes a new version of the checks: reports already checked keep the version they ran, and reports checked from then on run the new one. At most ${MAX_CHECKS} checks. What a built-in check looks for stays what it was: only its words, model and switches change.`,
+    outsideEffect: true,
+  },
   args: {
     workspace: scopeValidator,
     id: v.optional(v.string()),
@@ -763,7 +804,12 @@ export const saveCheck = mutation({
 });
 
 /** Switches a check on or off, which is a new version like any other change to the checks. */
-export const switchCheck = mutation({
+export const { browser: switchCheck, delegated: switchCheckForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:switchCheck",
+    description: "Switches one check on or off by its `id`, for the series or with `workspace` a workspace's own checks. It is a new version of the checks, as any change to them is: reports checked from then on run without it, or with it.",
+    outsideEffect: true,
+  },
   args: { workspace: scopeValidator, id: v.string(), enabled: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { workspace: workspaceId, id, enabled }) => {
@@ -778,7 +824,12 @@ export const switchCheck = mutation({
 });
 
 /** Takes a check out. The built-in one can only be switched off. */
-export const removeCheck = mutation({
+export const { browser: removeCheck, delegated: removeCheckForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:removeCheck",
+    description: "Takes a check out by its `id`, for the series or with `workspace` a workspace's own checks, as a new version of the checks. A built-in check is refused: it can only be switched off, with reports/settings:switchCheck. Reports already checked keep the answers they have.",
+    outsideEffect: true,
+  },
   args: { workspace: scopeValidator, id: v.string() },
   returns: v.null(),
   handler: async (ctx, { workspace: workspaceId, id }) => {
@@ -794,7 +845,14 @@ export const removeCheck = mutation({
 });
 
 /** The agreement authors sign from now on. The text people already signed stays with its version. */
-export const setAgreement = mutation({
+export const { browser: setAgreement, delegated: setAgreementForAccess } = sessionMutation({
+  connection: {
+    path: "reports/settings:setAgreement",
+    description:
+      "Replaces the agreement authors sign from now on, for the series or with `workspace` a workspace's own: `text` is the whole of it. It is saved as a new version, and what people already signed stays with the version they signed. Read the one in force first (reports/settings:admin gives `agreement.text`) and change only what is asked: it is a legal text. " +
+      "It carries placeholders in square brackets, such as [fee], [byline], [licence], [series] and [publisher], which are filled in for each report: keep them. [fee] has to sit in a numbered section of its own (under a heading like `## 7. Fee`) and [byline] in a numbered clause (like `2.2. …`), because a report that costs nothing or carries no byline is signed without that part. A text that puts either elsewhere is refused.",
+    outsideEffect: true,
+  },
   args: { workspace: scopeValidator, text: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {

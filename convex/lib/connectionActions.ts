@@ -6,6 +6,23 @@
  * The built-in assistant has no tool for these, so none is in `userActionRegistry.ts`.
  * `npm run check:user-actions` fails when an operation that isn't a registered action is missing here.
  */
+// Site administration (lib/access-operations.ts, the actions that need `admin`).
+import { INVITE_ADMIN, RESEND_ADMIN_INVITE, SAVE_REPORT_ACCOUNTS } from "../admins/connectionListings";
+import { addUserForAccess as addAdminForAccess, removeForAccess as removeAdminForAccess } from "../admins/mutations";
+import { linksForAccess as adminLinksForAccess } from "../admins/queries";
+import { setLimitsForAccess as setFreeLimitsForAccess, setPickForAccess as setFreePickForAccess, settingsForAccess as freeSettingsForAccess } from "../ai/freeQueries";
+import { setPresetPickForAccess } from "../aiModelConfig/admin";
+import { presetPicksForAccess } from "../aiModelConfig/queries";
+import { overviewForAccess as releasesForAccess, setChannelForAccess, startRolloutForAccess, steerRolloutForAccess } from "../evidenceLibraries/releases";
+import { setEnabledForAccess as setSwitchForAccess, switchesForAccess } from "../featureFlags/admin";
+import { setOfferedForAccess } from "../models/admin";
+import { setForAccess as setCommunitiesForAccess, setPersonForAccess as setPersonCommunitiesForAccess } from "../organizations/libraryAccess";
+import { adminForAccess as intakeForAccess, saveForAccess as saveIntakeForAccess } from "../reports/intake";
+import { retryForAccess as retryRegistrationForAccess } from "../reports/registration";
+import {
+  agreementForAccess as reviewAgreementForAccess, decideChangesForAccess, decideForAccess, fileForAccess as reviewFileForAccess, getForAccess as reviewReportForAccess, pageForAccess as reviewPageForAccess,
+  setFileAccessForAccess as reviewFileAccessForAccess,
+} from "../reports/review";
 import { estimateJobForAccess } from "../extraction/queries/costs";
 import { extractFilesForAccess } from "../extraction/start";
 import { countsForAccess as seatCountsForAccess } from "../billing/seats";
@@ -25,18 +42,21 @@ import { checkForAccess as checkSoftwareForAccess, getAddressNoticeForAccess } f
 import { listVersionRowsForAccess, restoreRevisionForAccess, setDomainPrimaryForAccess, startRuntimeUpdateForAccess } from "../evidenceLibraries/versions";
 import { setLogoForAccess } from "../organizations/manage";
 import { finishForAccess as finishUploadForAccess, startForAccess as startUploadForAccess } from "../files/uploads";
-import { activateForAccess, cancelPaymentForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess, receiptForAccess, settleForAccess, termsForAccess } from "../reports/activation";
+import { activateForAccess, cancelPaymentForAccess, codesForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess, receiptForAccess, setCodeForAccess, settleForAccess, termsForAccess } from "../reports/activation";
 import { writeForAccess as writeAbstractForAccess } from "../reports/abstract";
-import { runForAccess as runChecksForAccess } from "../reports/checks";
+import { editDetailsForAccess, runForAccess as runChecksForAccess } from "../reports/checks";
 import { answerForAccess as answerCommunityPdfForAccess, questionForAccess as communityPdfQuestionForAccess } from "../reports/communityPdf";
 import {
   addBylineForAccess, agreementForAccess, attachPdfForAccess, backToChecksForAccess, chooseLandingForAccess, choosePaymentForAccess, discardChangesForAccess, discardForAccess, goToForAccess, mintAgainForAccess,
   readAgainForAccess,
   requestChangesReviewForAccess, requestReviewForAccess, saveDetailsForAccess, setFileAccessForAccess, signForAccess, startUploadForAccess as startReportUploadForAccess, typeChangesForAccess,
 } from "../reports/flow";
-import { attachNextPdfForAccess, dropNextPdfForForAccess, startNextUploadForAccess } from "../reports/nextPdf";
+import { attachNextPdfAsReviewerForAccess, attachNextPdfForAccess, dropNextPdfAsReviewerForAccess, dropNextPdfForForAccess, startNextUploadForAccess } from "../reports/nextPdf";
 import { changeForAccess as changeDoiForAccess, recheckForAccess as recheckDoiForAccess } from "../reports/ownDoi";
-import { forAuthorsForAccess } from "../reports/settings";
+import {
+  adminForAccess as publishingSettingsForAccess, followForAccess, forAuthorsForAccess, removeCheckForAccess, saveCheckForAccess, setAgreementForAccess, setMetadataModelForAccess, switchCheckForAccess, updateForAccess as updatePublishingForAccess,
+  workspaceForAccess as workspacePublishingForAccess,
+} from "../reports/settings";
 import { addressForAccess as paperPdfForAccess } from "../research/pdfs";
 import { sayForAccess } from "../screening/discussion";
 import { previewForAccess } from "../screening/effects";
@@ -72,6 +92,11 @@ const FUNCTIONS: readonly object[] = [
   listVersionRowsForAccess, startRuntimeUpdateForAccess, restoreRevisionForAccess, setDomainPrimaryForAccess, checkSoftwareForAccess, getAddressNoticeForAccess, SEND_DIGEST,
   grantableForAccess, grantForAccess, changeOrganizationRoleForAccess, removeOrganizationForAccess, INVITE_ORGANIZATION, shapeForAccess,
   seatCountsForAccess, exportFileForAccess, screeningFileForAccess, extractionFileForAccess, discardForAccess, discardChangesForAccess, dropNextPdfForForAccess, writeAbstractForAccess, communityPdfQuestionForAccess, answerCommunityPdfForAccess, paperPdfForAccess,
+  reviewPageForAccess, reviewReportForAccess, reviewAgreementForAccess, reviewFileForAccess, decideForAccess, decideChangesForAccess, reviewFileAccessForAccess, editDetailsForAccess, attachNextPdfAsReviewerForAccess,
+  dropNextPdfAsReviewerForAccess, retryRegistrationForAccess, codesForAccess, setCodeForAccess, publishingSettingsForAccess, workspacePublishingForAccess, updatePublishingForAccess, followForAccess, setMetadataModelForAccess,
+  saveCheckForAccess, switchCheckForAccess, removeCheckForAccess, setAgreementForAccess, intakeForAccess, saveIntakeForAccess, SAVE_REPORT_ACCOUNTS, setCommunitiesForAccess, setPersonCommunitiesForAccess, adminLinksForAccess,
+  addAdminForAccess, removeAdminForAccess, INVITE_ADMIN, RESEND_ADMIN_INVITE, setOfferedForAccess, presetPicksForAccess, setPresetPickForAccess, freeSettingsForAccess, setFreePickForAccess, setFreeLimitsForAccess, switchesForAccess,
+  setSwitchForAccess, releasesForAccess, setChannelForAccess, startRolloutForAccess, steerRolloutForAccess,
 ];
 
 export const CONNECTION_ACTIONS = FUNCTIONS.map((fn) => {

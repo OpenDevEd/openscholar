@@ -2,12 +2,12 @@ import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { stream } from "convex-helpers/server/stream";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, type QueryCtx } from "../lib/functions";
+import type { QueryCtx } from "../lib/functions";
 import schema from "../schema";
 import { requireAdmin, requireAdminUser } from "../admins/access";
 import { topProvidersValidator } from "../aiModelConfig/validators";
 import { MAX_TOP_PROVIDERS } from "../lib/listCaps";
-import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
+import { assistantQuery, defineUserQuery, sessionMutation, userQuery } from "../lib/userActions";
 import { activeModels, MAX_CATALOG_MODELS } from "./catalog";
 import { refuseApps } from "../lib/auth";
 
@@ -104,7 +104,13 @@ export const summary = userQuery(summaryAction);
 export const summaryForAssistant = assistantQuery(summaryAction);
 
 /** Keeps a model out of users' pickers, or offers it again. */
-export const setOffered = mutation({
+export const { browser: setOffered, delegated: setOfferedForAccess } = sessionMutation({
+  connection: {
+    path: "models/admin:setOffered",
+    description:
+      "Offers a model to everyone or keeps it out of their pickers: `modelId` is the model's `_id` as models/admin:listModels gives it. A hidden model stays in the catalogue for admins; a preset or a person's own pick that names it gives way to the Balanced preset's model until it is offered again.",
+    outsideEffect: true,
+  },
   args: { modelId: v.id("models"), on: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { modelId, on }) => {

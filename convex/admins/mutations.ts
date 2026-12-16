@@ -1,30 +1,60 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, type MutationCtx } from "../lib/functions";
+import { actingArg, forConnections, sessionMutation } from "../lib/userActions";
+import { requireActiveUser } from "../lib/auth";
 import type { Doc, Id } from "../_generated/dataModel";
 import { createError } from "../lib/errors";
-import { isAdmin, normalizeEmail, requireAdmin } from "./access";
+import { isAdmin, normalizeEmail, requireAdmin, requireAdminAs, requireAdminUser } from "./access";
 import { adminText } from "../lib/searchText";
 import { refuseApps } from "../lib/auth";
 import { isEmail } from "../../lib/emails/address";
+
+/** Makes someone with an account an admin, for the admin `me`. */
+async function add(ctx: MutationCtx, me: Doc<"users">, userId: Id<"users">) {
+  const user = await ctx.db.get("users", userId);
+  if (!user || user.state !== "active") throw createError("NOT_FOUND", "No such user");
+  if (await isAdmin(ctx, userId)) return null;
+  // A pending invite for the same email becomes this admin; someone else's membership is never reused.
+  const invite = await findByEmail(ctx, user.email);
+  if (invite && !invite.userId) await ctx.db.patch("admins", invite._id, { userId });
+  else await ctx.db.insert("admins", { email: normalizeEmail(user.email), userId, addedBy: me._id, createdAt: Date.now(), searchText: await adminText(ctx, { email: normalizeEmail(user.email), userId }) });
+  return null;
+}
 
 export const addUser = mutation({
   args: { userId: v.id("users") },
   returns: v.null(),
   handler: async (ctx, { userId }) => {
     await refuseApps(ctx);
-    const me = await requireAdmin(ctx);
-    const user = await ctx.db.get("users", userId);
-    if (!user || user.state !== "active") throw createError("NOT_FOUND", "No such user");
-    if (await isAdmin(ctx, userId)) return null;
-    // A pending invite for the same email becomes this admin; someone else's membership is never reused.
-    const invite = await findByEmail(ctx, user.email);
-    if (invite && !invite.userId) await ctx.db.patch("admins", invite._id, { userId });
-    else await ctx.db.insert("admins", { email: normalizeEmail(user.email), userId, addedBy: me._id, createdAt: Date.now(), searchText: await adminText(ctx, { email: normalizeEmail(user.email), userId }) });
-    return null;
+    return await add(ctx, await requireAdmin(ctx), userId);
   },
 });
+/** The same for an admin's connection, which names the person as `personId`: `userId` is whom a call acts for, and never a caller's to set. */
+export const addUserForAccess = forConnections(
+  {
+    path: "admins/mutations:addUser",
+    description:
+      "Makes someone who already has an Openscholar account one of Openscholar's admins, at once and with no email sent: `personId` is their `_id` as admins/queries:listCandidates gives it. An admin reviews every report, changes prices, models and publishing rules, and adds and removes admins, so be sure who the person means. Someone with no account yet is invited by email with admins/invitations:invite.",
+    outsideEffect: true,
+  },
+  internalMutation({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces"), personId: v.id("users") },
+    returns: v.null(),
+    handler: async (ctx, { userId, personId }) => {
+      const me = await requireActiveUser(ctx, userId);
+      await requireAdminUser(ctx, me._id);
+      return await add(ctx, me, personId);
+    },
+  }),
+);
 
-export const remove = mutation({
+export const { browser: remove, delegated: removeForAccess } = sessionMutation({
+  connection: {
+    path: "admins/mutations:remove",
+    description:
+      "Takes an admin, or an invitation nobody has taken up yet, off the list, by its `_id` as admins/queries:listAdmins gives it: they stop being an admin at once, and a connection of theirs loses site administration with them. Nobody is told. The person this connection acts for can't be removed by it (`you` in the list).",
+    outsideEffect: true,
+  },
   args: { adminId: v.id("admins") },
   returns: v.null(),
   handler: async (ctx, { adminId }) => {
@@ -43,10 +73,10 @@ export const remove = mutation({
  * for a resend. Called by `invitations:invite`; the caller must be an admin.
  */
 export const prepareInvite = internalMutation({
-  args: { email: v.string() },
+  args: { email: v.string(), ...actingArg },
   returns: v.id("admins"),
   handler: async (ctx, args): Promise<Id<"admins">> => {
-    const me = await requireAdmin(ctx);
+    const me = await requireAdminAs(ctx, args.actingAs);
     const email = normalizeEmail(args.email);
     if (!isEmail(email)) throw createError("VALIDATION_ERROR", "Enter an email address");
     const existing = await findByEmail(ctx, email);
@@ -63,10 +93,10 @@ export const prepareInvite = internalMutation({
 
 /** Checks a resend: the caller is an admin and the invite is still pending. */
 export const prepareResend = internalMutation({
-  args: { adminId: v.id("admins") },
+  args: { adminId: v.id("admins"), ...actingArg },
   returns: v.null(),
-  handler: async (ctx, { adminId }) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { adminId, actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     const row = await ctx.db.get("admins", adminId);
     if (!row || row.userId) throw createError("CONFLICT", "This invite is no longer pending");
     return null;

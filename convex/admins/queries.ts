@@ -7,7 +7,7 @@ import schema from "../schema";
 import { searchTerms } from "../lib/searchText";
 import { getCurrentUser, refuseApps } from "../lib/auth";
 import { ADMIN_LIST, countOf } from "../lib/listCounts";
-import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
+import { assistantQuery, defineUserQuery, sessionQuery, userQuery } from "../lib/userActions";
 import { isAdmin, normalizeEmail, requireAdmin, requireAdminUser } from "./access";
 
 /** Whether the signed-in user is an admin. Drives the Admin group in settings. */
@@ -102,7 +102,11 @@ export const listCandidates = userQuery(listCandidatesAction);
 export const listCandidatesForAssistant = assistantQuery(listCandidatesAction);
 
 /** Where the admin rail's external dashboards live, from the deployment's settings. */
-export const links = query({
+export const { browser: links, delegated: linksForAccess } = sessionQuery({
+  connection: {
+    path: "admins/queries:links",
+    description: "Gives the addresses of the dashboards Openscholar's admins use outside Openscholar: `autumn`, the billing dashboard, where plans, what they cost and promotion codes are set. Those are changed there by the person, never through a connection: give them the address.",
+  },
   args: {},
   returns: v.object({ autumn: v.optional(v.string()) }),
   handler: async (ctx) => {

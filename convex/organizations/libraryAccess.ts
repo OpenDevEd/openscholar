@@ -15,13 +15,13 @@ import type { QueryCtx } from "../_generated/server";
 import { normalizeEmail } from "../admins/access";
 import { ensureWorkspace } from "../workspaces/create";
 import { TEAM_PLAN } from "../../lib/billing/plans";
-import { internalMutation, mutation } from "../lib/functions";
+import { internalMutation, mutation, type MutationCtx } from "../lib/functions";
 import { requireAdmin, requireAdminUser } from "../admins/access";
 import { createError } from "../lib/errors";
 import { searchTerms } from "../lib/searchText";
-import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
+import { assistantQuery, defineUserQuery, forConnections, sessionMutation, userQuery } from "../lib/userActions";
 import { MAX_LIBRARIES_PER_WORKSPACE } from "../lib/queryBounds";
-import { refuseApps } from "../lib/auth";
+import { refuseApps, requireActiveUser } from "../lib/auth";
 import { publishingSummaries, publishingSummaryValidator } from "../reports/settings";
 
 /** `publishing` keeps the workspaces with publishing settings of their own in use. */
@@ -113,7 +113,13 @@ export const count = userQuery(countAction);
 export const countForAssistant = assistantQuery(countAction);
 
 /** Switches Evidence Communities on or off for an organization: whether its admins can create them. Off takes nothing away from the communities it has. */
-export const set = mutation({
+export const { browser: set, delegated: setForAccess } = sessionMutation({
+  connection: {
+    path: "organizations/libraryAccess:set",
+    description:
+      "Switches Evidence Communities on or off for an organization, named by its `_id` as organizations/libraryAccess:list gives it: whether that organization's admins can create communities. Off takes nothing away from the communities it already has, and its plan stays as it is.",
+    outsideEffect: true,
+  },
   args: { organizationId: v.id("organizations"), on: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { organizationId, on }) => {
@@ -226,17 +232,39 @@ export const countPeople = userQuery(countPeopleAction);
 export const countPeopleForAssistant = assistantQuery(countPeopleAction);
 
 /** Switches Evidence Communities on or off for a person's own workspace: whether they can create them there. Off takes nothing away from the communities it has. */
+async function switchPerson(ctx: MutationCtx, userId: Id<"users">, on: boolean) {
+  const user = await ctx.db.get("users", userId);
+  if (!user || user.state !== "active") throw createError("NOT_FOUND", "This account is gone.");
+  const workspaceId = await ensureWorkspace(ctx, { kind: "personal", userId });
+  // Off is absent, so the index holds only those switched on.
+  await ctx.db.patch("workspaces", workspaceId, { evidenceLibraries: on ? true : undefined });
+  return null;
+}
+
 export const setPerson = mutation({
   args: { userId: v.id("users"), on: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { userId, on }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const user = await ctx.db.get("users", userId);
-    if (!user || user.state !== "active") throw createError("NOT_FOUND", "This account is gone.");
-    const workspaceId = await ensureWorkspace(ctx, { kind: "personal", userId });
-    // Off is absent, so the index holds only those switched on.
-    await ctx.db.patch("workspaces", workspaceId, { evidenceLibraries: on ? true : undefined });
-    return null;
+    return await switchPerson(ctx, userId, on);
   },
 });
+/** The same for an admin's connection, which names the person as `personId`: `userId` is whom a call acts for, and never a caller's to set. */
+export const setPersonForAccess = forConnections(
+  {
+    path: "organizations/libraryAccess:setPerson",
+    description:
+      "Switches Evidence Communities on or off for one person's own workspace: whether they can create communities there. `personId` is their `_id` as organizations/libraryAccess:listPeople gives it. Off takes nothing away from the communities the workspace already has.",
+    outsideEffect: true,
+  },
+  internalMutation({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces"), personId: v.id("users"), on: v.boolean() },
+    returns: v.null(),
+    handler: async (ctx, { userId, personId, on }) => {
+      const me = await requireActiveUser(ctx, userId);
+      await requireAdminUser(ctx, me._id);
+      return await switchPerson(ctx, personId, on);
+    },
+  }),
+);

@@ -9,8 +9,9 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { action, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
-import { requireAdmin } from "../admins/access";
+import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { actingArg, sessionAction, sessionMutation, sessionQuery } from "../lib/userActions";
+import { requireAdmin, requireAdminAs } from "../admins/access";
 import { createError, readConvexErrorData } from "../lib/errors";
 import { MAX_RELEASES, MAX_RELEASE_NOTES, MAX_ROLLOUT_COMMUNITIES } from "../lib/listCaps";
 import { newestOffered, releasesBehind } from "../../lib/evidence-libraries/runtime-position";
@@ -64,7 +65,12 @@ const currentRollout = (ctx: QueryCtx) => ctx.db.query("evidenceLibraryRollouts"
 const isBusy = (rollout: Doc<"evidenceLibraryRollouts"> | null) => rollout?.state === "running" || rollout?.state === "failed";
 
 /** Everything the page shows. */
-export const overview = query({
+export const { browser: overview, delegated: overviewForAccess } = sessionQuery({
+  connection: {
+    path: "evidenceLibraries/releases:overview",
+    description:
+      "Gives where every live community's software stands. `releases` are the releases of the community software, newest first, each with its `commit`, when it was published, whether it is a `prerelease` (held back from communities) and its notes, and `databaseChanges` where it changes a community's database. `latest` is the newest one this deployment offers. `communities` are the live communities, smallest first, each with the commit it runs, its record count and its address. `rollout` is the update under way or last run, or null: its `target`, the communities in its `queue`, how many are `done` and `skipped`, its `state` (running, failed, stopped or finished), whether it is `stopping` after the current one, the `failure` it stopped at, and the `stage` of the community being updated.",
+  },
   args: {},
   returns: releasesOverviewValidator,
   handler: async (ctx) => {
@@ -148,10 +154,10 @@ export const syncCatalog = internalAction({
 });
 
 export const readForChange = internalQuery({
-  args: { commit: v.string() },
+  args: { commit: v.string(), ...actingArg },
   returns: v.number(),
-  handler: async (ctx, { commit }) => {
-    await requireAdmin(ctx);
+  handler: async (ctx, { commit, actingAs }) => {
+    await requireAdminAs(ctx, actingAs);
     const row = await ctx.db.query("evidenceLibraryReleaseCatalog").withIndex("by_commit", (q) => q.eq("commit", commit)).first();
     if (!row) throw createError("NOT_FOUND", "That release isn't listed any more");
     return row.releaseId;
@@ -170,12 +176,18 @@ export const recordChannel = internalMutation({
 });
 
 /** Promotes a release, or pulls one back. */
-export const setChannel = action({
+export const { browser: setChannel, delegated: setChannelForAccess } = sessionAction({
+  connection: {
+    path: "evidenceLibraries/releases:setChannel",
+    description:
+      "Promotes a release of the community software or pulls one back, by its `commit` as evidenceLibraries/releases:overview lists it: `prerelease` false offers it to communities, true holds it back. It changes the release on GitHub, which every deployment of Openscholar reads, so a promoted release is offered to production's communities too, and their owners can update to it at once. Nothing is updated by this call itself. Do it only when the person asked for this release by name.",
+    outsideEffect: true,
+  },
   args: { commit: v.string(), prerelease: v.boolean() },
   returns: v.null(),
-  handler: async (ctx, { commit, prerelease }): Promise<null> => {
+  handler: async (ctx, { commit, prerelease }, acting): Promise<null> => {
     await refuseApps(ctx);
-    const releaseId: number = await ctx.runQuery(internal.evidenceLibraries.releases.readForChange, { commit });
+    const releaseId: number = await ctx.runQuery(internal.evidenceLibraries.releases.readForChange, { commit, ...acting });
     await setRuntimeReleasePrerelease({ token: githubToken(), releaseId, prerelease });
     await ctx.runMutation(internal.evidenceLibraries.releases.recordChannel, { commit, prerelease });
     return null;
@@ -183,10 +195,10 @@ export const setChannel = action({
 });
 
 export const readRolloutTarget = internalQuery({
-  args: {},
+  args: actingArg,
   returns: v.object({ target: v.string(), startedByClerkUserId: v.string() }),
-  handler: async (ctx) => {
-    const admin = await requireAdmin(ctx);
+  handler: async (ctx, { actingAs }) => {
+    const admin = await requireAdminAs(ctx, actingAs);
     const latest = newestOffered(await readCatalog(ctx), offersPrereleases());
     if (!latest) throw createError("CONFLICT", "No release is offered yet");
     return { target: latest.commit, startedByClerkUserId: admin.clerkId };
@@ -212,12 +224,18 @@ export const createRollout = internalMutation({
 });
 
 /** Starts moving every community that's behind onto the newest release offered, or just one of them. */
-export const startRollout = action({
+export const { browser: startRollout, delegated: startRolloutForAccess } = sessionAction({
+  connection: {
+    path: "evidenceLibraries/releases:startRollout",
+    description:
+      "Starts updating live communities to the newest release offered (`latest` in evidenceLibraries/releases:overview): every community that's behind it, one at a time and smallest first, or only the one named by `libraryId`. Each update restarts that community's site on the new software, and updates only go forward: going back is done by hand on the server. It goes on by itself once started and stops at the first failure; read evidenceLibraries/releases:overview for how far it is, and evidenceLibraries/releases:steerRollout steers it. Refused while another update is running or stopped at a failure, and when nothing is behind. These are other people's live sites, so start one only when the person asked for the update, and say which communities it will reach.",
+    outsideEffect: true,
+  },
   args: { libraryId: v.optional(v.id("evidenceLibraries")) },
   returns: v.null(),
-  handler: async (ctx, { libraryId }): Promise<null> => {
+  handler: async (ctx, { libraryId }, acting): Promise<null> => {
     await refuseApps(ctx);
-    const { target, startedByClerkUserId }: { target: string; startedByClerkUserId: string } = await ctx.runQuery(internal.evidenceLibraries.releases.readRolloutTarget, {});
+    const { target, startedByClerkUserId }: { target: string; startedByClerkUserId: string } = await ctx.runQuery(internal.evidenceLibraries.releases.readRolloutTarget, acting);
     const targetImage = await resolveRuntimeImage({ commit: target, githubToken: githubToken() });
     if (!targetImage) throw createError("CONFLICT", "That release's software image could not be read right now");
     await ctx.runMutation(internal.evidenceLibraries.releases.createRollout, { target, targetImage, startedByClerkUserId, ...(libraryId ? { libraryId } : {}) });
@@ -337,7 +355,13 @@ export const startCommunity = internalAction({
 });
 
 /** The buttons on the rollout: stop after this one, skip the failed one, try it again, stop, or put the finished one away. */
-export const steerRollout = mutation({
+export const { browser: steerRollout, delegated: steerRolloutForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/releases:steerRollout",
+    description:
+      "Steers the update of communities that evidenceLibraries/releases:overview gives as `rollout`. `stopAfterThis` lets the community being updated finish and updates no more. After a failure, `retry` tries the failed community again, `skip` leaves it as it is and goes on to the next, and `stop` ends the update there. `dismiss` puts a finished or stopped update away. Refused when the update isn't in the state the step is for; with no update there, it does nothing.",
+    outsideEffect: true,
+  },
   args: { action: v.union(v.literal("stopAfterThis"), v.literal("skip"), v.literal("retry"), v.literal("stop"), v.literal("dismiss")) },
   returns: v.null(),
   handler: async (ctx, { action: steer }) => {

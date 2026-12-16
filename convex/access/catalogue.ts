@@ -6,7 +6,7 @@
  * and a refused call's arguments read it, never an ordinary call.
  */
 import { v } from "convex/values";
-import { mayHold, CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
+import { mayHold, CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, administers, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
 import { permissions, type Permission } from "../../lib/agent-access";
 import { ranked, toolName } from "../../lib/assistant/actions";
 import { CHANGE_PAPERS_ARGUMENTS, changePapersTakes } from "../assistant/paperChanges";
@@ -133,6 +133,12 @@ function listed(): Listed[] {
   return all;
 }
 
+/**
+ * The actions that exist for a connection: site administration only where its person is one of Openscholar's admins
+ * (./calls.ts `authorize`). Anyone else, and the public catalogue, is told nothing of it under any search or name.
+ */
+const listedFor = (admin: boolean | undefined) => (admin ? listed() : listed().filter((entry) => !administers(entry.operation)));
+
 /** The names the catalogue has nothing to say about: for the check that every operation is described. */
 export const undescribed = () => {
   const known = new Set(listed().map((entry) => entry.path));
@@ -197,10 +203,10 @@ function whole(entry: Listed, held: readonly string[]) {
  * permissions don't reach, each with what it would need.
  */
 export const find = internalQuery({
-  args: { permissions: v.array(v.string()), keywords: v.optional(v.string()), names: v.optional(v.array(v.string())), missing: v.optional(v.boolean()) },
+  args: { permissions: v.array(v.string()), /** The person is an admin (./calls.ts `authorize`). */ admin: v.optional(v.boolean()), keywords: v.optional(v.string()), names: v.optional(v.array(v.string())), missing: v.optional(v.boolean()) },
   returns: v.object({ actions: v.optional(v.array(actionOut)), more: v.optional(v.array(v.string())), unknown: v.optional(v.array(v.string())), index: v.optional(v.array(lineOut)) }),
-  handler: async (_ctx, { permissions: held, keywords, names, missing }) => {
-    const all = listed();
+  handler: async (_ctx, { permissions: held, admin, keywords, names, missing }) => {
+    const all = listedFor(admin);
     const open = missing ? all : all.filter((entry) => !lacking(held, entry.operation.needs).length);
     // Words that are each an action's own name ask for those actions, and get them alone: a search by them would bring others whole too.
     const words = keywords?.trim().split(/[\s,]+/).filter(Boolean) ?? [];
@@ -234,10 +240,10 @@ export const find = internalQuery({
 
 /** One action whole, for a call it refused: what it takes comes back with the refusal. Null for a name that isn't an action's. */
 export const describe = internalQuery({
-  args: { permissions: v.array(v.string()), name: v.string() },
+  args: { permissions: v.array(v.string()), admin: v.optional(v.boolean()), name: v.string() },
   returns: v.union(v.null(), actionOut),
-  handler: async (_ctx, { permissions: held, name }) => {
-    const entry = listed().find((candidate) => candidate.path === name);
+  handler: async (_ctx, { permissions: held, admin, name }) => {
+    const entry = listedFor(admin).find((candidate) => candidate.path === name);
     return entry ? whole(entry, held) : null;
   },
 });
