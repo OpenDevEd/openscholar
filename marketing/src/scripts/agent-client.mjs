@@ -130,7 +130,7 @@ function showBrief({ brief, workspaces, moreWorkspaces }) {
 const withHelper = (agent) => "With this helper\n" +
   "Every command ends with --agent " + agent + ". run <action> --workspace <workspaceId> --args '<json>' runs an action, and change_papers, run_many and undo by their names. " +
   "--max-credits <n> sends its maxCredits. --request-id <id> sends its requestId: left out, the helper makes one up for each run.\n" +
-  "find <a few words> describes actions. upload <file> --for <purpose> --workspace <workspaceId> sends a file and prints its ID. " +
+  "find <a few words> describes actions, --names <a,b> those by name, and --missing adds the ones this connection lacks a permission for. upload <file> --for <purpose> --workspace <workspaceId> sends a file and prints its ID. " +
   "watch <action> --workspace <workspaceId> --args '<json>' reads again until the answer changes.";
 
 function showFound({ actions = [], more = [], unknown = [], index = [] }) {

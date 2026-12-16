@@ -55,8 +55,10 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
   const first = (await detailsOf(ctx, report._id)).metadata?.authors.find(isAuthor);
+  const workspace = await workspaceFrom(ctx, report.workspaceId);
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
+    workspace: workspace.organization ? workspace.name : null,
     stage: stageOf(report, humanReview),
     ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await activatingOwner(ctx, report)) && { free: true }),
     ...(report.voucher && { code: report.voucher }),
@@ -100,7 +102,7 @@ export const { browser: page, delegated: pageForAccess } = sessionQuery({
     description:
       "Lists the reports Openscholar's reviewers work on, eight to a page: every report whose checks have run, in every workspace, or one workspace's with `workspace`, its ID. " +
       "`show` keeps one stage (review, ready, live, failed or declined), and review is the ones that want a reviewer now: waiting for review, failed with their author asking for one (`asked`), and live with changes waiting (`changes` review). `q` keeps those whose title, key, DOI or signer holds its words, and a report's key finds it however old it is. `sort` is newest, oldest or title, by when each last changed. " +
-      "`page` counts from 1. The answer says how many `pages` and reports (`total`) the list holds, and `counts`, how many each `show` would keep. Each row has the report's `key`, which the other reviewing actions take, its `stage`, `free` when approving it puts it live at once because nothing is left to pay, and `due`, what is left to pay in US dollars. reports/review:get reads one whole.",
+      "`page` counts from 1. The answer says how many `pages` and reports (`total`) the list holds, and `counts`, how many each `show` would keep. Each row has the report's `key`, which the other reviewing actions take, its `stage`, who signed it (`signer`) and the organization whose workspace it is in (`workspace`, null for its owner's own), `free` when approving it puts it live at once because nothing is left to pay, and `due`, what is left to pay in US dollars. reports/review:get reads one whole.",
   },
   args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()), /** The workspace whose reports it lists; without, every one's. An ID that is no workspace's lists none. */ workspace: v.optional(v.string()) },
   returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields) }),
@@ -149,7 +151,7 @@ export const { browser: get, delegated: getForAccess } = sessionQuery({
   connection: {
     path: "reports/review:get",
     description:
-      "Reads one report as a reviewer does, by its key: its details as read from its PDF and corrected (`metadata`), each check's answer with how sure the model was and why (`results`), what its author wrote when asking for a review (`reviewRequest`), changes to a live report that wait to be decided (`correction`, with their own `metadata`, `results` and `at`), who it belongs to (`owner`, and `workspace` when an organization's), its licence and who may get its PDF (`fileAccess`), its `bill`, every reviewer's word on it so far (`reviews`) and the emails sent about it (`emails`). " +
+      "Reads one report as a reviewer does, by its key: its details as read from its PDF and corrected (`metadata`), each check's answer with how sure the model was and why (`results`), what its author wrote when asking for a review (`reviewRequest`), changes to a live report that wait to be decided (`correction`, with their own `metadata`, `results` and `at`), who it belongs to (`owner`, and `workspace` when an organization's), its licence and who may get its PDF (`fileAccess`), its `bill`, every reviewer's word on it so far (`reviews`) and the emails written about it (`emails`, with `failed` on one that couldn't be sent, which nobody received). " +
       "`stage` says where it stands: review waits for a reviewer; failed was stopped by a check, with `asked` when its author asked for a review anyway; ready is its author's to pay for and put live; live; declined, with `withdrawn` when it was live first; draft while its author is still working on it. `humanReview` says whether its workspace sends every report to a reviewer, or only the ones a check flagged. " +
       "`pdf.url` and `coverUrl` open on Openscholar's own pages for a signed-in reviewer: reports/review:file gives an address a connection can fetch the PDF from. `pdfAt` and `updatedAt` are what reports/review:decide takes as `seenPdfAt` and `seenAt`. Null for a key no report has.",
   },
@@ -160,11 +162,10 @@ export const { browser: get, delegated: getForAccess } = sessionQuery({
     await requireAdmin(ctx);
     const report = await byKey(ctx, key);
     if (!report) return null;
-    const [details, humanReview, owner, workspace, reviews, emails] = await Promise.all([
+    const [details, humanReview, owner, reviews, emails] = await Promise.all([
       detailsOf(ctx, report._id),
       humanReviewOf(ctx, report.workspaceId),
       ctx.db.get("users", report.ownerId),
-      workspaceFrom(ctx, report.workspaceId),
       ctx.db.query("reportReviews").withIndex("by_reportId", (q) => q.eq("reportId", report._id)).order("desc").take(REVIEWS_SHOWN),
       ctx.db.query("reportEmails").withIndex("by_reportId", (q) => q.eq("reportId", report._id)).order("desc").take(REVIEWS_SHOWN),
     ]);
@@ -177,7 +178,6 @@ export const { browser: get, delegated: getForAccess } = sessionQuery({
       bill: await billFor(ctx, report),
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
-      workspace: workspace.organization ? workspace.name : null,
       series: await seriesFor(ctx, report).then(({ name, publisher }) => ({ name, publisher })),
       signedAt: report.signedAt,
       licence: licenceOf(report),
@@ -242,7 +242,7 @@ export const { browser: decide, delegated: decideForAccess } = sessionMutation({
     description:
       "Gives a reviewer's word on a report, whatever its checks said and whether or not its author asked. approve is for one in review or failed: its author may then pay for it and put it live, and one with nothing to pay (`free`) goes live at once. decline is for one not yet live. withdraw is for a live one: its DOI can't be removed, so its page and its registrars say it was withdrawn, and its PDF stops being served. reinstate puts a withdrawn one live again. " +
       "`note` is what the author is told with a decline or a withdrawal. `seenPdfAt` is the `pdfAt` of the report as it was read, and is required once it has a PDF: a word is never taken for a PDF uploaded since. `seenAt` is its `updatedAt` as read, and the call is refused when another reviewer or the author changed the report meanwhile, so read it again first. " +
-      "The author is emailed each decision but an approval that leaves something to pay, which they see on their Publish page. A decision is recorded with the reviewer's name and can't be taken back, only followed by another.",
+      "The author is emailed each decision: an approval says the report is theirs to pay for and put live, and one that went live at once says it is live. The answer holds nothing: reports/review:get shows the report's new `stage`, the decision among its `reviews` and the email among its `emails`. A decision is recorded with the reviewer's name and can't be taken back, only followed by another.",
     outsideEffect: true,
   },
   args: { key: v.string(), decision: v.union(v.literal("approve"), v.literal("decline"), v.literal("withdraw"), v.literal("reinstate")), seenPdfAt: v.optional(v.number()), /** The report as the reviewer had it open, by when it last changed. */ seenAt: v.optional(v.number()), note: v.optional(v.string()) },

@@ -132,6 +132,11 @@ ${Object.entries(permissionPresets).map(([name, items]) => "- **" + name + "** â
 Two more permissions are switched on one at a time on that page, never by a
 preset, so name the one a task needs: ${offered(Object.keys(standing), false).map(key => permissions[key]).join(" and ")}.
 
+Someone who is an admin of Openscholar itself is offered one more there,
+${permissions.admin}: reviewing the reports sent to the series and changing what
+is set for everyone. It covers all of Openscholar whichever workspaces are
+ticked, and only a connection that has it is told its actions.
+
 ## The guide
 
 The helper installs one guide, [${skill.slug}](${at("/skills/" + skill.slug + "/SKILL.md")}), which says when to use

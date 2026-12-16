@@ -10,7 +10,7 @@ export const { browser: presetPicks, delegated: presetPicksForAccess } = session
   connection: {
     path: "aiModelConfig/queries:presetPicks",
     description:
-      "Gives what each of the four presets people choose between (cheap, fast, balanced, intelligent) runs every AI task on: for each task the model, with its `_id`, name and prices, and the reasoning effort. A task whose model is missing, hidden or retired shows `model: null`, and people on that preset then run it on Balanced's.",
+      "Gives what each of the four presets people choose between (cheap, fast, balanced, intelligent) runs every AI task on: for each task the model, with its `_id`, name and prices, and the reasoning effort. Prices are the model's own, in US dollars for a million tokens: what a paper costs to screen in credits is in screening/screenings:models, under the same `modelId`. Both screening tasks read a paper for a yes or no to each question asked of it: `screenAll` is Screen all on a search's results and the yes or no questions of an extraction, and `screening` a batch of results screened on the search page. A task whose model is missing, hidden or retired shows `model: null`, and people on that preset then run it on Balanced's.",
   },
   args: {},
   returns: presetPicksValidator,
