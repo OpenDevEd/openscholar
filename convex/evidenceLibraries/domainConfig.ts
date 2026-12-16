@@ -68,6 +68,64 @@ export function readReservedDomainSuffixes(
   ].filter(Boolean);
 }
 
+/** The addresses another proxy serves for a community, each with the secret that proxy sends. */
+export const PROXIED_ADDRESSES_ENV = "EL_PROXIED_ADDRESSES";
+/** What the other proxy adds to every request it forwards, and our proxy's route for it requires. */
+export const PROXIED_SECRET_HEADER = "X-Origin-Secret";
+export const PROXIED_HOST_HEADER = "X-Public-Host";
+
+export type ProxiedAddress = { host: string; secret: string };
+
+const PROXIED_SECRET = /^[A-Za-z0-9_-]{32,256}$/u;
+const PROXIED_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;
+
+/**
+ * An address somebody else's proxy serves for a community: their DNS and
+ * their certificate, with every request forwarded to the community's platform
+ * address. Nothing about such a name can be read from its records, and our
+ * proxy holds no certificate for it, so it is named here by whoever set the
+ * forwarding up, as JSON: `{"library.example.org":"<secret>"}`. A value that
+ * does not read names no address, so a slip here never breaks an ordinary
+ * domain.
+ */
+export function readProxiedAddress(
+  host: string,
+  env: Environment = process.env,
+): ProxiedAddress | null {
+  const raw = env[PROXIED_ADDRESSES_ENV]?.trim();
+  if (!raw) return null;
+  let named: unknown;
+  try {
+    named = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof named !== "object" || named === null || Array.isArray(named)) {
+    return null;
+  }
+  const wanted = host.trim().toLowerCase().replace(/\.$/u, "");
+  if (!PROXIED_HOST.test(wanted) || !Object.prototype.hasOwnProperty.call(named, wanted)) return null;
+  const secret = (named as Record<string, unknown>)[wanted];
+  return typeof secret === "string" && PROXIED_SECRET.test(secret)
+    ? { host: wanted, secret }
+    : null;
+}
+
+/**
+ * Whether a claimed host names its library: our proxy serves it there, or
+ * another proxy was proven to forward it there. One only claimed, or dropped
+ * since, names no library.
+ */
+export function domainNamesLibrary(
+  row: { host: string; attachedAt?: number; activatedAt?: number },
+  env: Environment = process.env,
+): boolean {
+  return (
+    row.attachedAt !== undefined ||
+    (row.activatedAt !== undefined && readProxiedAddress(row.host, env) !== null)
+  );
+}
+
 export function verificationRecordName(host: string): string {
   return `${VERIFICATION_RECORD_PREFIX}.${host}`;
 }

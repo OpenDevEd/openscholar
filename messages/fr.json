@@ -2844,6 +2844,7 @@
       "addWww": "Ajouter {host}",
       "recordsHeading": "Enregistrements DNS à ajouter",
       "recordsHint": "Add each record shown where you manage the domain, then check again.",
+      "proxiedHint": "Le proxy d'un autre site sert cette adresse, il n'y a donc aucun enregistrement DNS à ajouter. Cliquez sur Vérifier le DNS dès qu'il redirige les visiteurs vers cette communauté.",
       "copyName": "Copier le nom {type}",
       "copyValue": "Copier la valeur {type}",
       "copied": "Copié",

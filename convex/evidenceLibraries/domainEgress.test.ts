@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createProxiedAddressFetch,
+  createProxiedPublicFetch,
   DomainEgressRefused,
   DomainEgressUnavailable,
   readOwnProxyAddresses,
@@ -180,5 +182,78 @@ describe("readOwnProxyAddresses", () => {
     await expect(
       readOwnProxyAddresses(createFetch({ offline: true })),
     ).rejects.toBeInstanceOf(DomainEgressUnavailable);
+  });
+});
+
+describe("an address another proxy serves", () => {
+  const address = { host: "portal.example.edu", secret: "s".repeat(40) };
+  const platformOrigin = "https://portal-lib.libraries.example.test";
+
+  it("is reached at the platform address, as that proxy reaches it", async () => {
+    const seen: { url: string; init?: RequestInit }[] = [];
+    const client = createProxiedAddressFetch({
+      address,
+      platformOrigin,
+      fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        seen.push({ url: String(input), init });
+        return new Response(null, {
+          status: 307,
+          headers: { location: `https://${address.host}/api/admin/sign-in` },
+        });
+      }) as typeof fetch,
+    });
+
+    const response = await client(`https://${address.host}/admin?tab=1`, {
+      headers: { accept: "text/html" },
+    });
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.url).toBe(`${platformOrigin}/admin?tab=1`);
+    const headers = new Headers(seen[0]!.init?.headers);
+    expect(headers.get("x-origin-secret")).toBe(address.secret);
+    expect(headers.get("x-public-host")).toBe(address.host);
+    expect(headers.get("accept")).toBe("text/html");
+    // The answer is the library's own, never the page a redirect leads to.
+    expect(seen[0]!.init?.redirect).toBe("manual");
+    expect(response.status).toBe(307);
+  });
+
+  it("carries the secret to no other address", async () => {
+    const fetchImpl = vi.fn(async () => new Response("ok"));
+    const client = createProxiedAddressFetch({
+      address,
+      platformOrigin,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await expect(client("https://elsewhere.example.org/admin")).rejects.toThrow(
+      DomainEgressRefused,
+    );
+    await expect(client(`http://${address.host}/admin`)).rejects.toThrow(
+      DomainEgressRefused,
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("is asked through the other proxy, whose own errors are no answer", async () => {
+    let status = 200;
+    const seen: string[] = [];
+    const client = createProxiedPublicFetch({
+      address,
+      fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        seen.push(String(input));
+        expect(new Headers(init?.headers).has("x-origin-secret")).toBe(false);
+        return new Response("body", { status });
+      }) as typeof fetch,
+    });
+
+    expect((await client(`https://${address.host}/api/library-config/health`)).status).toBe(200);
+    expect(seen).toEqual([`https://${address.host}/api/library-config/health`]);
+    status = 404;
+    expect((await client(`https://${address.host}/x`)).status).toBe(404);
+    for (status of [429, 502, 503]) {
+      await expect(client(`https://${address.host}/x`)).rejects.toThrow(
+        DomainEgressUnavailable,
+      );
+    }
   });
 });

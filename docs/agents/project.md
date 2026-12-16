@@ -163,6 +163,13 @@ development Convex service.
   or taken down only where Convex sets `EL_INDEXNOW=true`: prod. Never set it on
   shared dev or e2e, whose communities must not announce themselves. A community
   takes the setting at its next activation.
+- A community can use an address whose DNS we don't hold, when another proxy
+  forwards it to the community's platform address with `X-Origin-Secret` and
+  `X-Public-Host`. Convex's `EL_PROXIED_ADDRESSES`, JSON of host to secret,
+  names those addresses. Our proxy never holds one: the owner adds it under
+  Domain, and Check DNS and activation ask it through the other proxy, so that
+  proxy must let our server's requests through. Each needs its own route file
+  on the server, as Jimma's `jimma-proxied-address.yaml` shows.
 - new-el's `coolify` branch and the tenants it runs are off limits. Never
   touch, push to, or use them as a reference; see new-el's
   `docs/agents/project.md`.

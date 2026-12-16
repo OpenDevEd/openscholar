@@ -28,11 +28,16 @@ import {
   readAgreedIssuers,
   readsAsApex,
 } from "./dnsClient";
-import { DomainEgressRefused, DomainEgressUnavailable } from "./domainEgress";
+import {
+  createProxiedPublicFetch,
+  DomainEgressRefused,
+  DomainEgressUnavailable,
+} from "./domainEgress";
 import { openPinnedDomainClient } from "./domainEgressNode";
 import {
   readCustomDomainApexIpv4,
   readCustomDomainTarget,
+  readProxiedAddress,
   readReservedDomainSuffixes,
   verificationRecordName,
   verificationRecordValue,
@@ -580,27 +585,35 @@ async function readAnswerGate(input: {
   liveRevisionKey: string | null;
   renewLease: () => Promise<void>;
 }): Promise<DomainOutcome> {
-  // CAA can change after a domain is attached. Read it before HTTPS so a
-  // blocked renewal has a useful answer instead of looking unreachable for
-  // ever.
-  if ((await readCaaGate(input.host, input.renewLease)) === "blocked") {
-    return { state: "failed", failure: "caa-blocked" };
-  }
-  // Where the domain points is settled first, because it is conclusive on
-  // its own: a domain repointed somewhere else, or at an address inside our
-  // own network, has stopped working before an HTTPS probe is attempted.
-  let pinned: typeof fetch;
-  try {
-    pinned = await openPinnedDomainClient({ host: input.host });
-  } catch (error) {
-    if (error instanceof DomainEgressRefused) {
-      return { state: "failed", failure: "wrong-target" };
+  // An address another proxy serves has no records or certificate of ours to
+  // read. It is asked the way a visitor reaches it, which is the only proof
+  // that proxy still forwards to this library.
+  const proxied = readProxiedAddress(input.host);
+  let client: typeof fetch;
+  if (proxied) {
+    client = createProxiedPublicFetch({ address: proxied });
+  } else {
+    // CAA can change after a domain is attached. Read it before HTTPS so a
+    // blocked renewal has a useful answer instead of looking unreachable for
+    // ever.
+    if ((await readCaaGate(input.host, input.renewLease)) === "blocked") {
+      return { state: "failed", failure: "caa-blocked" };
     }
-    throw error;
+    // Where the domain points is settled first, because it is conclusive on
+    // its own: a domain repointed somewhere else, or at an address inside our
+    // own network, has stopped working before an HTTPS probe is attempted.
+    try {
+      client = await openPinnedDomainClient({ host: input.host });
+    } catch (error) {
+      if (error instanceof DomainEgressRefused) {
+        return { state: "failed", failure: "wrong-target" };
+      }
+      throw error;
+    }
   }
   const address = await probeEvidenceLibraryAddress({
     targetBaseUrl: `https://${input.host}`,
-    fetchImpl: pinned,
+    fetchImpl: client,
     ...(input.runtimeCommit && input.liveRevisionKey
       ? {
           expectedRuntimeRoute: {
@@ -720,6 +733,7 @@ export const checkDomains = action({
           ...(row.attached ? { attachedAt: 1 } : {}),
           ...(row.deploymentPending ? { deploymentPending: true } : {}),
           ...(row.removing ? { removing: true } : {}),
+          ...(readProxiedAddress(row.host) ? { proxied: true } : {}),
         });
         if (step === "blocked") {
           await release(row.domainId);

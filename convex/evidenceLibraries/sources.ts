@@ -11,6 +11,7 @@ import { LIBRARY_SOURCE_MAX } from "../../lib/evidence-libraries/source-address"
 import { LIBRARY_KEYS_WINDOW } from "../paperSets/libraryKeys";
 import type { librarySourceValidator } from "./validators";
 import { internalQuery, query } from "../lib/functions";
+import { domainNamesLibrary } from "./domainConfig";
 import { readLibraryRuntimeTarget } from "./runtimeTarget";
 import { createError } from "../lib/errors";
 
@@ -25,8 +26,7 @@ export async function libraryAt(ctx: Pick<QueryCtx, "db">, origin: string): Prom
   } catch {
     return null;
   }
-  // A domain counts once the proxy serves it: one only claimed, or dropped since, names no library.
-  const domain = (await ctx.db.query("evidenceLibraryDomains").withIndex("by_host", (q) => q.eq("host", host)).take(DOMAIN_CLAIMS_READ)).find((claim) => claim.attachedAt !== undefined);
+  const domain = (await ctx.db.query("evidenceLibraryDomains").withIndex("by_host", (q) => q.eq("host", host)).take(DOMAIN_CLAIMS_READ)).find((claim) => domainNamesLibrary(claim));
   if (domain) return domain.libraryId;
   const binding = await ctx.db.query("evidenceLibraryRuntimeBindings").withIndex("by_targetBaseUrl", (q) => q.eq("targetBaseUrl", `https://${host}`)).first();
   return binding?.libraryId ?? null;
