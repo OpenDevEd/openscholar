@@ -7,6 +7,7 @@ import {
 import { v } from "convex/values";
 import { createError } from "../lib/errors";
 import { requireEvidenceLibraryAccess, requireLibraryWorkspace } from "./access";
+import { actingArg, signedInAs } from "../lib/userActions";
 import {
   isEvidenceLibraryAddressFree,
   readEvidenceLibraryAddressCandidates,
@@ -74,10 +75,10 @@ export const readPlatformMoveCandidates = internalQuery({
 
 /** Candidates for a move an owner asked for. */
 export const readOwnerMoveCandidates = internalQuery({
-  args: { libraryId: v.id("evidenceLibraries") },
+  args: { libraryId: v.id("evidenceLibraries"), ...actingArg },
   returns: evidenceLibraryMoveCandidatesValidator,
   handler: async (ctx, args) => {
-    await requireEvidenceLibraryAccess(ctx, args.libraryId, "manage");
+    await requireEvidenceLibraryAccess(await signedInAs(ctx, args.actingAs), args.libraryId, "manage");
     return await readMoveCandidates(ctx, args.libraryId);
   },
 });

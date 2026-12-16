@@ -133,6 +133,7 @@ export const draftAction = defineUserQuery({
       problems: await problemsOf(signedIn, libraryId, read.sections),
       // Its failures are its owners', as the page shows them only to them, and only those of putting the draft live, checking it or restoring a version.
       ...(read.editable && read.operation?.status === "failed" && DRAFT_OPERATIONS.has(read.operation.kind) ? { failed: failureOf(read.operation) } : {}),
+      ...(read.editable && read.operation && (read.operation.status === "queued" || read.operation.status === "running") && DRAFT_OPERATIONS.has(read.operation.kind) ? { underway: { operationId: read.operation._id, kind: read.operation.kind, stage: read.operation.stage } } : {}),
     };
   },
 });
@@ -175,10 +176,13 @@ const DRAFT_OPERATIONS = new Set(["setup", "publish", "validate", "rollback"]);
 
 /** A failed attempt to put a draft live, as the page tells its owner: hosting details stay in the operation's record. */
 const HOSTING_FAILED = "The hosting step failed. It can be tried again on the community's page.";
-function failureOf(operation: { kind: string; error?: { code?: string; message?: string }; issues?: Array<{ pointer: string; message: string; code?: string }> }) {
+function failureOf(operation: { _id: Id<"evidenceLibraryConfigOperations">; kind: string; retryable: boolean; error?: { code?: string; message?: string }; issues?: Array<{ pointer: string; message: string; code?: string }> }) {
   const error = publicOperationErrorMessage(operation.error, HOSTING_FAILED);
   return {
+    operationId: operation._id,
     kind: operation.kind,
+    // A first launch is tried again whole (./mutations.ts `retrySetup`); a later one only while what it saved still fits.
+    retryable: operation.kind === "setup" || operation.retryable,
     ...(error ? { error } : {}),
     issues: (operation.issues ?? []).map(({ pointer, message, code }) => ({ pointer, message: publicOperationErrorMessage({ code, message }, HOSTING_FAILED) ?? message })),
   };
@@ -368,7 +372,7 @@ export const addMemberAction = defineUserMutation({
   path: "evidenceLibraries/assistant:addMember",
   description:
     "Gives a member of the community's organization a role on it, for an owner: editor (changes its records) or creator (adds them), by the email organizations/queries:members lists them with. " +
-    "Someone outside the organization is invited on the community's page. Asks the person first.",
+    "Someone outside the organization is invited with evidenceLibraries/assistant:invite. Asks the person first.",
   args: { libraryId: v.id("evidenceLibraries"), email: v.string(), role: roleValidator },
   returns: v.null(),
   ...teamChange,
@@ -934,7 +938,9 @@ export const putLiveAction = defineUserMutation({
     await refuseApps(ctx);
     const signedIn = await signedInFor(ctx, actor, libraryId);
     const library = await ctx.db.get("evidenceLibraries", libraryId);
-    if (library?.state !== "active") throw createError("CONFLICT", "The community isn't live yet. Its first setup is done on its configuration page.");
+    // A first launch builds a site, and is a connection's to start (lib/access-operations.ts `toldCall`): the built-in assistant leaves it to the page.
+    const launches = library?.state === "provisioning" && actor.accessCall !== undefined;
+    if (library?.state !== "active" && !launches) throw createError("CONFLICT", "The community isn't live yet. Its first setup is done on its configuration page.");
     // The page's Activate is off while a card flags something.
     const problems = await problemsOf(signedIn, libraryId, (await draftOf(signedIn, libraryId)).sections);
     if (problems.length) throw createError("VALIDATION_ERROR", `The draft can't go live while its page flags ${problems.map(({ card, problem }) => `${problem} on ${card}`).join(", ")}. Fix those first.`);

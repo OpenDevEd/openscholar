@@ -20,7 +20,7 @@ export function agentBrief({ person, name, held, monthlyCredits, used, settings,
       "A screening gives a set of papers to reviewers, people and AI models, who vote to include or exclude each against criteria. An extraction asks the same questions of every paper in a set and gives a table of answers, with the passage an answer rests on where the model quoted one.\n" +
       "A report is a PDF published in a series, with a DOI. Its author signs an agreement, uploads the PDF, corrects the details read from it and runs the series' checks. It goes live once it is paid for and, where the series asks, a reviewer has approved it. A live report is corrected in place." +
       (may("people") ? "\nAn organization has admins and members. An item can be shared with guests from outside its workspace, and moved to another workspace." : "") +
-      (may("communities") ? "\nAn Evidence Community is a public site of records that a team runs. Its settings are edited as a draft, and nothing is public until the draft is put live." : ""),
+      (may("communities") ? "\nAn Evidence Community is a public site of records that a team runs. Its settings are edited as a draft, and nothing is public until the draft is put live. Putting a new community's draft live launches its site, which takes a few minutes. A domain of the person's own serves it only once its DNS records are set where that domain is managed, which Openscholar can't do." : ""),
 
     "What this connection may do\n" +
       held.map((key) => permissions[key]).join(". ") +
@@ -41,7 +41,7 @@ export function agentBrief({ person, name, held, monthlyCredits, used, settings,
 
     "Done on Openscholar's own pages, never through a connection\n" +
       "Entering keys and credentials, connecting Zotero or Zenodo, buying credits or a plan, deleting an organization, taking a community down, and changing this connection. Give the person the page's address.\n" +
-      `Its pages are at ${app}: the library at /library, screenings at /screening and one at /screening/<its ID>, extractions at /extraction and one at /extraction/<its ID>, reports at /publish and one at /publish?report=<its key>, plans, credits and cards at /settings/billing, and connections at /settings/connections.` +
+      `Its pages are at ${app}: the library at /library, screenings at /screening and one at /screening/<its ID>, extractions at /extraction and one at /extraction/<its ID>, reports at /publish and one at /publish?report=<its key>,${may("communities") ? " communities at /evidence-communities and one's settings at /evidence-communities/<its ID>/configuration," : ""} plans, credits and cards at /settings/billing, and connections at /settings/connections.` +
       (organizations.length
         ? ` Those are the pages of the person's own workspace. An organization's are the same under its own address, its plan, credits and cards among them: ${organizations.map((one) => `${one.name} under /o/${one.slug}`).join(", ")}.`
         : ""),

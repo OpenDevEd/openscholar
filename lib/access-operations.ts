@@ -139,6 +139,21 @@ include("evidenceLibraries/assistant", "editDraft addMember setVisibility change
 include("evidenceLibraries/assistant", "invite answerInvitation startLibrary syncSource trySourceSubject addPapers removeAddedPaper setAddedPapersSettings", "action", ["communities"]);
 include("evidenceLibraries/assistant", "runningCollections runningInstitutions runningPublications runningPublication previewPapers addedPapers", "action", ["communities"], "ForAssistant", false);
 include("evidenceLibraries/uploads", "place clear", "action", ["communities"], "ForAccess");
+// Launching a community, its addresses, domains and versions, and sharing it with an organization: the pages' own functions, run for the person.
+include("evidenceLibraries/mutations", "retrySetup", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/configurationDeployment", "retryConfigurationDeployment", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/addressActions", "moveLibraryAddress", "action", ["communities"], "ForAccess");
+include("evidenceLibraries/domains", "listDomains", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/domains", "chooseMainAddress stageMainDomainRemoval", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/domainActions", "addDomain checkDomains removeDomain", "action", ["communities"], "ForAccess");
+include("evidenceLibraries/versions", "listVersionRows", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/versions", "startRuntimeUpdate restoreRevision setDomainPrimary", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/updates", "check", "action", ["communities"], "ForAccess", false);
+include("evidenceLibraries/updates", "getAddressNotice", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/digests/manualActions", "send", "action", ["communities"], "ForAccess");
+include("evidenceLibraries/organizationGrants", "grantable", "query", ["communities"], "ForAccess");
+include("evidenceLibraries/organizationGrants", "grant changeRole remove", "mutation", ["communities"], "ForAccess");
+include("evidenceLibraries/invitationActions", "inviteOrganization", "action", ["communities"], "ForAccess");
 include("evidenceLibraries/applications", "apply withdraw hide accept decline setOpen", "mutation", ["communities"]);
 include("evidenceLibraries/applications", "mine standing", "query", ["read"]);
 include("evidenceLibraries/applications", "waiting waitingCounts", "query", ["communities"]);
@@ -263,9 +278,10 @@ export const bulkNeeds = (of: string) => (of === "change_papers" ? CHANGE_PAPERS
 
 /**
  * Actions told the call of the connection that runs them, where no policy tells them already (convex/access/http.ts):
- * a report's PDF sent or read again by a connection emails nobody that its details are ready (convex/reports/flow.ts `sentBy`).
+ * a report's PDF sent or read again by a connection emails nobody that its details are ready (convex/reports/flow.ts `sentBy`),
+ * and a draft community put live by one is launched, which the built-in assistant leaves to its page (convex/evidenceLibraries/assistant.ts `putLive`).
  */
-export const toldCall = new Set(["reports/flow:attachPdf", "reports/flow:readAgain", "reports/flow:addByline"]);
+export const toldCall = new Set(["reports/flow:attachPdf", "reports/flow:readAgain", "reports/flow:addByline", "evidenceLibraries/assistant:putLive"]);
 
 // Only the adapter may set these arguments.
 export const injected = new Set(["userId", "actingAs", "workspaceId", "stepId", "fromStep", "approved", "approvedCredits", "accessCall", "actor", "author", "__proto__", "constructor"]);

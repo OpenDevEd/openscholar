@@ -12,8 +12,6 @@ import { v } from "convex/values";
 import {
   internalMutation,
   internalQuery,
-  mutation,
-  query,
   type MutationCtx,
   type QueryCtx,
 } from "../lib/functions";
@@ -32,6 +30,7 @@ import {
 import { MAX_LIBRARY_DOMAINS } from "../lib/listCaps";
 import { dnsRecordsValidator, domainRowsValidator } from "./validators";
 import { refuseApps } from "../lib/auth";
+import { actingArg, sessionMutation, sessionQuery, signedInAs } from "../lib/userActions";
 
 /** One library may hold a small, fixed number of custom domains. */
 export const MAX_EVIDENCE_LIBRARY_DOMAINS = MAX_LIBRARY_DOMAINS;
@@ -74,15 +73,17 @@ export async function readEvidenceLibraryDomains(
 /**
  * The platform's own work on a library — finishing a removal the owner asked
  * for once their activation is live — runs with no signed-in owner. Only
- * internal functions accept `platform`, so no browser can ask for it.
+ * internal functions accept `platform`, so no browser can ask for it. An
+ * owner is the signed-in one, or the person a connection acts for
+ * (`actingAs`), which only internal functions accept too.
  */
 async function requireDomainLibraryAccess(
   ctx: QueryCtx | MutationCtx,
   libraryId: Id<"evidenceLibraries">,
-  platform: true | undefined,
+  by: { platform?: true; actingAs?: Id<"users"> },
 ): Promise<{ library: Doc<"evidenceLibraries">; clerkUserId: string }> {
-  if (!platform) {
-    return await requireEvidenceLibraryAccess(ctx, libraryId, "manage");
+  if (!by.platform) {
+    return await requireEvidenceLibraryAccess(await signedInAs(ctx, by.actingAs), libraryId, "manage");
   }
   const library = await ctx.db.get("evidenceLibraries", libraryId);
   if (!library) {
@@ -201,7 +202,15 @@ async function readRuntimeBinding(
 }
 
 /** Everything the Domain section shows. */
-export const listDomains = query({
+export const { browser: listDomains, delegated: listDomainsForAccess } = sessionQuery({
+  connection: {
+    path: "evidenceLibraries/domains:listDomains",
+    description:
+      "Reads the addresses of an Evidence Community, for an owner: `platformAddress`, the one Openscholar gave it, which always answers; `canonicalAddress`, the one it calls its own now; `mainAddress`, the one it will call its own once the draft is next put live; and its custom `domains`. " +
+      "Each domain has its `state`: added (saved, its DNS records not seen yet), pointing (the records reach the community), verified (ownership is proven too), active (the community answers there) or failed, with `failure` saying why (no-name, no-records, wrong-target, token-mismatch, host-taken, not-served, caa-blocked, tls-timeout). " +
+      "`records` are the DNS records to set where the domain's DNS is managed, each with its type, name and value: Openscholar can't set them. A `proxied` domain is served through another proxy and has none. `role` primary marks the domain that is the community's address now, `main` the one chosen for the next time the draft is put live, `removeOnActivate` one that goes then. " +
+      "`mainNeedsAttention` says the chosen main domain stopped working, so it won't be applied. A community not yet live has no domains.",
+  },
   args: { libraryId: v.id("evidenceLibraries") },
   returns: v.object({
     platformAddress: v.string(),
@@ -280,7 +289,13 @@ async function readLibraryDraft(
  * the next activation, so it goes live together with everything else and
  * signs visitors out only then.
  */
-export const chooseMainAddress = mutation({
+export const { browser: chooseMainAddress, delegated: chooseMainAddressForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/domains:chooseMainAddress",
+    description:
+      "Chooses the address an Evidence Community calls its own, for an owner: `domainId` of one of its domains whose state is active, or null for the address Openscholar gave it. The other addresses then redirect to it. " +
+      "It is saved at once and applied the next time the draft is put live (evidenceLibraries/assistant:putLive), with everything else; the community's address is also where its readers sign in, so they are signed out then. evidenceLibraries/domains:listDomains shows the choice as `mainAddress`.",
+  },
   args: {
     libraryId: v.id("evidenceLibraries"),
     /** A working domain of this library, or null for the platform address. */
@@ -328,7 +343,13 @@ export const chooseMainAddress = mutation({
  * the next activation moves the library to another address, then the domain
  * goes by itself. Pressed again, it keeps the domain.
  */
-export const stageMainDomainRemoval = mutation({
+export const { browser: stageMainDomainRemoval, delegated: stageMainDomainRemovalForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/domains:stageMainDomainRemoval",
+    description:
+      "Marks the domain that is an Evidence Community's address (`role` primary in evidenceLibraries/domains:listDomains) to be removed, for an owner: with `remove` true it goes the next time the draft is put live, when the community moves to its next working domain or to the address Openscholar gave it; with false it is kept after all. " +
+      "A domain that isn't the community's address is removed straight away with evidenceLibraries/domainActions:removeDomain.",
+  },
   args: {
     libraryId: v.id("evidenceLibraries"),
     domainId: v.id("evidenceLibraryDomains"),
@@ -494,6 +515,7 @@ export const readDomainContext = internalQuery({
     libraryId: v.id("evidenceLibraries"),
     domainId: v.optional(v.id("evidenceLibraryDomains")),
     platform: v.optional(v.literal(true)),
+    ...actingArg,
   },
   returns: v.object({
     platformAddress: v.string(),
@@ -507,11 +529,7 @@ export const readDomainContext = internalQuery({
     domain: v.union(domainContextRowValidator, v.null()),
   }),
   handler: async (ctx, args): Promise<DomainContext> => {
-    const access = await requireDomainLibraryAccess(
-      ctx,
-      args.libraryId,
-      args.platform,
-    );
+    const access = await requireDomainLibraryAccess(ctx, args.libraryId, args);
     const binding = await readRuntimeBinding(ctx, access.library);
     const rows = await readEvidenceLibraryDomains(ctx, args.libraryId);
     const row = args.domainId
@@ -588,6 +606,7 @@ export const claimDomainHost = internalMutation({
     host: v.string(),
     isApex: v.boolean(),
     verificationHost: v.string(),
+    ...actingArg,
   },
   returns: v.union(
     v.object({
@@ -598,11 +617,7 @@ export const claimDomainHost = internalMutation({
     v.object({ status: v.literal("too-many") }),
   ),
   handler: async (ctx, args) => {
-    const access = await requireEvidenceLibraryAccess(
-      ctx,
-      args.libraryId,
-      "manage",
-    );
+    const access = await requireDomainLibraryAccess(ctx, args.libraryId, args);
     await requireLibraryNotBeingDeleted(ctx, args.libraryId);
     const held = await ctx.db
       .query("evidenceLibraryDomains")
@@ -668,6 +683,7 @@ export const claimDomainTransition = internalMutation({
     /** Only a check spends the owner's budget; the rest follow one. */
     spendBudget: v.optional(v.boolean()),
     platform: v.optional(v.literal(true)),
+    ...actingArg,
   },
   returns: v.union(
     v.object({
@@ -678,11 +694,7 @@ export const claimDomainTransition = internalMutation({
     v.object({ status: v.literal("busy"), kind: transitionKindValidator }),
   ),
   handler: async (ctx, args) => {
-    const access = await requireDomainLibraryAccess(
-      ctx,
-      args.libraryId,
-      args.platform,
-    );
+    const access = await requireDomainLibraryAccess(ctx, args.libraryId, args);
     await requireLibraryNotBeingDeleted(ctx, args.libraryId);
     const row = await ctx.db.get("evidenceLibraryDomains", args.domainId);
     if (!row || row.libraryId !== args.libraryId) {
@@ -733,6 +745,7 @@ export const claimDomainTransitions = internalMutation({
   args: {
     libraryId: v.id("evidenceLibraries"),
     domainIds: v.array(v.id("evidenceLibraryDomains")),
+    ...actingArg,
   },
   returns: v.union(
     v.object({
@@ -754,11 +767,7 @@ export const claimDomainTransitions = internalMutation({
     ) {
       throw createError("VALIDATION_ERROR", "Invalid domain check request");
     }
-    const access = await requireEvidenceLibraryAccess(
-      ctx,
-      args.libraryId,
-      "manage",
-    );
+    const access = await requireDomainLibraryAccess(ctx, args.libraryId, args);
     await requireLibraryNotBeingDeleted(ctx, args.libraryId);
     const rows = await Promise.all(
       args.domainIds.map((domainId) => ctx.db.get(domainId)),
@@ -946,10 +955,11 @@ export const writeDomainCheck = internalMutation({
     token: v.string(),
     state: evidenceLibraryDomainStateValidator,
     failure: v.optional(evidenceLibraryDomainFailureValidator),
+    ...actingArg,
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireEvidenceLibraryAccess(ctx, args.libraryId, "manage");
+    await requireDomainLibraryAccess(ctx, args.libraryId, args);
     const row = await ctx.db.get("evidenceLibraryDomains", args.domainId);
     if (!row || row.libraryId !== args.libraryId) {
       throw createError("NOT_FOUND", "That domain is not on this community");
@@ -979,10 +989,11 @@ export const recoverLiveDomain = internalMutation({
     domainId: v.id("evidenceLibraryDomains"),
     token: v.string(),
     expectedGeneration: v.number(),
+    ...actingArg,
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireEvidenceLibraryAccess(ctx, args.libraryId, "manage");
+    await requireDomainLibraryAccess(ctx, args.libraryId, args);
     const row = await ctx.db.get("evidenceLibraryDomains", args.domainId);
     if (!row || row.libraryId !== args.libraryId) {
       throw createError("NOT_FOUND", "That domain is not on this community");
@@ -1038,10 +1049,11 @@ export const writeDomainAttachment = internalMutation({
     attached: v.boolean(),
     deploymentPending: v.boolean(),
     platform: v.optional(v.literal(true)),
+    ...actingArg,
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireDomainLibraryAccess(ctx, args.libraryId, args.platform);
+    await requireDomainLibraryAccess(ctx, args.libraryId, args);
     await requireLibraryNotBeingDeleted(ctx, args.libraryId);
     const row = await ctx.db.get("evidenceLibraryDomains", args.domainId);
     if (!row || row.libraryId !== args.libraryId) {
@@ -1183,6 +1195,7 @@ export const beginDomainRemoval = internalMutation({
     domainId: v.id("evidenceLibraryDomains"),
     token: v.string(),
     platform: v.optional(v.literal(true)),
+    ...actingArg,
     /** The platform removes only what the owner still has staged. */
     stagedBefore: v.optional(v.number()),
   },
@@ -1192,7 +1205,7 @@ export const beginDomainRemoval = internalMutation({
     v.object({ status: v.literal("kept") }),
   ),
   handler: async (ctx, args) => {
-    await requireDomainLibraryAccess(ctx, args.libraryId, args.platform);
+    await requireDomainLibraryAccess(ctx, args.libraryId, args);
     const row = await ctx.db.get("evidenceLibraryDomains", args.domainId);
     if (!row || row.libraryId !== args.libraryId) {
       return { status: "gone" as const };
@@ -1255,6 +1268,7 @@ export const claimDomainRoutes = internalMutation({
   args: {
     libraryId: v.id("evidenceLibraries"),
     platform: v.optional(v.literal(true)),
+    ...actingArg,
   },
   returns: v.union(
     v.object({
@@ -1266,11 +1280,7 @@ export const claimDomainRoutes = internalMutation({
     v.object({ status: v.literal("busy") }),
   ),
   handler: async (ctx, args) => {
-    const access = await requireDomainLibraryAccess(
-      ctx,
-      args.libraryId,
-      args.platform,
-    );
+    const access = await requireDomainLibraryAccess(ctx, args.libraryId, args);
     await requireLibraryNotBeingDeleted(ctx, args.libraryId);
     const binding = await readRuntimeBinding(ctx, access.library);
     if (!("targetRuntimeId" in binding) || !binding.targetRuntimeId) {
@@ -1344,10 +1354,11 @@ export const settleRoutedDomain = internalMutation({
     token: v.string(),
     attached: v.boolean(),
     platform: v.optional(v.literal(true)),
+    ...actingArg,
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireDomainLibraryAccess(ctx, args.libraryId, args.platform);
+    await requireDomainLibraryAccess(ctx, args.libraryId, args);
     await requireLibraryNotBeingDeleted(ctx, args.libraryId);
     const row = await ctx.db.get("evidenceLibraryDomains", args.domainId);
     if (!row || row.libraryId !== args.libraryId) {

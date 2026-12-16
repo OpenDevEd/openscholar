@@ -334,11 +334,24 @@ which differ from the page's own where one action replaced several calls.
 | Publishing | `reports/flow:discardChanges`, `reports/communityPdf:answer` (and `question`, a read) | publish | same |
 | Publishing | `reports/nextPdf:dropNextPdfFor` | prepare + publish | same |
 | People | `organizations/manage:setLogo`, `billing/seats:counts` | people, read | an upload from the page; the billing page's count |
-| Community setup (phase 3) | `evidenceLibraries/mutations:retrySetup`, `activateConfiguration`, `evidenceLibraries/operations:queueOperation`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
-| Community setup (phase 3) | `evidenceLibraries/addressActions:checkAddress`, `reserveAddress`, `moveLibraryAddress`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain`, `evidenceLibraries/domains:chooseMainAddress`, `stageMainDomainRemoval` | communities | same |
-| Community setup (phase 3) | `evidenceLibraries/versions:startRuntimeUpdate`, `restoreRevision`, `setDomainPrimary`, `evidenceLibraries/digests/manualActions:send` | communities | same |
-| Community setup (phase 3) | `evidenceLibraries/organizationGrants:grant`, `changeRole`, `remove` | communities | "where its owner sees which organizations it reaches" |
+| Community setup (phase 3) | `evidenceLibraries/assistant:putLive` run by a connection on a community not yet live, which is its launch; `evidenceLibraries/mutations:retrySetup`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
+| Community setup (phase 3) | `evidenceLibraries/addressActions:moveLibraryAddress`, `evidenceLibraries/updates:getAddressNotice`, `evidenceLibraries/domains:listDomains`, `chooseMainAddress`, `stageMainDomainRemoval`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain` | communities | same |
+| Community setup (phase 3) | `evidenceLibraries/versions:listVersionRows`, `startRuntimeUpdate`, `restoreRevision`, `setDomainPrimary`, `evidenceLibraries/updates:check`, `evidenceLibraries/digests/manualActions:send` | communities | same |
+| Community setup (phase 3) | `evidenceLibraries/organizationGrants:grantable`, `grant`, `changeRole`, `remove`, `evidenceLibraries/invitationActions:inviteOrganization` | communities | "where its owner sees which organizations it reaches" |
 | Community setup | `evidenceLibraries/uploads:place`, `clear`, `authors/photos:save` | communities | "The assistant has no file of its own to upload" |
+
+Phase 3 as it shipped (16 December 2026) differs from the rows first planned.
+The page's one button both launches a draft and puts a later draft live, so a
+connection has one action for both, `putLive`, and the built-in assistant still
+leaves a first launch to the page (answer 3). The draft now shows a launch or a
+change that is `underway`, and for a failed one its `operationId` and whether it
+can be tried again. `checkAddress` and `reserveAddress` stay with the page:
+`startLibrary` reserves the address a name gives. `operations:queueOperation`
+stays closed: no page calls it and nothing runs what it queues. Four reads were
+added because the changes need what they return: the domains with their DNS
+records, the versions, the address notice and the organizations a community can
+be shared with. A domain of the person's own still needs DNS records set where
+that domain is managed, which no connection can do.
 
 Uploads for all of these go through one action, `files/uploads:start`, with a
 purpose: `report-pdf`, `report-supplement`, `report-cover`, `screening-file`,

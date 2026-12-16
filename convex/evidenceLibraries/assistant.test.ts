@@ -156,7 +156,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
     const fail = (kind: "publish" | "teardown", after: number) =>
       t.run((ctx) => ctx.db.insert("evidenceLibraryConfigOperations", { libraryId, kind, idempotencyKey: `${kind}-failed`, status: "failed", stage: "validating", attemptCount: 1, error: { code: "CONFIGURATION_INVALID", message: "The configuration has problems.", stage: "validating" }, issues: [{ pointer: "/contact/email", message: "Enter a contact email." }], requestedByClerkUserId: "user_drafts", createdAt: Date.now() + after, updatedAt: Date.now() + after }));
     await fail("publish", 1_000);
-    expect(await read()).toEqual({ kind: "publish", error: "The configuration has problems.", issues: [{ pointer: "/contact/email", message: "Enter a contact email." }] });
+    expect(await read()).toEqual({ kind: "publish", operationId: expect.any(String), retryable: false, error: "The configuration has problems.", issues: [{ pointer: "/contact/email", message: "Enter a contact email." }] });
     await fail("teardown", 2_000);
     expect(await read()).toBeUndefined();
   });

@@ -42,6 +42,9 @@ export const told = (description: string) =>
     .replace(/which runs after the reply/g, "which goes on running after the call returns")
     .replace(/Uploaded files \(logos, photos, documents\) are changed on the page: a change can't replace a value holding one or write one in\./g, "A change can't replace a value holding an uploaded picture (a logo, an icon, a photo) or write one in: evidenceLibraries/uploads:place puts a picture in and evidenceLibraries/uploads:clear takes one out.")
     .replace(/The rest of it is filled in on its page\./g, "The rest of it, and its photo, is filled in with authors/photos:save.")
+    .replace(/Nothing is public until the draft is put live, on the community's page\./g, "Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive, which launches it.")
+    .replace(/Puts a running Evidence Community's saved draft settings live/g, "Puts an Evidence Community's saved draft settings live")
+    .replace(/A community not yet live is set up on its own page\./g, "On a community not yet live this is its launch: its site is built at the address its draft reserved, which takes a few minutes, and evidenceLibraries/assistant:draft shows it as `underway`, then `state` active once it answers.")
     .replace(/the workspace the reply runs in/g, "the workspace the call names")
     .replace(/\b[a-z]+(?:_[a-zA-Z]+)+\b/g, (word) => TOOLS.get(word) ?? word)
     .trim();
@@ -55,6 +58,8 @@ const ALSO: Record<string, string> = {
   "library/mutations:setPaperInCollection": "With a paper's ID and no more of its record, library/papers:save with `collectionId` saves it into a collection, and library/papers:collect puts a saved one in or takes it out.",
   "library/collections:addToCollection": "library/papers:collect does the same by the paper's ID or key, with no library item ID to find first.",
   "evidenceLibraries/assistant:addPapers": "A report of the person's own whose PDF only Openscholar's readers may get goes without its PDF until reports/communityPdf:answer says yes for that community.",
+  "evidenceLibraries/assistant:draft": "`underway` is what is being done to it now, with the step it is at. A `failed` one that is `retryable` is tried again, as on its page, with evidenceLibraries/mutations:retrySetup when its `kind` is setup, and otherwise with evidenceLibraries/configurationDeployment:retryConfigurationDeployment by its `operationId`.",
+  "evidenceLibraries/assistant:team": "A community is shared with a whole organization by evidenceLibraries/organizationGrants:grant, or by evidenceLibraries/invitationActions:inviteOrganization where the person isn't an admin of it.",
   "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. With `paying`, reports/activation:terms gives the page that payment waits on, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again.",
 };
 
