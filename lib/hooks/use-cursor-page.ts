@@ -7,6 +7,7 @@ import { useQueries } from "convex-helpers/react/cache/hooks";
 import { getFunctionName, type FunctionReference, type PaginationResult, type paginationOptsValidator } from "convex/server";
 import { ConvexError, type Infer } from "convex/values";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
+import { useCheckMockLayer } from "@/lib/screening/check-mock";
 
 /** The page arguments a query declares with `paginationOptsValidator`, which carry an `id`. */
 type PaginationOptions = Infer<typeof paginationOptsValidator>;
@@ -169,12 +170,18 @@ export function useCursorPageAt<Query extends PageQuery>(name: string, query: Qu
   return usePages({ placed, setPlaced: (next) => void setPlaced(next) }, query, args, pageSize, options);
 }
 
-function usePages<Query extends PageQuery>(place: Place | null, query: Query, args: PageArgs<Query> | "skip", pageSize: number, { open = false, list, exactEnd = false }: Options) {
+function usePages<Query extends PageQuery>(place: Place | null, asked: Query, args: PageArgs<Query> | "skip", pageSize: number, { open = false, list, exactEnd = false }: Options) {
   const { canRunProtectedQueries } = useAuthReadiness();
+  // MOCK (mock/model-checks-settled-papers): a screening showing a reviewer checking its settled papers reads through its layer.
+  const layer = useCheckMockLayer();
+  const askedName = getFunctionName(asked);
+  const swapped = layer && args !== "skip" ? layer.swap(askedName, args as Record<string, unknown>) : null;
+  const query = (swapped?.query ?? asked) as Query;
+  const readArgs = (swapped?.args ?? args) as PageArgs<Query> | "skip";
   // A page of another size starts somewhere else, so the size is part of what the pages are of.
-  const key = JSON.stringify([args, pageSize]);
+  const key = JSON.stringify([args, pageSize, layer?.version ?? null]);
   // Two lists on one page may share a parameter and take the same arguments: the query is part of which list it is.
-  const of = nameOf(`${getFunctionName(query)} ${key}`);
+  const of = nameOf(`${askedName} ${key}`);
   // How many pages the place is past the first: the starts it takes to read the page it names.
   const named = place ? (place.placed?.of === of ? place.placed.page - 1 : 0) : undefined;
   // `starts` holds where every page after the first starts; `reads`, the current page's reads.
@@ -209,8 +216,9 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const ended = current.end?.page === starts.length ? current.end.cursor : undefined;
 
   // Watch the row past a full page, or past the point the list ended, so Next follows additions.
-  const requests = usePageRequests(query, args, open || canRunProtectedQueries, key, reads, id, ended ?? peek);
-  const results = useQueries(requests) as Record<string, Result<Query> | Error | undefined>;
+  const requests = usePageRequests(query, readArgs, open || canRunProtectedQueries, key, reads, id, ended ?? peek);
+  const raw = useQueries(requests) as Record<string, Result<Query> | Error | undefined>;
+  const results = layer && args !== "skip" ? Object.fromEntries(Object.entries(raw).map(([at, one]) => [at, one === undefined || one instanceof Error ? one : (layer.patch(askedName, args as Record<string, unknown>, one) as Result<Query>)])) : raw;
   const read = reads.map((_, i) => results[String(i)]);
   const error = read.find((result) => result instanceof Error);
   // A deploy that reads the list through another index refuses every cursor from before it,

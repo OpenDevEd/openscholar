@@ -8,10 +8,11 @@ import {
   type PaginatedQueryReference,
   type UsePaginatedQueryReturnType,
 } from "convex/react";
-import type { FunctionReference } from "convex/server";
+import { getFunctionName, type FunctionReference } from "convex/server";
 import { usePaginatedQuery as useStreamPaginatedQuery } from "convex-helpers/react";
 // Cached: a query a page reads stays live for a while after the page is left (components/providers/convex-provider.tsx).
 import { useQuery } from "convex-helpers/react/cache/hooks";
+import { useCheckMockLayer } from "@/lib/screening/check-mock";
 import {
   useAuthReadiness,
   type AuthReadinessPhase,
@@ -58,10 +59,15 @@ export function useProtectedQuery<Query extends FunctionReference<"query">>(
   // Cast to `never` to satisfy Convex's exact generic constraint.
   // Our wrapper accepts the base FunctionReference type; the cast bridges
   // the generic type gap without widening to `any`.
-  const data = useQuery(
-    query as never,
-    shouldRun ? (args as never) : "skip",
+  // MOCK (mock/model-checks-settled-papers): a screening showing a reviewer checking its settled papers reads through its layer.
+  const layer = useCheckMockLayer();
+  const name = getFunctionName(query);
+  const swapped = layer && args !== "skip" ? layer.swap(name, args as Record<string, unknown>) : null;
+  const read = useQuery(
+    (swapped?.query ?? query) as never,
+    shouldRun ? ((swapped?.args ?? args) as never) : "skip",
   ) as Query["_returnType"] | undefined;
+  const data = (layer && read !== undefined && args !== "skip" ? layer.patch(name, args as Record<string, unknown>, read) : read) as Query["_returnType"] | undefined;
   const settlement = getSettlementState({
     phase,
     queryEnabled: shouldRun,
@@ -86,10 +92,15 @@ export function useOptionalAuthQuery<Query extends FunctionReference<"query">>(
   const { phase } = useAuthReadiness();
   const shouldRun = phase === "authenticated" && args !== "skip";
 
-  const data = useQuery(
-    query as never,
-    shouldRun ? (args as never) : "skip",
+  // MOCK (mock/model-checks-settled-papers): a screening showing a reviewer checking its settled papers reads through its layer.
+  const layer = useCheckMockLayer();
+  const name = getFunctionName(query);
+  const swapped = layer && args !== "skip" ? layer.swap(name, args as Record<string, unknown>) : null;
+  const read = useQuery(
+    (swapped?.query ?? query) as never,
+    shouldRun ? ((swapped?.args ?? args) as never) : "skip",
   ) as Query["_returnType"] | undefined;
+  const data = (layer && read !== undefined && args !== "skip" ? layer.patch(name, args as Record<string, unknown>, read) : read) as Query["_returnType"] | undefined;
   const settlement = getSettlementState({
     phase,
     queryEnabled: shouldRun,

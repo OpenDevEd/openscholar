@@ -38,6 +38,7 @@ import { reasonCriteria, DAY, MIN_SHARED, pairOf, inOrder, leftOf, removedOf, re
 import { gotThrough, modelsAdvise, theirsOf } from "@/lib/screening/rules";
 import type { ExportTab } from "./dialogs";
 import { papersHref, reviewerHref, screenHref, settingsHref } from "./links";
+import { useCheckMock } from "./check-mock";
 import { HATCH } from "@/components/ui/waiting-hatch";
 import { Faces, SENTENCE_CHIP, settleMeans, votesBy, TONE, FIGURE_LINK, EmptyNote, ShutChip, ShutNote, RetryRead, retryLabel, FilterMenu, Help, LinkChip, Panel, QuestionHint, RESULT_ICON, RESULT_STYLE, Reason, ResultBar, ReviewerMark, ReviewerName, Section, type Tone, MODELS_READING, MODELS_SAY, INLINE_LINK, StateChip } from "./pieces";
 import { unreadPdfs, useFigures, type Open, perPaper } from "./store";
@@ -451,6 +452,8 @@ function Reviewers({ open, figures, now }: { open: Open; figures: Figures | unde
               ) : null}
             </div>
           ) : null}
+          {/* MOCK (mock/model-checks-settled-papers): the reviewer checking the papers settled before they came, how far they are, and where they disagree. */}
+          <SettledCheckRows open={open} />
           {/* Whoever was taken off, and what became of their votes: results can rest on votes from someone no longer in the lists above. */}
           {gone.length ? (
             <div role="rowgroup" className={cn(ACROSS, "divide-y divide-border-subtle border-t border-border-subtle")}>
@@ -1210,3 +1213,36 @@ function Flow({ open, figures, onExport }: { open: Open; figures: Figures | unde
   );
 }
 
+/** MOCK (mock/model-checks-settled-papers): the reviewer checking the settled papers, as a group of the reviewers' table. */
+function SettledCheckRows({ open }: { open: Open }) {
+  const check = useCheckMock();
+  const t = useTranslations("screening.check");
+  if (!check) return null;
+  const reviewer = open.screening.reviewers.find((one) => one.id === check.reviewerId);
+  if (!reviewer) return null;
+  const done = check.voted >= check.total;
+  const name = check.who.kind === "person" ? check.who.name.split(" ")[0]! : check.who.name;
+  const href = `${papersHref(open.screening.id)}${papersHref(open.screening.id).includes("?") ? "&" : "?"}disagrees=1`;
+  return (
+    <div role="rowgroup" className={cn(ACROSS, "divide-y divide-border-subtle border-t border-border-subtle")}>
+      <div role="row" className="flex items-center gap-2 bg-inset px-4 py-1.5 text-xs font-medium">
+        <span role="cell">{t("checkingYou")} <span className="font-normal tabular-nums text-muted-foreground">{t("progress", { done: check.voted, count: check.total })}</span></span>
+      </div>
+      <div role="row" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-sm">
+        <span role="cell" className="flex min-w-0 flex-1 items-center gap-3">
+          <ReviewerMark reviewer={reviewer} className="size-8" />
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{done ? t("checked", { name }) : t("checking", { name })}</span>
+            <span className="block text-xs text-muted-foreground">{t("disagrees", { count: check.disagree })}</span>
+          </span>
+        </span>
+        <span role="cell" className="flex shrink-0 flex-wrap items-center gap-1.5">
+          {!done ? <Meter value={check.voted} max={check.total} className="w-24" /> : null}
+          {check.reopened ? <StateChip tone="warning" icon={RESULT_STYLE.conflict.icon}>{t("backChip", { count: check.reopened })}</StateChip> : null}
+          {check.marked ? <StateChip tone="info" icon={GitCompare}>{t("markedChip", { count: check.marked })}</StateChip> : null}
+          {check.disagree ? <LinkChip href={href}>{t("seeThem")}</LinkChip> : null}
+        </span>
+      </div>
+    </div>
+  );
+}

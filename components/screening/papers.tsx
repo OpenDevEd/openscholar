@@ -53,6 +53,7 @@ import { Evidence, Matrix, Said } from "./screen";
 import type { Open } from "./store";
 import { useTranslations } from "next-intl";
 import { useRtl, useWords } from "./words";
+import { CheckedMark, CheckedSentence, useCheckMock } from "./check-mock";
 import { searchHistory, useOpenInAddress } from "./address";
 import { givenReason, NOTE_LENGTH, OTHER_REASON } from "@/lib/screening/rules";
 import type { ExportTab } from "./dialogs";
@@ -112,6 +113,8 @@ const PLACE = {
   sort: parseAsStringLiteral(SORTS).withDefault("added"),
   q: parseAsString.withDefault(""),
   paper: parseAsString,
+  // MOCK (mock/model-checks-settled-papers): the settled papers the reviewer checking them disagrees on.
+  disagrees: parseAsString,
 };
 
 const addressOf = createSerializer(PLACE);
@@ -163,6 +166,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   const id = screening.id;
   const workspaceId = usePageWorkspace();
   const t = useTranslations("screening.papers");
+  const checkWords = useTranslations("screening.check");
   const screenWords = useTranslations("screening.screen");
   const words = useWords();
   const pieces = useTranslations("screening.pieces");
@@ -175,6 +179,9 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   const [place, setPlace] = useQueryStates(PLACE, { history: "push", scroll: false });
   const narrow = useNarrow(id, open.me);
   const { result: filter, by: columns, source: from, reviewer, voted, with: also, reason, added, q: query, paper: opened } = place;
+  // MOCK (mock/model-checks-settled-papers).
+  const check = useCheckMock();
+  const disagrees = Boolean(check && place.disagrees === "1");
   // While the others' votes are kept from the person on the papers they have yet to vote on (convex/screening/view.ts `keepsVotes`), an order worked out from those votes is shut: the server gives the papers as they were added.
   const sort = open.keepsVotes && (place.sort === "split" || place.sort === "points") ? "added" : place.sort;
   // Where no paper can be in conflict and none is, there is no In conflict to filter by and no split to sort by.
@@ -232,14 +239,14 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   };
   // The server gives one reviewer's papers in the order they voted on them, and a search's in the order they best match: no other order is offered then, and the menu says which it is.
   const fixedOrder = searched ? ("bySearch" as const) : who ? (voted === "none" || voted === "failed" ? ("byPlace" as const) : ("byVote" as const)) : null;
-  const matching = { jobId: id, ...(filter !== "all" ? { result: filter } : {}), ...narrowed, ...(others.length ? { also: others } : {}), ...(searched ? { text: searched } : {}) };
+  const matching = { jobId: id, ...(filter !== "all" ? { result: filter } : {}), ...narrowed, ...(others.length ? { also: others } : {}), ...(searched ? { text: searched } : {}), ...(disagrees ? { disagrees: true } : {}) };
   // Another tab or filter is another list; words looked for, another order or another page are the same list, whose rows stay up, dimmed.
   const { text: _typed, ...narrowing } = matching as typeof matching & { text?: string };
   const listed = useCursorPageAt("page", api.screening.paperViews.list, inWorkspace(workspaceId, { ...matching, ...(sort !== "added" ? { sort } : {}) }), PAGE, { scroll: false, list: JSON.stringify(narrowing) });
   const shown = listed.items;
   // How many papers stand each way is kept for the whole screening. Narrowed to a source, a check, a reason or a reviewer, the server counts them (convex/screening/paperViews.ts `counts`). Words looked for, the papers two reviewers share and the conflicts one person settled are found a page at a time, and their tabs carry no number.
-  const anyNarrow = from !== "all" || Boolean(who) || Boolean(reason) || added !== "all" || Boolean(searched);
-  const countable = anyNarrow && !searched && !others.length && voted !== "settled";
+  const anyNarrow = from !== "all" || Boolean(who) || Boolean(reason) || added !== "all" || Boolean(searched) || disagrees;
+  const countable = anyNarrow && !searched && !others.length && voted !== "settled" && !disagrees;
   const under = useProtectedQuery(api.screening.paperViews.counts, inWorkspace(workspaceId, countable ? ({ jobId: id, ...narrowed } as CountArgs) : "skip")).data;
   const tabCounts = anyNarrow ? (countable ? (under ?? undefined) : undefined) : open.counts;
   const countOf = (result: Result | "all") => (!tabCounts ? undefined : result === "all" ? (anyNarrow ? RESULTS.reduce((sum, one) => sum + tabCounts[one], 0) : open.total) : tabCounts[result]);
@@ -588,6 +595,13 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
           />
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:w-full">
+          {/* MOCK (mock/model-checks-settled-papers): the papers the reviewer checking the settled ones disagrees on. */}
+          {check && check.disagree ? (
+            <Button variant="outline" size="sm" aria-pressed={disagrees} className={cn(PILL, "shrink-0", disagrees && FILTER_ON)} onClick={() => void setPlace({ disagrees: disagrees ? null : "1" })}>
+              <GitCompare />{checkWords("filter", { name: check.who.kind === "person" ? words.firstName(check.who.name) : check.who.name })}
+              <span className={cn("tabular-nums", disagrees ? "" : "text-muted-foreground")}>{check.disagree}</span>
+            </Button>
+          ) : null}
           <ListSearch box="min-w-0 flex-1 @2xl/papers:max-w-md" value={query} onChange={(event) => void setPlace({ q: event.target.value || null }, searchHistory(query, event.target.value))} placeholder={t("find")} aria-label={t("findLabel")} className={SEARCH_PILL} />
           {/* The included papers can go to extraction from the list that shows them, whether or not every other paper is settled: the Overview offers the same once they all are. */}
           {/* An extraction reads a screening of the workspace it runs in: a guest's own workspace has none of this one's. */}
@@ -841,6 +855,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
                                 <ResultChip result={state.result} />
                               )}
                             </span>
+                            <CheckedMark paper={one} className="mt-1 flex w-fit ms-auto" />
                           </TableCell>
                         </TableRow>
                       );
@@ -1148,6 +1163,8 @@ function PaperPanel({ paper, open, notes, setNotes, talk, onTalk, onClose, onSte
         {score ? <Chip><Stars count={score.stars} />{t("pointsOf", { points: score.points, max: score.of })}</Chip> : null}
         <PaperFacts paper={paper} source={from && source ? { name: source.name, kind: source.kind, href: from.href, on: from.on, current: from["aria-current"] } : undefined} added={added && paper.addedAt !== undefined ? { at: paper.addedAt, href: added.href, on: added.on, current: added["aria-current"] } : undefined} />
       </div>
+      {/* MOCK (mock/model-checks-settled-papers): what the check of the settled papers did to this one, in full. */}
+      <CheckedSentence paper={paper} />
       {paper.pdf ? <PdfRoom pages={1} shape={paper.pdf.shape}><PaperPdf id={open.screening.id} paper={paper} terms={terms} firstPage /></PdfRoom> : <p dir="auto" className="text-sm leading-6">{sentences.map((sentence, i) => <Sentence key={i} at={i} text={sentence} quoted={quoted === i} terms={terms} lit={[]} />)}</p>}
 
       {/* Your own vote, where the paper is yours to vote on. While it waits for you, it is the one thing here that needs you. */}

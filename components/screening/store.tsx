@@ -18,6 +18,7 @@ import { showStyledToast } from "@/components/ui/sonner";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { DAY, baseTaken, keptOf, modelsOf, peopleOf, type Decision, type Result, type Reviewer, type Screening, type Tally } from "./data";
 import { useWords, type Words } from "./words";
+import { useCheckMockActions } from "./check-mock";
 
 
 /**
@@ -136,6 +137,8 @@ export function useOpenScreening(id: string) {
   const remind = useWorkspaceMutation(api.screening.reviewers.remind);
   const move = useWorkspaceMutation(api.screening.reviewers.move);
   const takeOff = useWorkspaceMutation(api.screening.reviewers.remove);
+  // MOCK (mock/model-checks-settled-papers): a vote the person checking the settled papers casts, and a conflict that check opened, are kept in the browser.
+  const mock = useCheckMockActions();
   if (view === undefined) return undefined;
   if (!view || !screening || !filed) return null;
   const models = screening.reviewers.filter((one) => one.kind === "model" && !one.left);
@@ -197,11 +200,11 @@ export function useOpenScreening(id: string) {
     },
     // `onlyAt` takes back a vote only while it is still the one cast at that moment (convex/screening/voting.ts).
     // `answered`: one answer joining a vote already cast, or taken back, which leaves the vote as it stands otherwise (in Vote again too).
-    vote: (paperId: Id<"screeningResults">, ballot: Ballot | null, { onlyWaiting = false, onlyAt, answered }: { onlyWaiting?: boolean; onlyAt?: number; answered?: { key: string; answer: Answer | null } } = {}) => vote({ jobId, paperId, ...(onlyWaiting ? { onlyWaiting } : {}), ...(onlyAt === undefined ? {} : { onlyAt }), ...(answered ? { answered } : {}), decision: ballot?.decision ?? null, ...(ballot?.reason ? { reason: ballot.reason } : {}), ...(ballot?.note ? { note: ballot.note } : {}), ...(ballot?.answers ? { answers: ballot.answers } : {}) }),
+    vote: (paperId: Id<"screeningResults">, ballot: Ballot | null, { onlyWaiting = false, onlyAt, answered }: { onlyWaiting?: boolean; onlyAt?: number; answered?: { key: string; answer: Answer | null } } = {}) => mock?.checker && mock.outcomes.has(paperId) ? Promise.resolve((mock.vote(paperId, ballot?.decision ?? null), Date.now())) : vote({ jobId, paperId, ...(onlyWaiting ? { onlyWaiting } : {}), ...(onlyAt === undefined ? {} : { onlyAt }), ...(answered ? { answered } : {}), decision: ballot?.decision ?? null, ...(ballot?.reason ? { reason: ballot.reason } : {}), ...(ballot?.note ? { note: ballot.note } : {}), ...(ballot?.answers ? { answers: ballot.answers } : {}) }),
     // A vote on a selection, on the papers that still wait for it; `null` with `onlyAt` takes back what one call cast. Returns the papers it changed, and the moment it cast them.
     voteMany: (paperIds: Id<"screeningResults">[], ballot: Omit<Ballot, "answers"> | null, onlyAt?: number) => voteMany({ jobId, paperIds, decision: ballot?.decision ?? null, ...(ballot?.reason ? { reason: ballot.reason } : {}), ...(ballot?.note ? { note: ballot.note } : {}), ...(onlyAt === undefined ? {} : { onlyAt }) }),
     // Returns when the settlement was made, for an Undo to name; `onlyAt` takes one back only while it is still that one.
-    resolve: (paperId: Id<"screeningResults">, decision: Decision | null, note?: string, reason?: string, onlyAt?: number) => resolve({ jobId, paperId, decision, ...(note ? { note } : {}), ...(reason ? { reason } : {}), ...(onlyAt === undefined ? {} : { onlyAt }) }),
+    resolve: (paperId: Id<"screeningResults">, decision: Decision | null, note?: string, reason?: string, onlyAt?: number) => mock?.outcomes.get(paperId)?.reopened || mock?.outcomes.get(paperId)?.here ? Promise.resolve((mock.resolve(paperId, decision), Date.now())) : resolve({ jobId, paperId, decision, ...(note ? { note } : {}), ...(reason ? { reason } : {}), ...(onlyAt === undefined ? {} : { onlyAt }) }),
     pause: () => told(pause({ jobId })),
     resume: () => told(resume({ jobId })),
     finish: () => finish({ jobId }),
