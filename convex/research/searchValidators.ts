@@ -86,9 +86,9 @@ export const SETTING_TEXT: Readonly<Record<string, string>> = {
 };
 
 export const SETTINGS =
-  "`field`: where the query's words are looked for, title_and_abstract by default, or oql for OpenAlex Query Language, where the query is the part after \"works where\": text is searched with has and other filters join with and, as in title/abstract has ((\"school feeding\" or \"school meals\") and attendance) and year >= (2010). " +
+  "`field`: where the query's words are looked for, title_and_abstract by default, or oql for OpenAlex Query Language. " +
   "A time span is in years (`fromYear`, `toYear`) or days (`fromDate`, `toDate`). " +
-  "`authorsIn` is where the authors work and `about` where the paper is about: two-letter country codes, regions such as africa, sub_saharan_africa or latin_america, or income groups such as low_income. " +
+  "`authorsIn` is where the authors work and `about` where the paper is about: two-letter country codes, regions such as africa or latin_america, or income groups such as low_income. " +
   "`types` and `institutionTypes` are such as article or education. `languages` are ISO 639 codes, `sdgs` goal numbers. " +
   "`authors` are IDs or printed names. `funders`, `journals`, `institutions` and `researchAreas` are IDs from research/lookup:find. " +
   SETTING_TEXT.studyDesigns +
