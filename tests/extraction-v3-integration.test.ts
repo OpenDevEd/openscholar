@@ -83,6 +83,18 @@ describe("V3.2 evidence policy", () => {
     expect(applyAbstractOnlyPolicy({ extracted: { ...extracted, answer: null }, pdfEnabled: true, validatedCount: 1 })).toMatchObject({ answer: null, citationStatus: "insufficient_evidence", strictNull: true });
   });
 
+  it("shows no passage for an answer only the paper's title bears out", () => {
+    const extracted = { answer: "Uganda", confidence: 0.95, reasoning: "The title names the country.", supportEvidenceIds: ["title"] };
+    const validated = validateSupportEvidenceIds(extracted.supportEvidenceIds, evidencePool);
+    // The nearest passages say nothing of the country: beside the answer they would read as its evidence.
+    expect(applyEvidencePolicy({ extracted, validated, fallbackCandidates: evidencePool })).toMatchObject({ answer: "Uganda", citationStatus: "best_effort", strictNull: false, selectedCandidates: [] });
+    // With no passage retrieved at all, the answer is kept too.
+    expect(applyEvidencePolicy({ extracted, validated: [], fallbackCandidates: [] })).toMatchObject({ answer: "Uganda", selectedCandidates: [] });
+    // A passage cited beside the title is shown.
+    const both = { ...extracted, supportEvidenceIds: ["title", evidencePool[0]!.unit.evidenceId] };
+    expect(applyEvidencePolicy({ extracted: both, validated: validateSupportEvidenceIds(both.supportEvidenceIds, evidencePool), fallbackCandidates: evidencePool })).toMatchObject({ citationStatus: "grounded", selectedCandidates: [evidencePool[0]] });
+  });
+
   it("returns grounded when valid support IDs are present", () => {
     const validated = validateSupportEvidenceIds(
       ["ev_2_120_280_abc123"],
