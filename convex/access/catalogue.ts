@@ -6,9 +6,10 @@
  * and a refused call's arguments read it, never an ordinary call.
  */
 import { v } from "convex/values";
-import { conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
+import { CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
 import { permissions, type Permission } from "../../lib/agent-access";
 import { ranked, toolName } from "../../lib/assistant/actions";
+import { CHANGE_PAPERS_ARGUMENTS, changePapersTakes } from "../assistant/paperChanges";
 import { argumentsOf, jsonOf } from "../lib/actionSchema";
 import { CONNECTION_ACTIONS } from "../lib/connectionActions";
 import { createError } from "../lib/errors";
@@ -45,19 +46,63 @@ export const told = (description: string) =>
 /** What in a description only the built-in assistant can make sense of. A description served to a connection has none of it (scripts/access-reference.ts). */
 export const ASSISTANT_ONLY = /\basks? the person\b|\bperson is (?:asked|shown)\b|\bin the chat to read\b|\bthe reply\b|\brun_action\b|\bfind_action\b|\bchange_papers tool\b/i;
 
-type Listed = { path: string; description: string; operation: Operation; args: () => string; spends: boolean; othersSee: boolean; undo: boolean };
+type Listed = { path: string; description: string; operation: Pick<Operation, "needs" | "write" | "policy">; args: () => string; spends: boolean; othersSee: boolean; undo: boolean; condition?: string };
 
-/** Every action a connection may run, in the table's order. One the table names that neither list describes is left out, and CI says so. */
+/**
+ * The endpoint's own calls that change many things at once (./http.ts), told where actions are:
+ * the brief names them, and find answers with what each takes, as it does for an action.
+ */
+const BULK_CALLS: Listed[] = [
+  {
+    path: "change_papers",
+    description:
+      `Makes one change to many papers in one call, without reading them first. ${changePapersTakes("research/papers:search")} ` +
+      "Answers with `papers`, how many the set held, and `made`, how many changes were made, with `failed` and `why` where some weren't. `undo` in the answer is a call that puts them all back. " +
+      "Use it whenever a change is to more than a few papers: never read a set page by page to change its papers one by one.",
+    operation: { needs: CHANGE_PAPERS_NEEDS, write: true },
+    args: () => CHANGE_PAPERS_ARGUMENTS,
+    spends: false,
+    othersSee: false,
+    undo: true,
+  },
+  {
+    path: "run_many",
+    description:
+      `Makes the same change to many records in one call: one action, run once for each set of arguments in \`each\`, up to ${MANY_MAX.toLocaleString("en")} of them. ` +
+      "`name` is the action's name, as find gives it: one that makes a single change and spends nothing, such as renaming or removing many searches. For papers, use change_papers. " +
+      "Answers with `made`, how many changes were made, with `failed` and `why` where some weren't, and `noUndo`, how many of the made have no undo of their own. `undo` in the answer is a call that puts the rest back.",
+    operation: { needs: [], write: true },
+    args: () => "{ name: string, each: Record<string, any>[] }",
+    spends: false,
+    othersSee: false,
+    undo: true,
+    condition: "It needs the permissions of the action it runs.",
+  },
+  {
+    path: "undo",
+    description:
+      `Puts back a bulk change that change_papers or run_many made, by the requestId that call was sent with, given as \`change\`: its changes are reversed newest first, for ${UNDO_DAYS} days after it was made. ` +
+      "Answers with `reversed`, how many were put back, and `refused` with `why` for the ones changed again since, which stay as they are. A single change is put back by the `undo` its own answer carries, not by this.",
+    operation: { needs: [], write: true },
+    args: () => "{ change: string }",
+    spends: false,
+    othersSee: false,
+    undo: false,
+    condition: "It needs the permissions of the change it puts back.",
+  },
+];
+
+/** Every action a connection may run, in the table's order, after the calls that change many at once. One the table names that neither list describes is left out, and CI says so. */
 function listed(): Listed[] {
   const registered = new Map(USER_ACTIONS.map((entry) => [entry.path, entry]));
   const connection = new Map(CONNECTION_ACTIONS.map((entry) => [entry.path, entry]));
-  const all: Listed[] = [];
+  const all: Listed[] = [...BULK_CALLS];
   for (const [path, operation] of operations) {
     const entry = registered.get(path);
     const only = connection.get(path);
     if (entry) {
       const labels = entry.kind === "query" ? null : entry;
-      all.push({ path, operation, description: told(entry.description), args: () => argumentsOf(jsonOf(entry.args), retryKeys.get(path)), spends: !!labels?.spendsCredits, othersSee: !!labels?.outsideEffect, undo: !!labels?.undoable });
+      all.push({ path, operation, description: told(entry.description), args: () => argumentsOf(jsonOf(entry.args), retryKeys.get(path)), spends: !!labels?.spendsCredits, othersSee: !!labels?.outsideEffect, undo: operation.write && !!labels?.undoable });
     } else if (only) {
       all.push({ path, operation, description: only.description, args: () => argumentsOf(only.args()), spends: operation.needs.includes("spend"), othersSee: !!only.outsideEffect, undo: false });
     }
@@ -117,7 +162,7 @@ function whole(entry: Listed, held: readonly string[]) {
     ...(entry.spends ? { spendsCredits: true as const } : {}),
     ...(entry.othersSee ? { othersSee: true as const } : {}),
     ...(entry.undo ? { undoable: true as const } : {}),
-    ...(entry.operation.policy ? { condition: conditions[entry.operation.policy] } : {}),
+    ...(entry.condition ? { condition: entry.condition } : entry.operation.policy ? { condition: conditions[entry.operation.policy] } : {}),
     ...(missing.length ? { missing } : {}),
   };
 }

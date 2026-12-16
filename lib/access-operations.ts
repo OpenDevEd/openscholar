@@ -203,6 +203,10 @@ export const bulkable = (name: string) => {
   const entry = operations.get(name);
   return entry && entry.twin && entry.method === "mutation" && !entry.policy && !entry.needs.includes("spend") ? entry : undefined;
 };
+/** Sets of arguments one run_many call takes. */
+export const MANY_MAX = 1_000;
+/** Days what reverses a bulk change is kept: after that it can't be undone as one. */
+export const UNDO_DAYS = 30;
 /** What change_papers needs: it reads a set of papers and changes each in the library. */
 export const CHANGE_PAPERS_NEEDS: Permission[] = ["read", "organize"];
 /** The permissions a bulk change needs, by the action it ran (`accessCalls.of`), to make it or to undo it. */

@@ -352,7 +352,7 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApp
           <div>
             {label(current.workspaces)}
             <p className="text-xs text-muted-foreground">
-              {current.requests.toLocaleString("en-US")} calls{current.expires && `. Expires ${new Date(current.expires).toLocaleDateString()}.`} {usedThisMonth(current, now)} credits used or held this month.
+              {current.requests.toLocaleString("en-US")} calls.{current.expires && ` Expires ${new Date(current.expires).toLocaleDateString()}.`} {usedThisMonth(current, now)} credits used or held this month.
             </p>
             {!isKey && helperBehind(current.helper) && <p className="text-xs text-muted-foreground">Its setup helper is out of date. Ask the agent to update Openscholar.</p>}
           </div>

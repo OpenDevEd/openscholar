@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
+import { changePapersSchema } from "../assistant/paperChanges";
 import { give, paper } from "../screening/reviewers.test-support";
 import { setupScreeningWorkpool } from "../screening/workpool.test-support";
 import { setup, uploaded, type World } from "../reports/reports.test-support";
@@ -277,6 +278,12 @@ it("tells a connection what it may run, and refuses the rest by the permission i
   const all = names(await send(w, "", { operation: "find" }, token));
   expect(all).toContain("library/collections:listCollections");
   expect(all).not.toContain("library/collections:createCollection");
+  // The calls that change many at once are found like actions: the one for papers only with the permission it needs.
+  expect(all).toEqual(expect.arrayContaining(["run_many", "undo"]));
+  expect(all).not.toContain("change_papers");
+  // Only a change's answer says how to undo it: a search changes nothing.
+  const count = (await send(w, "", { operation: "find", args: { names: ["research/papers:count", "run_many"] } }, token)).result.actions;
+  expect(count.map((action: { name: string; undoable?: true }) => [action.name, !!action.undoable])).toEqual([["research/papers:count", false], ["run_many", true]]);
   expect(names(await send(w, "", { operation: "find", args: { keywords: "invite member organization" } }, token))).not.toContain("organizations/manage:invite");
   const whole = await send(w, "", { operation: "find", args: { names: ["library/collections:createCollection"] } }, token);
   expect(whole.result.actions[0]).toMatchObject({ name: "library/collections:createCollection", changes: true, arguments: expect.stringContaining("name: string"), missing: [permissions.organize] });
@@ -328,6 +335,13 @@ it("changes every paper of a set in one call and puts the change back", async ()
   expect(await ratings()).toEqual([5, 5]);
   expect(await send(w, "", { operation: "undo", workspaceId: w.own, args: { change: "rate-1" } }, token)).toMatchObject({ status: 200, result: { reversed: 2 } });
   expect(await ratings()).toEqual([2, 2]);
+  // What it takes is found by words or by name, and names every argument and every kind of set the call's own check takes.
+  const found = (await send(w, "", { operation: "find", args: { keywords: "save every paper a search finds" } }, token)).result.actions.find((action: { name: string }) => action.name === "change_papers");
+  const shape = changePapersSchema().shape;
+  for (const key of Object.keys(shape)) expect(found.arguments).toContain(key);
+  for (const set of shape.papers.options) expect(found.arguments).toContain(`kind: "${set.shape.kind.value}"`);
+  // Arguments that don't fit come back with it.
+  expect(await send(w, "", { operation: "change_papers", workspaceId: w.own, requestId: "rate-2", args: { papers: "saved", do: "rate" } }, token)).toMatchObject({ status: 400, action: { name: "change_papers", arguments: found.arguments } });
 });
 
 it("keeps a connection limited to some workspaces out of communities and workspaces it wasn't given", async () => {

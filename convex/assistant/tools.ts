@@ -18,7 +18,7 @@ import { TRIED } from "./bulk";
 import { inChunks, type ChunkOutcome } from "../lib/bulkChanges";
 import { readConvexErrorData } from "../lib/errors";
 import { COLLIDED, messageOf } from "./failures";
-import { SAVE, changeOf, changePapersSchema, papersOf, type ChangePapers } from "./paperChanges";
+import { SAVE, changeOf, changePapersSchema, changePapersTakes, papersOf, type ChangePapers } from "./paperChanges";
 import { linked, pointed } from "./links";
 import { partsOf } from "./bulkPapers";
 import { BULK, DONE, MAX_ASKS, MODEL_READS, STEP_TEXT_MAX, UNDO_BULK, forModel } from "./steps";
@@ -826,10 +826,7 @@ export function toolsFor(
     }),
     change_papers: tool({
       description:
-        "Makes one change to many papers in one go, without reading them first. `papers` is the set: what a query finds ({kind: \"query\", query, filters}, where filters are the settings research_papers_search takes, such as {minCitations: 11}), a saved search's results ({kind: \"search\", searchId}), " +
-        "a collection ({kind: \"collection\", collectionId}), every saved paper ({kind: \"saved\"}), a screening's included papers ({kind: \"screening\", jobId}), or papers you name ({kind: \"ids\", ids}). " +
-        `\`first\` and \`last\` say which of the set, counting from 1. Left out, it is the whole set. One change takes as many papers as the person's plan allows; a set or range past that is refused, with the number. ` +
-        "`do` is what happens to each paper: \"save\" to the library (with `collectionId`, into that collection too), \"collect\" into `collectionId`, \"uncollect\" out of `collectionId`, \"remove\" from the library, or \"rate\" with `rating`. " +
+        `Makes one change to many papers in one go, without reading them first. ${changePapersTakes("research_papers_search")} ` +
         `It is one change, with one undo. More than ${BULK} papers and the person is asked once, with how many and the first titles. Use it whenever a change is to more than a few papers: never read a set page by page to change its papers one by one.`,
       inputSchema: changePapersSchema(),
       execute: (input, { toolCallId }) => bulk(CHANGE_PAPERS, input, toolCallId),

@@ -93,6 +93,13 @@ Each replaces a line of the draft below, which is kept as written.
   to call.
 - **A sixth call, `undo`.** A bulk change answers with it. What reverses each
   change is kept under the call for 30 days (`accessUndos`).
+- **The bulk calls are found like actions.** `change_papers`, `run_many` and
+  `undo` are the endpoint's own calls, and the first run on shared dev showed
+  that an agent with the helper had nowhere to read what they take. The
+  catalogue describes the three, so `find` answers for them by words or by
+  name, and a `change_papers` call whose arguments don't fit comes back with
+  what it takes. Its wording of a set of papers is the built-in assistant's
+  (`changePapersTakes`).
 - **Credits are counted where they are held.** A connection's month counts a
   call at the billing hold and gives back what the hold didn't spend
   (`convex/billing/charge.ts`), so every paid path is exact. The endpoint

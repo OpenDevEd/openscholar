@@ -14,7 +14,7 @@ export function agentLinks(url?: URL) {
  * it with every call and checks once a day for a newer one, so raise it with every change to
  * that file: `npm run check:user-actions` fails when the file changed and this didn't.
  */
-export const HELPER_VERSION = "2.0";
+export const HELPER_VERSION = "2.1";
 /** Whether a connection's helper is older than the one this release serves. */
 export const helperBehind = (version?: string) => !!version && version.localeCompare(HELPER_VERSION, undefined, { numeric: true }) < 0;
 

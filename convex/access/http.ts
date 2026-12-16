@@ -1,7 +1,7 @@
 import { digestOpaqueToken as hash } from "../lib/opaqueTokenDigest";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
-import { bulkable, injected, isCall, operations, retryKeys, standingYes, withheld } from "../../lib/access-operations";
+import { MANY_MAX, bulkable, injected, isCall, operations, retryKeys, standingYes, withheld } from "../../lib/access-operations";
 import { permissionIds } from "../../lib/agent-access";
 import { agentBrief } from "../../lib/agent-brief";
 import { internal } from "../_generated/api";
@@ -66,8 +66,6 @@ export const token = endpoint(async (ctx, { device_code, nonce }, request) => {
   return result === "ok" ? response({ access_token, token_type: "Bearer" }) : response({ error: result }, 400);
 });
 
-/** Sets of arguments one run_many call takes. */
-const MANY_MAX = 1_000;
 /** Communities, profiles and workspaces one call's arguments may name, which a limited connection's are each checked. */
 const NAMED_MAX = 200;
 /** Workspaces a brief lists; a connection that reaches more reads the rest with `workspaces`. */
@@ -221,6 +219,9 @@ export const call = endpoint(async (ctx, body, request) => {
     if (entry && record(reply.body) && reply.body.error === "invalid_arguments") {
       const action = await ctx.runQuery(internal.access.catalogue.describe, { permissions: access.permissions, name: operation }).catch(() => null);
       Object.assign(reply.body, { message: misfit(error) ?? "The arguments don't fit this action.", ...(action && { action }) });
+    } else if (own === "change_papers" && record(reply.body) && reply.body.error === "VALIDATION_ERROR") {
+      const action = await ctx.runQuery(internal.access.catalogue.describe, { permissions: access.permissions, name: own }).catch(() => null);
+      if (action) Object.assign(reply.body, { action });
     }
     if (call && changes) await ctx.runMutation(internal.access.calls.complete, { call, failed: true, result: JSON.stringify(reply) });
     return response(reply.body, reply.status);
