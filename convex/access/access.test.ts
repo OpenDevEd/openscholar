@@ -293,8 +293,11 @@ it("tells a connection what it may run, and refuses the rest by the permission i
   // Words that are actions' own names bring those alone, where a search by them would bring others whole too.
   expect(names(await send(w, "", { operation: "find", args: { keywords: "research/papers:count run_many" } }, token))).toEqual(["research/papers:count", "run_many"]);
   expect(names(await send(w, "", { operation: "find", args: { keywords: "research/papers:count papers" } }, token)).length).toBeGreaterThan(1);
-  // The brief says where the person's pages are, for what is theirs to do there.
+  // The brief says where the person's pages are, for what is theirs to do there, and an organization's apart from their own: its credits are bought on its own page.
   expect(brief.result.brief).toContain("https://openscholar.test: the library at /library");
+  expect(brief.result.brief).not.toContain("/o/lab");
+  const inLab = await w.author.action(api.access.keys.issue, { request: { fields: { ...fields(w), workspaces: [w.own, w.lab] }, days: 30 } });
+  expect((await send(w, "", { operation: "brief" }, inLab)).result.brief).toContain("Learning Lab under /o/lab");
   expect(names(await send(w, "", { operation: "find", args: { keywords: "invite member organization" } }, token))).not.toContain("organizations/manage:invite");
   const whole = await send(w, "", { operation: "find", args: { names: ["library/collections:createCollection"] } }, token);
   expect(whole.result.actions[0]).toMatchObject({ name: "library/collections:createCollection", changes: true, arguments: expect.stringContaining("name: string"), missing: [permissions.organize] });
