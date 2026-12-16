@@ -262,6 +262,7 @@ async function extractQuestionAnswer(params: {
     type: "string" | "boolean" | "number" | "array";
     description?: string;
   };
+  title?: string;
   abstract?: string;
   evidencePool: RetrievalCandidate[];
   diagnosticsSeed: Omit<
@@ -276,6 +277,7 @@ async function extractQuestionAnswer(params: {
       question as ExtractionQuestion,
       abstract,
       toEvidenceContext(evidencePool),
+      params.title,
     );
 
     const generated = await generateText({
@@ -354,6 +356,7 @@ async function extractQuestionAnswerFromAbstract(params: {
     type: "string" | "boolean" | "number" | "array";
     description?: string;
   };
+  title?: string;
   abstract: string;
   pdfEnabled: boolean;
 }): Promise<ExtractionWithUsage> {
@@ -365,6 +368,7 @@ async function extractQuestionAnswerFromAbstract(params: {
       question as ExtractionQuestion,
       undefined,
       evidence.units,
+      params.title,
     );
 
     const generated = await generateText({
@@ -884,6 +888,8 @@ async function runOneQuestionExtraction(params: {
     type: "string" | "boolean" | "number" | "array";
     description?: string;
   };
+  /** The paper's title, which the model reads beside its abstract or passages, as the yes/no model does (`runDecisionQuestions`). */
+  title?: string;
   abstractText: string | undefined;
   abstractPresent: boolean;
   units: EvidenceUnitDoc[];
@@ -911,6 +917,7 @@ async function runOneQuestionExtraction(params: {
           model,
           effort,
           question,
+          title: params.title,
           abstract: abstractText,
           paperId,
           pdfEnabled,
@@ -1026,6 +1033,7 @@ async function runOneQuestionExtraction(params: {
     model,
     effort,
     question,
+    title: params.title,
     abstract: abstractText,
     evidencePool,
     diagnosticsSeed,
@@ -1262,6 +1270,7 @@ export async function runExtractQuestionWithContext({
       type: question.type,
       description: question.description,
     },
+    title: context.paper.title,
     abstractText,
     abstractPresent,
     units,
