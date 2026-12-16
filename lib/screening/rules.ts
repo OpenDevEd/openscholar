@@ -210,9 +210,11 @@ export function takesOver(paper: string, person: string, before: number, waiting
  * Whether someone sees the other votes on a paper, and what was written about it. The votes are kept from a person
  * only while the paper still waits for their own: on a paper that isn't theirs to vote on, on one they have voted on,
  * on one that is settled, in a screening that is finished, where no vote can be cast any more, and wherever the rule
- * says votes show at any time, they see them. One rule, for every page and every file.
+ * says votes show at any time, they see them. One rule, for every page and every file. `checking`: their place is one
+ * given to check a paper settled before they came (lib/screening/project.ts `checking`), which waits for their vote
+ * though the paper is settled: the others' votes are kept from them until they vote, as on any paper that waits for them.
  */
-export const seesVotes = (blind: Rule["blind"], result: Result | undefined, mine: Ballot["status"] | undefined, finished: boolean) => blind === "always" || finished || isFinal(result) || mine !== "waiting";
+export const seesVotes = (blind: Rule["blind"], result: Result | undefined, mine: Ballot["status"] | "checking" | undefined, finished: boolean) => blind === "always" || finished || (mine === "checking" ? false : isFinal(result) || mine !== "waiting");
 
 /** The papers a reviewer has got through: the ones voted on, and for a model the ones it tried and couldn't read. Every row, sheet and figure of how far someone is counts with this. */
 export const gotThrough = (tally: { cast?: number; failed?: number } | undefined) => (tally?.cast ?? 0) + (tally?.failed ?? 0);

@@ -8185,6 +8185,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Revisar también los artículos resueltos",
+      "reads": "{kind, select, model {{name} lee} other {{name} vota}} {count, plural, one {el # artículo resuelto} other {los # artículos resueltos}}.",
+      "adviceNote": "Sus votos son consejos, así que ningún resultado cambia.",
+      "firstVoteNote": "El primer voto ya resolvió cada uno, así que ningún resultado cambia.",
+      "majorityNote": "Los otros votos mantienen la mayoría en todos, así que ningún resultado cambia.",
+      "back": "Donde {kind, select, model {discrepe} other {discrepen}}, hasta {count, plural, one {# artículo vuelve} other {# artículos vuelven}} a conflicto para {you, select, true {usted} other {{resolver}}}.",
+      "marked": "Donde {kind, select, model {discrepe} other {discrepen}} de un resultado que se mantiene, el artículo queda marcado.",
+      "handKeep": "{count, plural, one {El # artículo resuelto a mano conserva su resultado.} other {Los # artículos resueltos a mano conservan su resultado.}}",
+      "offNone": "{kind, select, model {{name} lee} other {{name} recibe}} solo artículos abiertos y nuevos. Ahora no hay ninguno abierto, así que no {kind, select, model {tiene} other {tiene}} nada que hacer hasta que lleguen artículos nuevos.",
+      "offSome": "{kind, select, model {{name} lee} other {{name} recibe}} solo {count, plural, one {el # artículo abierto} other {los # artículos abiertos}} y los nuevos.",
+      "rowButton": "Revisar {count, plural, one {el # artículo resuelto} other {los # artículos resueltos}}",
+      "edit": "{name} revisa los artículos resueltos",
+      "checking": "{name} está revisando los artículos resueltos",
+      "checked": "{name} revisó los artículos resueltos",
+      "progress": "{done, number} de {count, number}",
+      "backChip": "{count, number} de vuelta a conflicto",
+      "markedChip": "{count, number} marcados",
+      "seeThem": "Verlos en Artículos",
+      "agrees": "Coincide con todos los resultados",
+      "voted": "{name} votó {decision, select, include {Incluir} maybe {Quizá} other {Excluir}}",
+      "filter": "{name} discrepa",
+      "filterChoice": "Discrepa del resultado resuelto",
+      "chip": "{you, select, true {Artículos resueltos de los que usted discrepa} other {Artículos resueltos de los que {name} discrepa}}",
+      "wasSettled": "Resuelto como {result, select, include {Incluir} maybe {Quizá} other {Excluir}} hasta que {name} votó {decision, select, include {Incluir} maybe {Quizá} other {Excluir}}",
+      "stands": "{name} votó {decision, select, include {Incluir} maybe {Quizá} other {Excluir}} al revisarlo. El resultado se mantiene, {why, select, hand {porque se resolvió a mano} advice {porque sus votos son consejos} first {porque lo decidió el primer voto} other {porque los demás mantienen la mayoría}}.",
+      "checkingYou": "Revisar los artículos resueltos",
+      "checkingYouSays": "Este artículo se resolvió sin su voto. Los otros votos se muestran en cuanto usted vote."
+    },
     "effects": {
       "counting": "Calculando qué hace esto",
       "countFailed": "No se pudo calcular qué hace esto",
@@ -8200,7 +8229,8 @@
         "invited": "{name} recibe una invitación por correo, y artículos cuando se una",
         "invitedNoneOpen": "{name} recibe una invitación por correo, y los artículos que lleguen después de que se una. Todos los artículos que tiene ahora el cribado están resueltos, así que no recibe ninguno de ellos",
         "dealt": "{name} recibe {count, plural, one {# artículo abierto} other {# artículos abiertos}}, una parte igual, y un correo que lo avisa",
-        "joinsWithNone": "{name} se une y recibe un correo que lo avisa. Todos los artículos abiertos ya tienen sus revisores, así que todavía no recibe ninguno"
+        "joinsWithNone": "{name} se une y recibe un correo que lo avisa. Todos los artículos abiertos ya tienen sus revisores, así que todavía no recibe ninguno",
+        "joins": "{name} se une y recibe un correo que lo avisa"
       },
       "votesStay": "Los votos ya emitidos se quedan como están",
       "modelVotes": {
@@ -8346,7 +8376,14 @@
         "reads": "Lee {count, plural, one {# artículo} other {# artículos}}",
         "papersMovedBy": "{count, plural, one {# artículo movido} other {# artículos movidos}} {detail}",
         "left": "{count, plural, one {# artículo salió} other {# artículos salieron}} del cribado",
-        "rechecked": "{count, plural, one {# artículo resuelto se volvió a comprobar} other {# artículos resueltos se volvieron a comprobar}}"
+        "rechecked": "{count, plural, one {# artículo resuelto se volvió a comprobar} other {# artículos resueltos se volvieron a comprobar}}",
+        "checksSettled": "{name} recibió {count, plural, one {el # artículo resuelto} other {los # artículos resueltos}} para revisar"
+      },
+      "check": {
+        "model": "{name} lee {count, plural, one {el # artículo resuelto} other {los # artículos resueltos}} para revisarlos",
+        "person": "{name} recibe {count, plural, one {el # artículo resuelto} other {los # artículos resueltos}} para revisar",
+        "back": "Hasta {count, plural, one {# artículo vuelve} other {# artículos vuelven}} a conflicto donde {name} discrepa",
+        "noMove": "Ningún resultado cambia. Los artículos de los que {name} discrepa quedan marcados"
       }
     },
     "files": {

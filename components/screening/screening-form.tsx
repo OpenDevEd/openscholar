@@ -69,12 +69,13 @@ import { useScreeningsCrumb, overviewHref, papersHref, reviewerHref, newHref, so
 import { workspaceHref } from "@/lib/workspaces/paths";
 import { CommunityTab, DoiTab, OfferRow, PdfFacts, PdfFiles, UploadTab, ZoteroTab } from "./sources";
 import { SENTENCE_CHIP, settleMeans, settleSays, Faces, youFirst, EmptyNote, ActionBar, BELOW_HEADER, Help, kindIcon, LinkChip, Named, Panel, ReviewerMark, ReviewerName, Section, StateChip, StickyColumn, RuleExamples, TONE, MODELS_SAY, INLINE_LINK, SEARCH_PILL, FilterMenu } from "./pieces";
-import { paperCredits, pdfReadingCredits, perPaper, readableBy, readingCredits, unreadPdfs, useOpenScreening } from "./store";
+import { paperCredits, pdfReadingCredits, perPaper, readableBy, readingCredits, readingOf, unreadPdfs, useOpenScreening } from "./store";
 import { pdfsMissed, pdfsOf, takesFiles } from "@/lib/screening/view";
 import { AddModel, AddPerson, ConfirmChange } from "./team";
 import { useFrame } from "./workspace";
 import { searchHistory, leaveBehind, useOpenInAddress } from "./address";
 import { useWords, type Words } from "./words";
+import { advisory as votesAdvise } from "@/lib/screening/rules";
 
 // The whole library and its collections are one place to a person, so they share a tab.
 type Kind = "search" | "upload" | "collection" | "screening" | "evidenceLibrary" | "zotero" | "dois";
@@ -185,7 +186,7 @@ function setupOf(say: Say, draft: Screening) {
  * What a save changes on a running screening, as the server takes it: only the parts the form changed. The preview
  * of what it does and the save itself are given the same one, so they never differ.
  */
-function changeOf(say: Say, saved: Screening, draft: Screening, differences: Difference[], recheck: boolean) {
+function changeOf(say: Say, saved: Screening, draft: Screening, differences: Difference[], recheck: boolean, check: string[] = []) {
   const differs = (field: Field) => differences.some((one) => one.field === field);
   const [was, is] = [activeReviewers(saved), activeReviewers(draft)];
   const on = (list: Reviewer[], one: Reviewer) => list.some((other) => other.id === one.id);
@@ -210,6 +211,7 @@ function changeOf(say: Say, saved: Screening, draft: Screening, differences: Dif
     ...(joining.some((one) => one.kind === "model") ? { addModels: joining.filter((one) => one.kind === "model").map(modelOf) } : {}),
     ...(leaving.length ? { remove: leaving.map((one) => ({ reviewerId: one.row!, ...(draft.reviewers.find((now) => now.id === one.id)?.discarded && !one.discarded ? { discard: true } : {}) })) } : {}),
     ...(recheck ? { recheck: true } : {}),
+    ...(check.length ? { check } : {}),
   };
 }
 
@@ -509,6 +511,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const [find, setFindIn] = useQueryState("addFind", parseAsString.withDefault("").withOptions({ scroll: false }));
   const setFind = (next: string) => void setFindIn(next || null, searchHistory(find, next));
   const [recheck, setRecheck] = useState(false);
+  // Which reviewers check the settled papers too, by id, where someone chose: one who joins does by default where no paper is open.
+  const [checkFor, setCheckFor] = useState<Record<string, boolean>>({});
   // The source whose row is open, and on which part: the papers taken from it, or what it held and left out.
   const [openSource, setOpenSource] = useState<{ id: string; part: "papers" | "left" | "merged" } | null>(null);
   const [text, setText] = useState("");
@@ -541,15 +545,26 @@ export function ScreeningForm({ id }: { id?: string }) {
   // What one PDF's first reading cost when it was added (./sources.tsx says the same before any is).
   // Read up front for the Upload tab too, whose line about it is then there when the tab opens.
   const lookCredits = useProtectedQuery(api.screening.held.pdfLook, inWorkspace(workspaceId, {})).data;
+  const tc2 = useTranslations("screening.check");
 
   // What a save would do to a running screening, counted by the server for the change as it stands: the lines and the moves both read it.
   // The one test of what is unsaved (./differences.ts): the kept draft, the Settings tab's mark, the bar, the list of changes and the save all go by it.
   const differences = saved && draft ? differencesOf(saved, draft) : [];
-  const change = saved && draft ? changeOf(say, saved, draft, differences, recheck) : null;
+  // Whoever joins a screening with settled papers can check those papers too, and so can a reviewer on it asked to from their row (convex/screening/reviewers.ts `checkSettled`).
+  // A finished screening checks nothing until it is reopened, and someone invited by email has no account to check with until they join.
+  const settledNow = open ? open.counts.include + open.counts.maybe + open.counts.exclude : 0;
+  const openNow = open ? open.counts.waiting + open.counts.conflict : 0;
+  const joiningIds = new Set(saved && draft ? activeReviewers(draft).filter((one) => !saved.reviewers.some((was) => was.id === one.id && !was.left)).map((one) => one.id) : []);
+  const checkable = saved && draft && settledNow > 0 && !saved.finishedAt ? activeReviewers(draft).filter((one) => !one.email && (joiningIds.has(one.id) || checkFor[one.id] !== undefined)) : [];
+  const checks = (reviewer: Reviewer) => checkFor[reviewer.id] ?? (joiningIds.has(reviewer.id) && openNow === 0);
+  const checking = checkable.filter(checks);
+  const change = saved && draft ? changeOf(say, saved, draft, differences, recheck, checking.map((one) => one.id)) : null;
   const changing = change && Object.keys(change).length > 0 ? JSON.stringify(change) : null;
-  const moving = saved && change ? movingOf(saved, change) : null;
+  // The preview counts what checking would give everyone offered it, whether or not their switch is on: turning it counts nothing again.
+  const previewed = saved && draft ? changeOf(say, saved, draft, differences, recheck, checkable.map((one) => one.id)) : null;
+  const moving = saved && previewed ? movingOf(saved, previewed) : null;
   const toCount = moving && Object.keys(moving).length > 0 ? JSON.stringify(moving) : null;
-  const counted = useSWR(saved && toCount && workspaceId ? ["screening-preview", saved.id, toCount] : null, () => previewChange({ jobId: saved!.id, change: change! }), { revalidateOnFocus: false });
+  const counted = useSWR(saved && toCount && workspaceId ? ["screening-preview", saved.id, toCount] : null, () => previewChange({ jobId: saved!.id, change: previewed! }), { revalidateOnFocus: false });
   // Until the server has counted the change as it now stands, nothing it would do is known: no figure from an earlier change stands in.
   const known = !toCount || counted.data !== undefined;
   // A count that failed is said, with a way to ask again: a save waits for it, since nothing it would do is known.
@@ -643,7 +658,7 @@ export function ScreeningForm({ id }: { id?: string }) {
   const pdfsCome = bringsPdfs(growing(draft)) && models.some((model) => takesFiles(model.model!));
   // What keeps its models from reading now: a model added here starts once that is over, and the line says so.
   const heldNow = open?.modelsNow ?? null;
-  const lines = saved && changing && known ? effectItems(effectsSay, saved, draft, preview, { me, wallet, waiting: heldNow === "waiting", ...(room === undefined ? {} : { room }), ...(open ? { openNow: open.counts.waiting + open.counts.conflict } : {}) }) : [];
+  const lines = saved && changing && known ? effectItems(effectsSay, saved, draft, preview, { me, wallet, waiting: heldNow === "waiting", ...(room === undefined ? {} : { room }), ...(open ? { openNow } : {}), checking: checking.map((one) => one.id) }) : [];
   const moves = saved && changing && known ? preview.moves : [];
   // A model answers criteria: with none it would include every paper it reads.
   // A model excludes only for a must-have it finds unmet: with none it would include every paper.
@@ -655,7 +670,12 @@ export function ScreeningForm({ id }: { id?: string }) {
   // Kept in the draft, with the other unsaved changes: leaving Settings or undoing Discard keeps them too.
   const uninviting = draft.uninviting ?? [];
   const setUninviting = (next: (now: string[]) => string[]) => setDraft((now) => ({ ...now, uninviting: next(now.uninviting ?? []) }));
-  const edits = saved ? changesOf(say, saved, draft, differences) : [];
+  // Where the change only adds reviewers, settling again from the votes cast changes nothing: what the "again" count holds
+  // is the newcomers' missing votes, and checking the settled papers is what asks for those.
+  const onlyJoining = joiningIds.size > 0 && differences.every((one) => one.field === "reviewers" && one.kind === "added");
+  const checkName = (reviewer: Reviewer) => (reviewer.kind === "person" ? words.firstName(reviewer.name) : reviewer.name);
+  const checkEdits: Edit[] = checking.filter((one) => !joiningIds.has(one.id)).map((one) => ({ text: tc2("edit", { name: checkName(one) }), section: "reviewers" as const }));
+  const edits = saved ? [...changesOf(say, saved, draft, differences), ...checkEdits] : [];
   const dirty = edits.length > 0;
   // Paused models read nothing until someone resumes them: their rows and the cost say so.
   const paused = Boolean(saved?.paused && !saved.finishedAt && models.length);
@@ -928,6 +948,7 @@ export function ScreeningForm({ id }: { id?: string }) {
       else if (changing) await saveChange({ jobId: saved.id, change });
       // The page stays where it is: Changes keeps what the save did until the next edit.
       setLastSave({ edits, lines, moves });
+      setCheckFor({});
       setRecheck(false);
       keep(key, () => undefined);
       // What the save did to the papers is said with it, so a count that changed elsewhere is no surprise.
@@ -941,6 +962,7 @@ export function ScreeningForm({ id }: { id?: string }) {
   const discard = () => {
     const was = kept;
     setRecheck(false);
+    setCheckFor({});
     keep(key, () => undefined);
     toast(t("toast.discarded"), { action: { label: t("toast.undo"), onClick: () => keep(key, () => was) } });
   };
@@ -1592,6 +1614,10 @@ export function ScreeningForm({ id }: { id?: string }) {
                               </>
                             ) : null}
                             {votes && saved ? <LinkChip href={papersHref(saved.id, { reviewer: reviewer.id })}>{words.count("votes", votes)}</LinkChip> : null}
+                            {/* A reviewer on it who was given nothing, since every paper was settled when they came, can check those papers. */}
+                            {!gone && saved && !saved.finishedAt && !reviewer.email && wasOn(reviewer) && !(reviewer.tally?.dealt ?? 0) && !reviewer.checking && settledNow > 0 && checkFor[reviewer.id] === undefined ? (
+                              <Button variant="outline" size="sm" className="h-6 gap-1 rounded-full px-2 text-xs" onClick={() => setCheckFor((now) => ({ ...now, [reviewer.id]: true }))}><ListChecks className="size-3.5" />{tc2("rowButton", { count: settledNow })}</Button>
+                            ) : null}
                             {/* An invitation that couldn't be sent is sent again here, as from People. */}
                             {invitation && reviewer.email && words.invitationTrouble({ failed: undelivered, expiresAt }) ? <Button variant="outline" size="sm" className="h-6 gap-1 rounded-full px-2 text-xs" onClick={() => void share.invite(reviewer.email!).then(() => toast(tShare("sentAgain", { email: reviewer.email! })), (error) => showStyledToast("error", getErrorMessage(error, t("toast.failed"))))}><Repeat className="size-3.5" />{tShare("sendAgain")}</Button> : null}
                           </>
@@ -1749,7 +1775,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                       <EffectList lines={dirty ? lines : lastSave!.lines} moves={dirty ? moves : lastSave!.moves} none={known ? undefined : holdUp ? holdUp.text : countFailed ? t("changes.countFailed") : t("changes.counting")} screening={saved?.id} jump done={!dirty} />
                       {dirty && countFailed && !holdUp ? <Button variant="outline" size="sm" onClick={() => void counted.mutate()}><RefreshCw />{effectsSay.t("countAgain")}</Button> : null}
                       {/* A change applies to the papers still open. Checking the settled ones again is asked for here, where the change would give some of them another result. */}
-                      {dirty && (again > 0 || recheck) ? (
+                      {dirty && !(onlyJoining && checkable.length) && (again > 0 || recheck) ? (
                         <label className="flex items-start gap-3 rounded-xl border border-border-subtle bg-card p-2.5 text-sm">
                           <span className="min-w-0 flex-1">
                             <span className="font-medium">{t("changes.recheck")}</span>
@@ -1758,6 +1784,34 @@ export function ScreeningForm({ id }: { id?: string }) {
                           <Switch checked={recheck} onCheckedChange={setRecheck} aria-label={t("changes.recheck")} />
                         </label>
                       ) : null}
+                      {/* Each reviewer this change adds, or asks to check, can check the papers settled before they came. What it would do is counted with the rest of the change. */}
+                      {dirty ? checkable.map((reviewer) => {
+                        const on = checks(reviewer);
+                        const name = checkName(reviewer);
+                        const facts = known ? preview.checks?.[reviewer.id] : undefined;
+                        const back = facts?.back ?? 0;
+                        const note = !facts ? effectsSay.t("counting") : reviewer.kind === "model" && votesAdvise(draft.rule) ? tc2("adviceNote") : draft.rule.settle === "one" ? tc2("firstVoteNote") : back ? tc2("back", { kind: reviewer.kind, count: back, you: String(draft.rule.resolver === me), resolver: words.firstName(words.nameOn(draft, draft.rule.resolver)) }) : tc2("majorityNote");
+                        const count = facts?.papers ?? settledNow;
+                        return (
+                          <label key={reviewer.id} className={cn("flex items-start gap-3 rounded-xl border bg-card p-2.5 text-sm transition-colors", on ? "border-border-subtle" : openNow === 0 ? "border-warning/40" : "border-border-subtle")}>
+                            <ReviewerMark reviewer={reviewer} className="mt-0.5 size-5" />
+                            <span className="min-w-0 flex-1 space-y-1">
+                              <span className="block font-medium">{tc2("title")}</span>
+                              {on ? (
+                                <>
+                                  <span className="block text-xs text-muted-foreground">{tc2("reads", { kind: reviewer.kind, name, count })} {note}</span>
+                                  {back && facts?.byHand ? <span className="block text-xs text-muted-foreground">{tc2("handKeep", { count: facts.byHand })}</span> : null}
+                                  {facts && !back ? <span className="block text-xs text-muted-foreground">{tc2("marked", { kind: reviewer.kind })}</span> : null}
+                                  {reviewer.model ? <Chip icon={Coins} className="mt-1 font-medium text-foreground">{effectsSay.t("creditsChip", { credits: words.credits(readingOf(draft, reviewer.model, count)), each: "false" })}</Chip> : null}
+                                </>
+                              ) : (
+                                <span className={cn("block text-xs", openNow === 0 ? "ink-warning" : "text-muted-foreground")}>{openNow === 0 ? tc2("offNone", { kind: reviewer.kind, name }) : tc2("offSome", { kind: reviewer.kind, name, count: openNow })}</span>
+                              )}
+                            </span>
+                            <Switch checked={on} onCheckedChange={(next) => setCheckFor((now) => (!next && !joiningIds.has(reviewer.id) ? Object.fromEntries(Object.entries(now).filter(([one]) => one !== reviewer.id)) : { ...now, [reviewer.id]: next }))} aria-label={`${tc2("title")} ${name}`} />
+                          </label>
+                        );
+                      }) : null}
                     </div>
                     </AutoHeight>
                   </>

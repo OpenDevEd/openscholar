@@ -69,6 +69,8 @@ export type Reviewer = {
   /** They turned off its emails: no reminder reaches them. */
   quiet?: true;
   tally?: Tally;
+  /** Their check of the papers settled before them (convex/screening/reviewers.ts `checkSettled`): the papers given to check, the ones got through, and, where how they voted shows, how many their vote sent back to be settled again and how many kept a result it disagrees with. */
+  checking?: { papers: number; done: number; back?: number; marked?: number };
 };
 export const personReviewer = (person: Person, addedAt: number): Reviewer => ({ id: person.id, kind: "person", name: person.name, imageUrl: person.imageUrl, addedAt, ...(person.guest ? { guest: true } : {}) });
 export const invitedReviewer = (email: string, addedAt: number): Reviewer => ({ id: `invite:${email}`, kind: "person", name: email, email, addedAt, guest: true });

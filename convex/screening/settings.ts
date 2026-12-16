@@ -14,7 +14,7 @@ import { internalMutation } from "../lib/functions";
 import { screeningDestination } from "../library/collections";
 import { sharedAction, sharedMutation, sharedQuery, type Calling } from "../lib/userActions";
 import { actorIn } from "../workspaces/actor";
-import { type Criterion } from "../../lib/screening/rules";
+import { modelKey, type Criterion } from "../../lib/screening/rules";
 import { payer, requireMember } from "./access";
 import { pdfBand } from "../../lib/pricing/estimate";
 import { bookkeepLater, progressRow, saveQualified, withCollection } from "./bookkeeping";
@@ -22,7 +22,7 @@ import { keepVersion, keeperOf, readAgain, dealable, papersAStep, settlerFor, mo
 import { startCheck } from "./checks";
 import { check } from "./living";
 import { logChange, type Line } from "./log";
-import { addModel, addPerson, takeOff } from "./reviewers";
+import { addModel, addPerson, calledOf, checkSettled, takeOff } from "./reviewers";
 import { addSource, criteriaFrom, criterionInput, EVERY_MS, legacyOf, MAX_SOURCES, modelInput, NEEDS_CRITERIA, ruleFrom, ruleInput, sourceInput, starsFrom } from "./screenings";
 import { papersLimit, startWaitingVotes } from "./slots";
 import { everyValidator, libraryDestinationValidator, prunable, RETIRED_CRITERIA, saveToValidator, SCREENING_TEXT } from "./validators";
@@ -56,6 +56,8 @@ export const changeValidator = v.object({
   remove: v.optional(v.array(v.object({ reviewerId: v.id("screeningReviewers"), discard: v.optional(v.boolean()) }))),
   // The settled papers are checked again under the settings as the save leaves them, and none keeps its result for having had it.
   recheck: v.optional(v.boolean()),
+  // Reviewers given the papers settled before them to check: one on it by their row, or a person by their user ID, and one the save adds as `addPeople` or `addModels` names them (a model as `model:<model>:<effort>`).
+  check: v.optional(v.array(v.string())),
 });
 export type Change = Infer<typeof changeValidator>;
 
@@ -102,6 +104,8 @@ export async function planned(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs
     rescores: JSON.stringify(stars) !== JSON.stringify(job.stars ?? []) || pointsOf(criteria) !== pointsOf(before),
   };
 }
+/** Whether a save names a reviewer on it: by their row, or a person by their account. */
+const named = (reviewer: Doc<"screeningReviewers">, name: string) => reviewer._id === name || (reviewer.kind === "person" && reviewer.userId === name);
 /** What each answer to each criterion is worth. */
 const pointsOf = (criteria: Criterion[]) => JSON.stringify(criteria.map((criterion) => [criterion.key, criterion.points]));
 /** What of its criteria decides a model's vote: which there are, and which a paper must meet. */
@@ -114,7 +118,7 @@ const partsOf = (change: Change) => [
   ...(change.addSources?.length || change.removeSources?.length || change.ranges?.length ? ["papers"] : []),
   ...(change.living !== undefined ? ["new-papers"] : []),
   ...(change.criteria || change.stars ? ["criteria"] : []),
-  ...(change.addPeople?.length || change.addModels?.length || change.remove?.length ? ["reviewers"] : []),
+  ...(change.addPeople?.length || change.addModels?.length || change.remove?.length || change.check?.length ? ["reviewers"] : []),
   ...(change.rule ? ["decided"] : []),
   ...(change.saveTo || change.prune !== undefined ? ["goes-to"] : []),
 ];
@@ -136,6 +140,7 @@ export const { browser: save, delegated: saveForAccess } = sharedMutation({
       "`living`: \"day\", \"week\" or \"month\" to look in its sources for new papers that often, or null to stop. `saveTo`: where included papers go, { kind: \"none\" }, a new collection by name or one the workspace has; the papers it has included go there too. `prune` true takes the papers it excludes out of the collection they came from. A `saveTo` other than none and `prune` need the organize permission. A community's collection is set with screening/settings:saveToCommunity. " +
       "`addSources`, each as screening/screenings:sync takes one; `removeSources`, the `id`s of sources to take out with their papers; `ranges`, { sourceId, first, last }, which of a source's papers are taken, counting from 1. `addPeople`, user IDs of members of the workspace; `addModels`; `remove`, { reviewerId, discard } as screening/reviewers:remove takes them. Leave out `inviting`. " +
       "A change applies from now on: votes that were cast stay, and papers that were settled keep their result unless `recheck` is true, which checks every settled paper again under the settings as the save leaves them. screening/effects:preview counts what a change would do before it is made. " +
+        "`check` gives reviewers the papers settled before them to check, each named as a reviewer's `row` in screening/view:get (a person also by their user ID), a user ID in `addPeople` or `model:<model>:<effort>` for a model in `addModels` (effort left empty when none is given): each gets a place on every settled paper they have no vote on. A paper keeps its result until their vote comes, which then counts as any vote does: where the votes now disagree it goes back to conflict, and under advice, \"first vote decides\" or a paper settled by hand it keeps its result. A person's papers to check wait for them on Screen with the other votes hidden until they vote. Refused on a finished screening. " +
       "Where the screening has AI models, or the change adds one, they read what it gives them: the papers a source brings, an added criterion on every open paper, or every open paper for a model added. Such a change takes maxCredits on the call.",
     outsideEffect: true,
   },
@@ -196,6 +201,10 @@ async function validate(ctx: QueryCtx, actor: { userId: Id<"users">; workspaceId
   const prune = change.prune ?? job.prune === true;
   // Checked against the sources as the save leaves them: those it takes out don't count, and those it adds do.
   const canTake = (set: (typeof sources)[number]["set"]) => prunable(set.kind === "upload" || set.kind === "pdf" || set.kind === "dois" ? undefined : set);
+  // Whoever is to check the settled papers is on it, or joins with the save.
+  const joiningNow = new Set<string>([...plan.joining.map((one) => one.userId), ...plan.models.map((model) => modelKey(model.model, model.effort))]);
+  if (change.check?.some((name) => !joiningNow.has(name) && !plan.reviewers.some((one) => named(one, name) && one.left === undefined && !plan.leaving.some(({ reviewer }) => reviewer._id === one._id)))) throw createError("VALIDATION_ERROR", "Pick reviewers on this screening to check its settled papers.");
+  if (change.check?.length && job.finishedAt !== undefined) throw createError("CONFLICT", "This screening is finished. Reopen it to check its settled papers.");
   if (prune && !sources.some((source) => source.removedAt === undefined && !change.removeSources?.includes(source._id) && canTake(source.set)) && !(change.addSources ?? []).some((source) => canTake(source.set as (typeof sources)[number]["set"]))) throw createError("VALIDATION_ERROR", "Only a collection's papers can leave it.");
   return { job, plan, name, sources, writer, later };
 }
@@ -223,7 +232,8 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
   const reworded = plan.criteria.some((one) => { const was = (job.criteria ?? []).find((before) => before.key === one.key); return was !== undefined && was.text !== one.text; });
   const brings = Boolean(plan.added.length || reworded || change.addSources?.length || change.ranges?.length || change.removeSources?.length || (change.living && !job.living));
   // Through a connection those readings are held to what its call may hold. A person's save that adds models has the workspace pay as it reads.
-  const paid = plan.models.length || brings ? await payer(ctx, actor, job, plan.models.length > 0) : {};
+  // A model given the settled papers to check reads them too.
+  const paid = plan.models.length || brings || change.check?.length ? await payer(ctx, actor, job, plan.models.length > 0) : {};
 
   // Settled papers keep their result from here on, unless this save checks them again: said before any paper is stamped, so the worker holds them.
   await ctx.db.patch("screeningJobs", jobId, {
@@ -251,12 +261,21 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
 
   // The settler taken off by this save hands their questions to whoever settles now.
   for (const { reviewer, discard } of plan.leaving) await takeOff(ctx, saved, reviewer, discard, actor.userId, was && reviewer.userId === was && saved.rule?.resolver !== was ? saved.rule?.resolver : undefined);
+  // Who checks the settled papers, by their row once they have one.
+  const asked = new Set(change.check ?? []);
+  const checkers = new Set(plan.reviewers.filter((one) => one.left === undefined && [...asked].some((name) => named(one, name))).map((one) => one._id));
   for (const { userId } of plan.joining) {
     const person = await ctx.db.get("users", userId);
     if (person?.state !== "active" || !(await actorIn(ctx, person, job.workspaceId))) throw createError("VALIDATION_ERROR", "Only members of this workspace are added here. Share the screening with anyone else.");
-    await addPerson(ctx, saved, userId, actor.userId, { tell: true });
+    const row = await addPerson(ctx, saved, userId, actor.userId, { tell: true });
+    if (asked.has(userId)) checkers.add(row);
   }
-  for (const model of plan.models) await addModel(ctx, saved, model, actor.userId);
+  for (const model of plan.models) {
+    const picked = await addModel(ctx, saved, model, actor.userId);
+    const row = asked.has(modelKey(model.model, model.effort)) ? (await reviewersOf(ctx, jobId)).find((one) => one.kind === "model" && one.modelId === picked._id && one.effort === model.effort) : undefined;
+    if (row) checkers.add(row._id);
+  }
+  for (const reviewerId of checkers) await checkSettled(ctx, saved, reviewerId);
 
   for (const sourceId of change.removeSources ?? []) {
     const source = sources.find((one) => one._id === sourceId && one.removedAt === undefined);
@@ -289,6 +308,12 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
     // Every settled paper is checked again: as many as stood settled when it was saved.
     ...(change.recheck ? [{ code: "rechecked", count: ((counts) => (counts?.include ?? 0) + (counts?.maybe ?? 0) + (counts?.exclude ?? 0))((await progressRow(ctx, jobId))?.counts) }] : []),
     ...(await Promise.all(plan.joining.map(async ({ userId }) => { const user = await ctx.db.get("users", userId); return { code: "joinedBy", detail: nameOf(user) }; }))),
+    // Each reviewer given the settled papers to check, by name: as many as stood settled when it was saved.
+    ...(checkers.size ? await (async () => {
+      const counts = (await progressRow(ctx, jobId))?.counts;
+      const settled = (counts?.include ?? 0) + (counts?.maybe ?? 0) + (counts?.exclude ?? 0);
+      return await Promise.all([...checkers].map(async (id) => ({ code: "checksSettled", count: settled, detail: await calledOf(ctx, (await ctx.db.get("screeningReviewers", id))!) })));
+    })() : []),
     ...plan.leaving.flatMap(({ discard }) => (discard ? [{ code: "votesDiscarded" }] : [])),
   ];
   await logChange(ctx, actor, job, "settings", { more });

@@ -264,12 +264,12 @@ const MERGED_COUNTED = 300;
  * screening allows (lib/screening/rules.ts `seesVotes`), or where no other person is on the paper and its models only
  * advise or it has none, since then there is nothing to keep. One test for the paper's views, its discussion and what is written to it.
  */
-export function seesPaper(job: Pick<Doc<"screeningJobs">, "rule" | "finishedAt">, result: Doc<"screeningResults">["result"], votes: Array<Pick<Doc<"screeningVotes">, "reviewerId" | "status">>, kindOf: (id: Id<"screeningReviewers">) => "person" | "model" | undefined, me: Id<"screeningReviewers"> | undefined) {
+export function seesPaper(job: Pick<Doc<"screeningJobs">, "rule" | "finishedAt">, result: Doc<"screeningResults">["result"], votes: Array<Pick<Doc<"screeningVotes">, "reviewerId" | "status" | "check">>, kindOf: (id: Id<"screeningReviewers">) => "person" | "model" | undefined, me: Id<"screeningReviewers"> | undefined) {
   const mine = me ? votes.find((vote) => vote.reviewerId === me) : undefined;
   // As the rule says what it hides (lib/screening/rules.ts `hidesVotes`): with no other person on the paper, nothing is kept where its models only advise or it has none.
   const others = (kind: "person" | "model") => votes.some((vote) => vote.status !== "discarded" && vote.reviewerId !== me && kindOf(vote.reviewerId) === kind);
   const alone = !others("person") && (advisory(job.rule!) || !others("model"));
-  return alone || seesVotes(job.rule!.blind, result ?? "waiting", mine?.status === "waiting" ? "waiting" : undefined, job.finishedAt !== undefined);
+  return alone || seesVotes(job.rule!.blind, result ?? "waiting", mine?.status === "waiting" ? (mine.check ? "checking" : "waiting") : undefined, job.finishedAt !== undefined);
 }
 
 /** The guests of a screening looked through as it reopens for reviewers it took on while finished: more than any plan lets it have. */

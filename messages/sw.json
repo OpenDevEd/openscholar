@@ -8185,6 +8185,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Kagua pia makala zilizoamuliwa",
+      "reads": "{kind, select, model {{name} inasoma} other {{name} anapigia kura}} {count, plural, one {makala # iliyoamuliwa} other {makala # zilizoamuliwa}}.",
+      "adviceNote": "Kura zake ni ushauri, kwa hivyo hakuna matokeo yanayobadilika.",
+      "firstVoteNote": "Kura ya kwanza tayari iliamua kila moja, kwa hivyo hakuna matokeo yanayobadilika.",
+      "majorityNote": "Kura nyingine zinadumisha wingi katika kila moja, kwa hivyo hakuna matokeo yanayobadilika.",
+      "back": "Penye tofauti, hadi {count, plural, one {makala # inarudi} other {makala # zinarudi}} kwenye mgongano kwa {you, select, true {wewe} other {{resolver}}}.",
+      "marked": "Penye tofauti na matokeo yanayobaki, makala inawekewa alama.",
+      "handKeep": "{count, plural, one {Makala # iliyoamuliwa kwa mkono inabaki na matokeo yake.} other {Makala # zilizoamuliwa kwa mkono zinabaki na matokeo yake.}}",
+      "offNone": "{kind, select, model {{name} inasoma} other {{name} anapata}} makala zilizo wazi na mpya tu. Hakuna iliyo wazi sasa, kwa hivyo hakuna la kufanya hadi makala mpya zifike.",
+      "offSome": "{kind, select, model {{name} inasoma} other {{name} anapata}} {count, plural, one {makala # iliyo wazi} other {makala # zilizo wazi}} na mpya tu.",
+      "rowButton": "Kagua {count, plural, one {makala # iliyoamuliwa} other {makala # zilizoamuliwa}}",
+      "edit": "{name} anakagua makala zilizoamuliwa",
+      "checking": "{name} anakagua makala zilizoamuliwa",
+      "checked": "{name} alikagua makala zilizoamuliwa",
+      "progress": "{done, number} kati ya {count, number}",
+      "backChip": "{count, number} zimerudi kwenye mgongano",
+      "markedChip": "{count, number} zimewekewa alama",
+      "seeThem": "Zione kwenye Makala",
+      "agrees": "Inakubaliana na kila tokeo",
+      "voted": "{name} alipigia {decision, select, include {Jumuisha} maybe {Labda} other {Tenga}}",
+      "filter": "{name} hakubaliani",
+      "filterChoice": "Hakubaliani na tokeo lililoamuliwa",
+      "chip": "{you, select, true {Makala zilizoamuliwa usizokubaliana nazo} other {Makala zilizoamuliwa ambazo {name} hakubaliani nazo}}",
+      "wasSettled": "Iliamuliwa kama {result, select, include {Jumuisha} maybe {Labda} other {Tenga}} hadi {name} alipopigia {decision, select, include {Jumuisha} maybe {Labda} other {Tenga}}",
+      "stands": "{name} alipigia {decision, select, include {Jumuisha} maybe {Labda} other {Tenga}} alipoikagua. Tokeo linabaki, {why, select, hand {kwa kuwa liliamuliwa kwa mkono} advice {kwa kuwa kura zake ni ushauri} first {kwa kuwa kura ya kwanza iliiamua} other {kwa kuwa wengine wanadumisha wingi}}.",
+      "checkingYou": "Kukagua makala zilizoamuliwa",
+      "checkingYouSays": "Makala hii iliamuliwa bila kura yako. Kura nyingine zinaonekana mara tu unapopiga kura."
+    },
     "effects": {
       "counting": "Inakokotoa hii itafanya nini",
       "countFailed": "Haikuweza kukokotoa hii itafanya nini",
@@ -8200,7 +8229,8 @@
         "invited": "{name} anapata mwaliko kwa barua pepe, na makala akishajiunga",
         "invitedNoneOpen": "{name} anapata mwaliko kwa barua pepe, na makala zitakazofika baada ya kujiunga. Kila makala ambayo uchujaji unayo sasa imeamuliwa, kwa hivyo hakuna kati ya hizo itakayomwendea",
         "dealt": "{name} anapata {count, plural, one {makala # iliyo wazi} other {makala # zilizo wazi}}, mgao sawa, na barua pepe inayomjulisha",
-        "joinsWithNone": "{name} anajiunga na kupata barua pepe inayomjulisha. Kila makala iliyo wazi tayari ina wakaguzi wake, kwa hivyo bado hakuna itakayomwendea"
+        "joinsWithNone": "{name} anajiunga na kupata barua pepe inayomjulisha. Kila makala iliyo wazi tayari ina wakaguzi wake, kwa hivyo bado hakuna itakayomwendea",
+        "joins": "{name} anajiunga na kupata barua pepe inayomjulisha"
       },
       "votesStay": "Kura zilizokwisha kupigwa zinabaki zilivyo",
       "modelVotes": {
@@ -8346,7 +8376,14 @@
         "reads": "Inasoma {count, plural, one {makala #} other {makala #}}",
         "papersMovedBy": "{count, plural, one {Makala # ilihamishwa} other {Makala # zilihamishwa}} {detail}",
         "left": "{count, plural, one {Makala # iliondoka} other {Makala # ziliondoka}} kwenye uchujaji",
-        "rechecked": "{count, plural, one {Makala # iliyoamuliwa ilikaguliwa} other {Makala # zilizoamuliwa zilikaguliwa}} tena"
+        "rechecked": "{count, plural, one {Makala # iliyoamuliwa ilikaguliwa} other {Makala # zilizoamuliwa zilikaguliwa}} tena",
+        "checksSettled": "{name} alipewa {count, plural, one {makala # iliyoamuliwa} other {makala # zilizoamuliwa}} ili kukagua"
+      },
+      "check": {
+        "model": "{name} inasoma {count, plural, one {makala # iliyoamuliwa} other {makala # zilizoamuliwa}} ili kuzikagua",
+        "person": "{name} anapata {count, plural, one {makala # iliyoamuliwa} other {makala # zilizoamuliwa}} ili kukagua",
+        "back": "Hadi {count, plural, one {makala # inarudi} other {makala # zinarudi}} kwenye mgongano pale {name} hakubaliani",
+        "noMove": "Hakuna matokeo yanayobadilika. Makala ambazo {name} hakubaliani nazo zinawekewa alama"
       }
     },
     "files": {

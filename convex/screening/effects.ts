@@ -33,7 +33,8 @@ const SETTLED = ["include", "maybe", "exclude"] as const;
 const keyOf = (model: { model: string; effort?: string }) => modelKey(model.model, model.effort);
 
 const stepArgs = { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("screeningJobs"), change: changeValidator };
-const stepReturns = v.object({ counted: previewValidator, loads: v.record(v.string(), v.number()), cursor: v.union(v.string(), v.null()) });
+// `checked` is apart from `loads`: a check of the settled papers alone reads them for nothing else.
+const stepReturns = v.object({ counted: previewValidator, loads: v.record(v.string(), v.number()), checked: v.record(v.string(), v.number()), cursor: v.union(v.string(), v.null()) });
 type Step = Infer<typeof stepReturns>;
 
 /**
@@ -42,9 +43,9 @@ type Step = Infer<typeof stepReturns>;
  * or not the change asks.
  */
 export const step = internalQuery({
-  args: { ...stepArgs, result: paperResultValidator, cursor: v.union(v.string(), v.null()), recheck: v.boolean(), slice: v.object({ from: v.optional(v.number()), to: v.optional(v.number()) }) },
+  args: { ...stepArgs, result: paperResultValidator, cursor: v.union(v.string(), v.null()), recheck: v.boolean(), slice: v.object({ from: v.optional(v.number()), to: v.optional(v.number()) }), /** Counts what checking the settled papers would give each reviewer the change names to check them. */ checks: v.optional(v.boolean()) },
   returns: stepReturns,
-  handler: async (ctx, { userId, workspaceId, jobId, change, result, cursor, recheck, slice }): Promise<Step> => {
+  handler: async (ctx, { userId, workspaceId, jobId, change, result, cursor, recheck, slice, checks: countChecks = false }): Promise<Step> => {
     const job = await requireMember(ctx, { userId, workspaceId }, jobId);
     const plan = await planned(ctx, job, change);
     const byId = new Map(plan.reviewers.map((one) => [one._id, one]));
@@ -75,6 +76,15 @@ export const step = internalQuery({
     const moves = new Map<string, Preview["moves"][number]>();
     const loads: Record<string, number> = {};
     let [reopened, eachChanged] = [0, 0];
+    // Whoever the change gives the settled papers to check (./settings.ts `check`): one on it by their row or account, or one it adds, by the name the change gives them.
+    const asked = new Set(countChecks && isFinal(result) ? (change.check ?? []) : []);
+    const checkers = [
+      ...staying.filter((one) => one.left === undefined).flatMap((one) => { const name = [...asked].find((key) => key === one._id || (one.kind === "person" && key === one.userId)); return name ? [{ name, id: one._id as string, kind: one.kind }] : []; }),
+      ...joiners.flatMap((one, at) => (asked.has(plan.joining[at]!.userId) ? [{ name: plan.joining[at]!.userId as string, id: one.id, kind: "person" as const }] : [])),
+      ...plan.models.flatMap((model) => (asked.has(keyOf(model)) ? [{ name: keyOf(model), id: idOf(keyOf(model)), kind: "model" as const }] : [])),
+    ];
+    const checks: NonNullable<Preview["checks"]> = Object.fromEntries(checkers.map((one) => [one.name, { papers: 0, byHand: 0, back: 0 }]));
+    const checked: Record<string, number> = {};
 
     const page = await ctx.db.query("screeningResults").withIndex("by_job_and_result_and_place", (q) => { const one = q.eq("jobId", jobId).eq("result", result); return slice.from === undefined ? (slice.to === undefined ? one : one.lt("place", slice.to)) : slice.to === undefined ? one.gte("place", slice.from) : one.gte("place", slice.from).lt("place", slice.to); }).paginate({ cursor, numItems: STEP });
     // The sources the change takes out, as the save will (./settings.ts `withdraw`): a paper of theirs that no other source keeps leaves, and no one reads it.
@@ -118,6 +128,19 @@ export const step = internalQuery({
       }
 
       // Each person's papers: a place counts for whoever holds it, unless their vote was thrown out.
+      // What checking it would be for each reviewer named to: a place where they have no vote, and whether a vote against its result would send it back to be settled again. One settled by hand keeps its result.
+      for (const checker of checkers) {
+        const theirs = before.find((place) => place.reviewer === checker.id);
+        if (!isFinal(was) || (theirs && theirs.status !== "closed" && theirs.status !== "discarded")) continue;
+        if (checker.kind === "model" && !teamFor({ people: [], models: [checker.id] }, paper, reads).models.length) continue;
+        const counts = checks[checker.name]!;
+        counts.papers++;
+        if (checker.kind === "person") checked[checker.id] = (checked[checker.id] ?? 0) + 1;
+        if (paper.resolved) { counts.byHand++; continue; }
+        const against: Place = { reviewer: checker.id, kind: checker.kind, status: "cast", decision: was === "include" ? "exclude" : "include", at: Date.now() };
+        if (project({ id: paper._id, place: paper.place ?? 0, result: was, held: false, away: (paper.away ?? []) as string[] }, [...before.filter((place) => place !== theirs), against], onIt, plan.rule, plan.criteria, { models: false }).result !== was) counts.back++;
+      }
+
       const holders = (list: Place[]) => list.filter((place) => place.kind === "person" && place.status !== "discarded");
       const [had, has] = [holders(before), holders(ends)];
       if (open && had.length !== has.length) eachChanged++;
@@ -145,7 +168,7 @@ export const step = internalQuery({
     }
     // Whoever joins is named as the form names them.
     const joined = Object.fromEntries(Object.entries(joining).map(([id, counts]) => [keyOfRow.get(id) ?? id, counts]));
-    return { counted: { ...nothing(), reopened, eachChanged, joining: joined, leaving, models, moves: [...moves.values()] }, loads, cursor: page.isDone ? null : page.continueCursor };
+    return { counted: { ...nothing(), reopened, eachChanged, joining: joined, leaving, models, moves: [...moves.values()], ...(checkers.length ? { checks } : {}) }, loads, checked, cursor: page.isDone ? null : page.continueCursor };
   },
 });
 
@@ -208,6 +231,16 @@ function add(into: Preview, loads: Record<string, number>, read: Step) {
     Object.assign(into.leaving, { [id]: { cast: held.cast, unvoted: held.unvoted + one.unvoted, voted: held.voted + one.voted, settled: held.settled + one.settled, waiting: held.waiting + one.waiting, to: [...new Set([...held.to, ...one.to])] } });
   }
   for (const [id, more] of Object.entries(read.loads)) Object.assign(loads, { [id]: (loads[id] ?? 0) + more });
+  addChecked(into, loads, read);
+}
+
+/** Adds what one step found for the reviewers named to check the settled papers: their counts, and the papers each person checking would hold. */
+function addChecked(into: Preview, loads: Record<string, number>, read: Step) {
+  for (const [name, one] of Object.entries(read.counted.checks ?? {})) {
+    const held = into.checks?.[name] ?? { papers: 0, byHand: 0, back: 0 };
+    into.checks = { ...into.checks, [name]: { papers: held.papers + one.papers, byHand: held.byHand + one.byHand, back: held.back + one.back } };
+  }
+  for (const [id, more] of Object.entries(read.checked)) Object.assign(loads, { [id]: (loads[id] ?? 0) + more });
 }
 
 /**
@@ -221,7 +254,7 @@ export const { browser: preview, delegated: previewForAccess } = sharedAction({
     path: "screening/effects:preview",
     description:
       "Counts what a `change` to a running screening would do before it is made, for the change as screening/settings:save takes it. Nothing is changed. " +
-      "Returns `total`, its papers once the change is made, and `reopened`, how many the change opens again; `moves`, how many papers go from one result to another, with the first of each by title; `joining`, what each reviewer added gets (`reads` for a model, `dealt` for a person); `leaving`, what becomes of the papers of each one taken off; `models`, for each model that stays, the papers it has still to read (`ahead`) and the ones the change has it read at once (`atOnce`); `removed` and `included`, the papers that leave with a source taken out; `again`, the settled papers that would move if `recheck` were set; and `loads`, the fewest and most papers a person would have. " +
+      "Returns `total`, its papers once the change is made, and `reopened`, how many the change opens again; `moves`, how many papers go from one result to another, with the first of each by title; `joining`, what each reviewer added gets (`reads` for a model, `dealt` for a person); `leaving`, what becomes of the papers of each one taken off; `models`, for each model that stays, the papers it has still to read (`ahead`) and the ones the change has it read at once (`atOnce`); `removed` and `included`, the papers that leave with a source taken out; `again`, the settled papers that would move if `recheck` were set; `checks`, for each reviewer named in `check`, the settled papers they would be given to check (`papers`), how many of those were settled by hand and keep their result (`byHand`), and how many a vote against the result would send back to be settled again (`back`); and `loads`, the fewest and most papers a person would have. " +
       "What a source being added brings is known only once it is read.",
   },
   args: { jobId: v.id("screeningJobs"), change: changeValidator },
@@ -249,11 +282,14 @@ export const { browser: preview, delegated: previewForAccess } = sharedAction({
     // ponytail: one action reads every page while the dialog waits, SLICES at a time: a screening of 100,000 papers is about 60 steps a slice. A count kept in a table and carried on by scheduled steps is the upgrade if a screening grows past that.
     // The first slice has no floor, so a paper with no place is counted in it, and the last has no ceiling.
     const slices: Array<{ from?: number; to?: number }> = Array.from({ length: SLICES }, (_, at) => ({ ...(at ? { from: Math.ceil((at * base.places) / SLICES) } : {}), ...(at < SLICES - 1 ? { to: Math.ceil(((at + 1) * base.places) / SLICES) } : {}) }));
-    const through = (result: Result, recheck: boolean, each: (read: Step) => void) =>
+    // The settled papers are read once for what checking them would give the reviewers named to, with whatever else reads them.
+    const checking = Boolean(change.check?.length);
+    const walksSettled = Boolean(change.recheck || base.discards || change.removeSources?.length);
+    const through = (result: Result, recheck: boolean, each: (read: Step) => void, checks = false) =>
       Promise.all(slices.map(async (slice) => {
         let cursor: string | null = null;
         do {
-          const read: Step = await ctx.runQuery(internal.screening.effects.step, { ...asked, result, cursor, recheck, slice });
+          const read: Step = await ctx.runQuery(internal.screening.effects.step, { ...asked, result, cursor, recheck, slice, checks });
           each(read);
           cursor = read.cursor;
         } while (cursor);
@@ -261,7 +297,9 @@ export const { browser: preview, delegated: previewForAccess } = sharedAction({
     await Promise.all([
       // Settled papers are read too where a source is taken out: theirs leave their people's counts.
       // A change that moves no paper and takes none out (sources added, a range, the words of a criterion) is counted with no read of the papers.
-      ...(base.decides || change.recheck || base.discards || change.removeSources?.length ? (["waiting", "conflict", ...(change.recheck || base.discards || change.removeSources?.length ? SETTLED : [])] as const) : []).map((result) => through(result, change.recheck === true, (read) => add(counted, loads, read))),
+      ...(base.decides || walksSettled ? (["waiting", "conflict", ...(walksSettled ? SETTLED : [])] as const) : []).map((result) => through(result, change.recheck === true, (read) => add(counted, loads, read), checking)),
+      // A check of the settled papers alone reads them for that: they keep their results, so nothing else is counted from them.
+      ...(checking && !walksSettled ? SETTLED : []).map((result) => through(result, false, (read) => addChecked(counted, loads, read), true)),
       // How many settled papers the change would move if they were checked again: what it holds back, and what asking for the check lets go.
       ...(base.decides && !change.recheck ? SETTLED : []).map((result) => through(result, true, (read) => { counted.again += read.counted.moves.reduce((sum, move) => sum + move.count, 0); })),
     ]);

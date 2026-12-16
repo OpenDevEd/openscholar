@@ -8184,6 +8184,35 @@
     }
   },
   "screening": {
+    "check": {
+      "title": "Check the settled papers too",
+      "reads": "{kind, select, model {{name} reads} other {{name} votes on}} the {count, plural, one {# settled paper} other {# settled papers}}.",
+      "adviceNote": "Its votes are advice, so no result changes.",
+      "firstVoteNote": "The first vote already settled each one, so no result changes.",
+      "majorityNote": "The other votes keep a majority on every one, so no result changes.",
+      "back": "Where {kind, select, model {it disagrees} other {they disagree}}, up to {count, plural, one {# paper goes} other {# papers go}} back to conflict for {you, select, true {you} other {{resolver}}}.",
+      "marked": "Where {kind, select, model {it disagrees} other {they disagree}} with a result that stands, the paper is marked.",
+      "handKeep": "{count, plural, one {The # paper settled by hand keeps its result.} other {The # papers settled by hand keep their result.}}",
+      "offNone": "{kind, select, model {{name} reads} other {{name} gets}} only open and new papers. None is open now, so {kind, select, model {it has} other {they have}} nothing to do until new papers come in.",
+      "offSome": "{kind, select, model {{name} reads} other {{name} gets}} only the {count, plural, one {# open paper} other {# open papers}} and new ones.",
+      "rowButton": "Check the {count, plural, one {# settled paper} other {# settled papers}}",
+      "edit": "{name} checks the settled papers",
+      "checking": "{name} is checking the settled papers",
+      "checked": "{name} checked the settled papers",
+      "progress": "{done, number} of {count, number}",
+      "backChip": "{count, number} back to conflict",
+      "markedChip": "{count, number} marked",
+      "seeThem": "See them in Papers",
+      "agrees": "Agrees with every result",
+      "voted": "{name} voted {decision, select, include {Include} maybe {Maybe} other {Exclude}}",
+      "filter": "{name} disagrees",
+      "filterChoice": "Disagrees with the settled result",
+      "chip": "{you, select, true {Settled papers you disagree on} other {Settled papers {name} disagrees on}}",
+      "wasSettled": "Settled as {result, select, include {Include} maybe {Maybe} other {Exclude}} until {name} voted {decision, select, include {Include} maybe {Maybe} other {Exclude}}",
+      "stands": "{name} voted {decision, select, include {Include} maybe {Maybe} other {Exclude}} on checking it. The result stands, {why, select, hand {since it was settled by hand} advice {since its votes are advice} first {since the first vote decided it} other {since the others keep a majority}}.",
+      "checkingYou": "Checking the settled papers",
+      "checkingYouSays": "This paper was settled without your vote. The other votes show once you have voted."
+    },
     "effects": {
       "counting": "Working out what this does",
       "countFailed": "Couldn't work out what this does",
@@ -8199,7 +8228,8 @@
         "invited": "{name} gets an invitation by email, and papers once they join",
         "invitedNoneOpen": "{name} gets an invitation by email, and papers that come in after they join. Every paper the screening has now is settled, so none of those goes to them",
         "dealt": "{name} gets {count, plural, one {# open paper} other {# open papers}}, an even share, and an email saying so",
-        "joinsWithNone": "{name} joins and gets an email saying so. Every open paper already has its reviewers, so none goes to them yet"
+        "joinsWithNone": "{name} joins and gets an email saying so. Every open paper already has its reviewers, so none goes to them yet",
+        "joins": "{name} joins and gets an email saying so"
       },
       "votesStay": "Votes already cast stay as they are",
       "modelVotes": {
@@ -8345,7 +8375,14 @@
         "reads": "It reads {count, plural, one {# paper} other {# papers}}",
         "papersMovedBy": "{count, plural, one {# paper} other {# papers}} moved {detail}",
         "left": "{count, plural, one {# paper} other {# papers}} left the screening",
-        "rechecked": "{count, plural, one {# settled paper was} other {# settled papers were}} checked again"
+        "rechecked": "{count, plural, one {# settled paper was} other {# settled papers were}} checked again",
+        "checksSettled": "{name} was given the {count, plural, one {# settled paper} other {# settled papers}} to check"
+      },
+      "check": {
+        "model": "{name} reads the {count, plural, one {# settled paper} other {# settled papers}} to check them",
+        "person": "{name} gets the {count, plural, one {# settled paper} other {# settled papers}} to check",
+        "back": "Up to {count, plural, one {# paper goes} other {# papers go}} back to conflict where {name} disagrees",
+        "noMove": "No result changes. The papers {name} disagrees on are marked"
       }
     },
     "files": {

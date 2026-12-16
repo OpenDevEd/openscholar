@@ -18,7 +18,7 @@ import { askedOf, reviewersOf, seesPaper, viewId, votesOf } from "./dealing";
 import { placeOf } from "./settling";
 import { decisionValidator, paperResultValidator, paperViewValidator, voteViewValidator } from "./validators";
 import { keepsVotes } from "./view";
-import { tallyOfReviewer, tallyUnder, type Way } from "./facets";
+import { checkOfReviewer, tallyOfReviewer, tallyUnder, type Way } from "./facets";
 
 type Paper = Doc<"screeningResults">;
 type Vote = Doc<"screeningVotes">;
@@ -83,7 +83,7 @@ export function shown({ job, reviewer, reviewers, first, asked }: Looking, paper
       const own = vote.reviewerId === reviewer?._id;
       const open = sees || own || showsEarly(job.rule!, by?.kind);
       const told = open ? voteOf(job, vote, by) : undefined;
-      return { reviewer: by ? viewId(by) : vote.reviewerId, ...(told ? { vote: told } : {}), ...(vote.status === "failed" ? { failed: true, ...(vote.error ? { why: failureOf(vote.error) } : {}) } : {}), ...(!open && vote.status === "cast" ? { hidden: true } : {}) };
+      return { reviewer: by ? viewId(by) : vote.reviewerId, ...(told ? { vote: told } : {}), ...(vote.status === "failed" ? { failed: true, ...(vote.error ? { why: failureOf(vote.error) } : {}) } : {}), ...(!open && vote.status === "cast" ? { hidden: true } : {}), ...(vote.check ? { checked: vote.check } : {}) };
     });
   return {
     id: paper._id,
@@ -205,7 +205,7 @@ export const counts = workspaceQuery({
     check: v.optional(v.union(v.id("screeningChecks"), v.literal("start"))),
     reason: v.optional(v.string()),
     reviewer: v.optional(v.string()),
-    voted: v.optional(v.union(decisionValidator, v.literal("none"), v.literal("failed"))),
+    voted: v.optional(v.union(decisionValidator, v.literal("none"), v.literal("failed"), v.literal("differs"))),
   },
   returns: v.union(v.null(), v.object({ include: v.number(), maybe: v.number(), exclude: v.number(), conflict: v.number(), waiting: v.number() })),
   handler: async (ctx, actor, { jobId, source, check: asked, reason, reviewer, voted }) => {
@@ -218,6 +218,8 @@ export const counts = workspaceQuery({
     // Which way someone else voted is kept from a reviewer who still has papers to vote on (./view.ts `keepsVotes`): so is how many they voted each way.
     const others = row && voted && voted !== "none" && voted !== "failed" && row._id !== looking.reviewer?._id;
     if (others && !showsEarly(looking.job.rule!, row.kind) && (await keepsVotes(ctx, looking.job, looking.reviewer, looking.reviewers.values()))) return null;
+    // The settled papers they checked and voted on another way, by where each stands now: counted whole, never narrowed.
+    if (voted === "differs") return row && !source && !check && reason === undefined ? (await checkOfReviewer(ctx, row._id)).differs : null;
     // However it is narrowed, the count is kept already (./facets.ts): a few counted reads, whatever the screening's size.
     const ways: Way[] = voted === "none" ? ["waiting"] : voted === "failed" ? ["failed"] : voted ? [voted] : ["include", "maybe", "exclude", "cast"];
     const narrow = { ...(source ? { source } : {}), ...(check ? { check } : {}) };
@@ -291,7 +293,7 @@ export const listAction = defineUserQuery({
   path: "screening/paperViews:list",
   description:
     "Lists a screening's papers, a page at a time, each with where it stands and its reviewers' votes as the person may see them. A paper's `id` is its row in this screening, which screening/paperViews:paper takes as `paperId`, and its `key` is the paper itself, as the library's actions take it. Kept to one result (`result`: include, maybe, exclude, conflict or waiting), one source, the papers one check of the sources brought (`check`, or `start` for the ones it started with), one reason for excluding, " +
-    "the papers a reviewer has voted on (`reviewer`, a person's ID or a model's row), with `voted` the ones they voted one way (include, maybe, exclude), have yet to vote on (`none`), a model couldn't read (`failed`) or, for a person, settled themselves whatever the votes said (`settled`), and with `also` the ones those other reviewers voted on too. `text` keeps the papers whose title or authors match. " +
+    "the papers a reviewer has voted on (`reviewer`, a person's ID or a model's row), with `voted` the ones they voted one way (include, maybe, exclude), have yet to vote on (`none`), a model couldn't read (`failed`), were given to check after they were settled and voted on another way than they were settled (`differs`) or, for a person, settled themselves whatever the votes said (`settled`), and with `also` the ones those other reviewers voted on too. `text` keeps the papers whose title or authors match. " +
     "In the order they were added, by title either way, grouped by result, newest published first, most divided first (`split`) or most points first. " +
     "A vote is exclude when a must-have criterion is answered no, maybe when one is answered unclear and none no, and include otherwise; the screening's rule settles where a paper stands from its votes.",
   args: {
@@ -301,7 +303,7 @@ export const listAction = defineUserQuery({
     check: v.optional(v.union(v.id("screeningChecks"), v.literal("start"))),
     reason: v.optional(v.string()),
     reviewer: v.optional(v.string()),
-    voted: v.optional(v.union(decisionValidator, v.literal("none"), v.literal("failed"), v.literal("settled"))),
+    voted: v.optional(v.union(decisionValidator, v.literal("none"), v.literal("failed"), v.literal("settled"), v.literal("differs"))),
     also: v.optional(v.array(v.string())),
     text: v.optional(v.string()),
     sort: v.optional(SORTS),
@@ -343,7 +345,7 @@ export const listAction = defineUserQuery({
         if (!of || voted === "settled") return true;
         const on = place(paper);
         if (!on) return false;
-        return voted === "none" ? !on.vote && !on.hidden && !on.failed : voted === "failed" ? on.failed === true : voted ? on.vote?.decision === voted : on.vote !== undefined || on.hidden === true;
+        return voted === "none" ? !on.vote && !on.hidden && !on.failed : voted === "failed" ? on.failed === true : voted === "differs" ? on.checked !== undefined && on.vote !== undefined && on.vote.decision !== on.checked : voted ? on.vote?.decision === voted : on.vote !== undefined || on.hidden === true;
       };
       return await searchPage((page) => ctx.db.query("screeningResults").withSearchIndex("search_papers", (q) => { const found = q.search("searchText", needle).eq("jobId", jobId); const of = result ? found.eq("result", result) : found; return source ? of.eq("sourceId", source) : of; }).paginate(page), paginationOpts.cursor, options.numItems, async (paper) => {
         if (!keeps(paper) || !holdsAll(paper, needle) || (settler && paper.resolved?.by !== settler)) return null;
@@ -368,15 +370,18 @@ export const listAction = defineUserQuery({
       const votes = stream(ctx.db, schema).query("screeningVotes");
       // Which way someone else voted on a paper whose votes are kept from the person looking is kept from them here too. Their votes are then read whichever way they went, every one of them, and the way is looked at only on a paper whose votes show: what a page holds, where it ends and whether another follows depend on how many votes they cast, which shows anyway, and never on a vote that is kept.
       const told = kept && voted && voted !== "none" && voted !== "failed" && row._id !== looking.reviewer?._id && !showsEarly(looking.job.rule!, row.kind);
+      // Whether someone voted on a settled paper another way than it was settled says how they voted: kept as their votes are.
+      if (told && voted === "differs") return NONE;
       const mine = looking.reviewer?._id;
       const open = async (vote: Doc<"screeningVotes">) => !told || (vote.decision === voted && (!mine || !(await votesOf(ctx, vote.resultId)).some((one) => one.reviewerId === mine && one.status === "waiting")));
       const read = await (voted === "none" || voted === "failed"
         ? votes.withIndex("by_reviewer_and_status_and_place", (q) => q.eq("reviewerId", row._id).eq("status", voted === "none" ? "waiting" : "failed"))
-        : voted && voted !== "settled" && !told
+        : voted && voted !== "settled" && voted !== "differs" && !told
           ? votes.withIndex("by_reviewer_and_status_and_decision_and_at", (q) => q.eq("reviewerId", row._id).eq("status", "cast").eq("decision", voted))
           : votes.withIndex("by_reviewer_and_status_and_at", (q) => q.eq("reviewerId", row._id).eq("status", "cast"))
         // The paper's own filters (a result, a source, a reason) are asked of each vote before the page is cut, so a page is never empty while papers that match lie further on.
       ).filterWith(async (vote) => {
+        if (voted === "differs" && (vote.check === undefined || vote.decision === undefined || vote.decision === vote.check)) return false;
         if (!(await open(vote))) return false;
         // Asked of the paper's card, its few facts, not of the paper with its abstract: only the page's papers are read whole.
         const card = await ctx.db.query("screeningCards").withIndex("by_result", (q) => q.eq("resultId", vote.resultId)).unique();

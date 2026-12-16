@@ -96,8 +96,10 @@ export type EffectFor = {
   openNow?: number;
   /** The papers its plan still has room for: what added sources promise past it is never read, so never priced. */
   room?: number;
+  /** The reviewers the change gives the settled papers to check, by id (convex/screening/settings.ts `check`). */
+  checking?: string[];
 };
-export function effectItems(say: EffectsSay, before: Screening, after: Screening, counted: Preview, { me, wallet = Infinity, waiting = false, openNow, room = Infinity }: EffectFor = {}): EffectLine[] {
+export function effectItems(say: EffectsSay, before: Screening, after: Screening, counted: Preview, { me, wallet = Infinity, waiting = false, openNow, room = Infinity, checking = [] }: EffectFor = {}): EffectLine[] {
   const { words, t } = say;
   const lines: EffectLine[] = [];
   // A reviewer as the reader is told of them: "you" for themselves.
@@ -117,6 +119,8 @@ export function effectItems(say: EffectsSay, before: Screening, after: Screening
       const reads = counted.joining[reviewer.id]?.reads ?? 0;
       // Whatever keeps this model from starting, in the order it would have to end: papers still arriving, a finished screening, paused models, credits for its next paper, another screening's turn.
       const starts = after.gathered !== undefined ? "gathered" : after.finishedAt ? "finished" : after.paused ? "paused" : paperCredits(reviewer.model!) > wallet ? "credits" : waiting ? "waiting" : "save";
+      // One that checks the settled papers is said to below: it has those to read.
+      if (!reads && checking.includes(reviewer.id) && after.gathered === undefined) continue;
       if (!reads) lines.push({ text: after.gathered !== undefined ? t("model.startsLater", { name: reviewer.name }) : t("model.nothingToRead", { name: reviewer.name }), section: "reviewers" });
       else {
         // As advice, or under "first vote decides", a model skips a paper its people settle first: the count is the most it reads.
@@ -128,8 +132,16 @@ export function effectItems(say: EffectsSay, before: Screening, after: Screening
     else if (reviewer.email) lines.push({ text: openNow === 0 ? t("person.invitedNoneOpen", { name: reviewer.name }) : t("person.invited", { name: reviewer.name }), kind: "mail", section: "reviewers" });
     else {
       const dealt = counted.joining[reviewer.id]?.dealt ?? 0;
-      lines.push({ text: dealt ? t("person.dealt", { name: reviewer.name, count: dealt }) : t("person.joinsWithNone", { name: reviewer.name }), kind: "join", section: "reviewers" });
+      lines.push({ text: dealt ? t("person.dealt", { name: reviewer.name, count: dealt }) : checking.includes(reviewer.id) ? t("person.joins", { name: reviewer.name }) : t("person.joinsWithNone", { name: reviewer.name }), kind: "join", section: "reviewers" });
     }
+  }
+  // Each reviewer given the settled papers to check: what they read or vote on, and what their votes can move under the rule as the change leaves it.
+  for (const reviewer of activeReviewers(after)) {
+    const check = checking.includes(reviewer.id) ? counted.checks?.[reviewer.id] : undefined;
+    if (!check?.papers) continue;
+    const name = reviewer.kind === "person" ? words.firstName(reviewer.name) : reviewer.name;
+    lines.push(reviewer.kind === "model" && reviewer.model ? { text: t("check.model", { name, count: check.papers }), kind: "cost", credits: readingOf(after, reviewer.model, check.papers), section: "reviewers" } : { text: t("check.person", { name, count: check.papers }), kind: "join", section: "reviewers" });
+    lines.push(check.back ? { text: t("check.back", { name, count: check.back }), kind: "reopen", section: "reviewers" } : { text: t("check.noMove", { name }), section: "reviewers" });
   }
   if (joining.length && wasIds.size) {
     lines.push({ text: t("votesStay"), section: "reviewers" });

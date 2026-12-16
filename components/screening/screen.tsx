@@ -49,6 +49,7 @@ import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { blindOf, invitedSaid, reasonCriteria, termsPattern, bylineOf, awaitedOn, DECISIONS, castOf, splitsIn, questionOf, sentencesOf, settledOf, voteOn, type Criterion, type Decision, type Paper, type Reviewer, type Settled, type Vote, shortName, othersRead } from "./data";
 import { Discussion, DiscussionShut, type DiscussionDraft } from "./discussion";
 import { askedHref, papersHref, screenHref, settingsHref } from "./links";
+import { CheckedSentence, CheckingYou } from "./settled-check";
 import { PdfRoom, Sentence, HeldChip, NoPdfVote, votedReasonGroup, ReasonNoteForm, VoteFacts, Byline, ANSWER_SIGN, ActionBar, AnswerMark, BELOW_HEADER, DiscussionLink, PaperStepper, ReasonChip, PaperFacts, ReasonLabel, ReasonRows, VoteButton, DIFFER, VotesHelp, ShutChip, ShutNote, VOTES_SHUT, votesShutOf, votesTitle, HiddenChip, youFirst, CriterionText, FilterMenu, Help, Kbd, LinkChip, Panel, QuestionName, RESULT_STYLE, ResultChip, ReviewerMark, ReviewerName, Section, StateChip, TONE, TabCount, Tally, VoteMark, Named, RESULT_ICON, type Tone, notReviewerSays, SEARCH_PILL } from "./pieces";
 import { useInHand, useKept } from "./drafts";
 import type { Ballot, Moved, Open } from "./store";
@@ -951,6 +952,8 @@ function Screen({ open, castByMe, moved }: { open: Open; /** The person's votes,
                           <motion.span aria-hidden style={{ opacity: excludeShows }} className="pointer-events-none absolute right-0 top-0 z-10 rotate-6 rounded-lg border-2 border-destructive bg-card px-2 py-0.5 text-sm font-bold ink-destructive">{words.decision("exclude")}</motion.span>
                         </>
                       ) : null}
+                      {/* A person checking the papers settled before them is told so on each. */}
+                      <CheckingYou screening={open.screening} me={open.me} paper={paper} />
                       <h2 dir="auto" className="text-xl font-semibold leading-snug tracking-tight text-balance">{paper.title}</h2>
                       <Byline paper={paper} />
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -960,6 +963,7 @@ function Screen({ open, castByMe, moved }: { open: Open; /** The person's votes,
                         {/* A paper read as its PDF is many screens long: the votes under it are a press away from its head. */}
                         {paper.pdf ? <button type="button" onClick={() => reach("data-votes")} className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-foreground/[0.07] px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">{t("votes.title")}<ChevronDown aria-hidden className="size-3.5" /></button> : null}
                       </div>
+                      <CheckedSentence screening={open.screening} paper={paper} />
                       <div className="space-y-3">
                         {/* A paper with no abstract is read as the PDF it is. */}
                         {paper.pdf ? <PdfRoom pages={paper.pdf.pages ?? 1} shape={paper.pdf.shape}><PaperPdf id={id} paper={paper} terms={criteria.flatMap((c) => c.terms)} onMarked={() => setMarkedPdf(paper.id)} /></PdfRoom> : (
