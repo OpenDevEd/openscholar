@@ -38,13 +38,19 @@ export const told = (description: string) =>
     .replace(/, which [a-zA-Z/]+:[a-zA-Z]+ puts in the chat to read/g, "")
     .replace(/that a chat started and paused, under the credits approved when it started/g, "that was started with credits held for it, by a chat or a connection, and paused: it goes on under those credits")
     .replace(/one a chat started and paused goes on under the credits approved then/g, "one started with credits held for it, by a chat or a connection, goes on under those")
+    .replace(/\s*A report is started, signed and published on the Publish page, never here\./g, "")
     .replace(/which runs after the reply/g, "which goes on running after the call returns")
     .replace(/the workspace the reply runs in/g, "the workspace the call names")
     .replace(/\b[a-z]+(?:_[a-zA-Z]+)+\b/g, (word) => TOOLS.get(word) ?? word)
     .trim();
 
 /** What in a description only the built-in assistant can make sense of. A description served to a connection has none of it (scripts/access-reference.ts). */
-export const ASSISTANT_ONLY = /\basks? the person\b|\bperson is (?:asked|shown)\b|\bin the chat to read\b|\bthe reply\b|\brun_action\b|\bfind_action\b|\bchange_papers tool\b/i;
+export const ASSISTANT_ONLY = /\basks? the person\b|\bperson is (?:asked|shown)\b|\bin the chat to read\b|\bthe reply\b|\brun_action\b|\bfind_action\b|\bchange_papers tool\b|\bnever here\b/i;
+
+/** What a connection reads after a registered action's description: where the actions only it runs pick up from it. */
+const ALSO: Record<string, string> = {
+  "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. reports/activation:terms says how its payment stands: whether one is under way, and the page it waits on.",
+};
 
 type Listed = { path: string; description: string; operation: Pick<Operation, "needs" | "write" | "policy">; args: () => string; spends: boolean; othersSee: boolean; undo: boolean; condition?: string };
 
@@ -102,7 +108,7 @@ function listed(): Listed[] {
     const only = connection.get(path);
     if (entry) {
       const labels = entry.kind === "query" ? null : entry;
-      all.push({ path, operation, description: told(entry.description), args: () => argumentsOf(jsonOf(entry.args), retryKeys.get(path)), spends: !!labels?.spendsCredits, othersSee: !!labels?.outsideEffect, undo: operation.write && !!labels?.undoable });
+      all.push({ path, operation, description: told(entry.description) + (ALSO[path] ? " " + ALSO[path] : ""), args: () => argumentsOf(jsonOf(entry.args), retryKeys.get(path)), spends: !!labels?.spendsCredits, othersSee: !!labels?.outsideEffect, undo: operation.write && !!labels?.undoable });
     } else if (only) {
       all.push({ path, operation, description: only.description, args: () => argumentsOf(only.args()), spends: operation.needs.includes("spend"), othersSee: !!only.outsideEffect, undo: false });
     }

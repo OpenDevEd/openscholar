@@ -9,8 +9,9 @@ import { internalQuery as accessQuery } from "../lib/functions";
 import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, type Identifiers } from "../../lib/reports/identifiers";
 import { agreementProblem } from "../../lib/reports/agreement";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
+import { internalAction } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
@@ -25,9 +26,9 @@ import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from 
 import type { Effort } from "../../lib/ai/core/call-options";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, allowedPlaces, type Landings, SERIES_TEXT_MAX, canRegister, currentCheck, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
-import { checkSummariesValidator, identifiersValidator, intakeValidator, landingsValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
+import { checkSummariesValidator, identifiersValidator, intakeValidator, landingsValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator, takingValidator } from "./validators";
 import { latestActivations } from "./intake";
-import { nthsOf, type Intake } from "../../lib/reports/intake";
+import { nthsOf, takingOf, type Intake } from "../../lib/reports/intake";
 
 /** What a check runs as: a decision model answers it, or an LLM that returns a structured answer. */
 const CHECK_TASK = "screening";
@@ -497,17 +498,31 @@ const forAuthorsDefinition = {
   },
 };
 export const forAuthors = query({ args: forAuthorsArgs.fields, returns: forAuthorsDefinition.returns, handler: forAuthorsDefinition.handler });
+const forAuthorsAsArgs = { ...forAuthorsArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") };
+const forAuthorsOut = v.object({ ...forAuthorsDefinition.returns.fields, taking: takingValidator });
+/** That, as the person a connection acts for. */
+export const forAuthorsAs = accessQuery({
+  args: forAuthorsAsArgs,
+  returns: forAuthorsDefinition.returns,
+  handler: async (ctx, { userId, ...args }) => forAuthorsDefinition.handler(await accessContext(ctx, userId), args),
+});
 export const forAuthorsForAccess = forConnections(
   {
     path: "reports/settings:forAuthors",
     description:
-      "Reads what publishing a report in this workspace takes, before one is started: whether publishing is `open` there, the `series`, `prices` in whole US dollars by the licence's tier, `identifiers` (the identifier services a report gets, which of them an author may pick, and what each adds to the price), `landing` (the places a report's DOI may lead), `humanReview` (whether a reviewer approves each report before it goes live) and `intake` (whether new reports are taken now). " +
+      "Reads what publishing a report in this workspace takes, before one is started: whether publishing is `open` there, the `series`, `prices` in whole US dollars by the licence's tier, `identifiers` (the identifier services a report gets, which of them an author may pick, and what each adds to the price), `landing` (the places a report's DOI may lead), `humanReview` (whether a reviewer approves each report before it goes live) and `intake` with `nths` (the rule for when new reports are taken, as the Publish page reads it with its clock). " +
+      "`taking` is that rule read now: whether a new report can be started, and a draft carried on. It is `open`, with `until` when that next ends (the day's hours or the closing date, null with no end), or not, with `why`: off, notYet (it opens `at`), ended (`at`), between (outside the day's hours, which next start `at`) or full (a place opens again at `reopensAt`, null for never). Its times are milliseconds since 1970. " +
       "`agreement` is what the author signs: its `text`, which they read first, and its `version`, which reports/flow:sign takes.",
   },
-  accessQuery({
-  args: { ...forAuthorsArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
-  returns: forAuthorsDefinition.returns,
-  handler: async (ctx, { userId, ...args }) => forAuthorsDefinition.handler(await accessContext(ctx, userId), args),
+  internalAction({
+  args: forAuthorsAsArgs,
+  returns: forAuthorsOut,
+  handler: async (ctx, args): Promise<Infer<typeof forAuthorsOut>> => {
+    const settings: Infer<typeof forAuthorsDefinition.returns> = await ctx.runQuery(internal.reports.settings.forAuthorsAs, args);
+    // The page reads the rule with its own clock. A connection's call is answered once, so the clock is read here, in
+    // an action: a query's answer is kept until its records change, and would go on saying what was true then.
+    return { ...settings, taking: takingOf(settings.intake, settings.nths, Date.now()) };
+  },
 }));
 
 /** Checks as an author's page names them (`checkNamesValidator`): nothing of what each asks, how sure it must be or what runs it. */

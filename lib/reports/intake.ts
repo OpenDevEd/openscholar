@@ -199,6 +199,12 @@ export function hoursBetween(hours: Hours, from: number, to: number, timeZone: s
   return days;
 }
 
+/** `intakeAt` for a caller that reads it once and has no clock to show hours on: the day's hours themselves are left out. */
+export const takingOf = (intake: Intake, nths: Record<string, number | null>, now: number) => {
+  const state = intakeAt(intake, nths, now);
+  return state.open || state.why !== "between" ? state : { open: false as const, why: state.why, at: state.at };
+};
+
 /** Whether a new report can start and a draft go on at `now`, and why not. `nths` is each limit's `nth`, by its id. */
 export function intakeAt(intake: Intake, nths: Record<string, number | null>, now: number): IntakeState {
   if (intake.mode === "off") return { open: false, why: "off" };

@@ -54,12 +54,14 @@ with args as its definition says. Put nothing else in args.
   sent again with the identical body returns the first answer and changes
   nothing twice, so use it for a network retry. A different body under a used ID
   is refused with 409. A change that timed out with its outcome unknown stays
-  locked: read the current state before sending it under a new ID.
+  locked: read the current state before sending it under a new ID. The helper
+  makes one up for each run, or sends the one --request-id gives.
 - An action that spends credits takes maxCredits at the top level, a positive
   whole number: the most it may hold. It holds what the action estimates, is
   refused when that is more, and what it holds and doesn't spend is given back.
   A monthly credit ceiling on the connection covers all its workspaces and
   resets at the start of the UTC month. Publication charges are in US dollars.
+  With the helper it is --max-credits.
 - A page of a list starts with paginationOpts {"numItems":20,"cursor":null}
   and goes on with the continueCursor it returned until isDone.
 - A change that can be undone answers with undo, a call with its operation and

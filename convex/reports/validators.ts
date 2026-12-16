@@ -89,6 +89,14 @@ export const intakeFields = {
   meeting: v.optional(v.union(v.object({ url: v.string(), name: v.string(), kind: v.union(v.literal("join"), v.literal("register")) }), v.null())),
 };
 export const intakeValidator = v.object({ ...intakeFields, openedAt: v.union(v.number(), v.null()) });
+/** Whether new reports are taken now (lib/reports/intake.ts `takingOf`), as a caller without the Publish page's clock reads it. */
+export const takingValidator = v.object({
+  open: v.boolean(),
+  why: v.optional(v.union(v.literal("off"), v.literal("notYet"), v.literal("ended"), v.literal("between"), v.literal("full"))),
+  until: v.optional(v.union(v.number(), v.null())),
+  at: v.optional(v.number()),
+  reopensAt: v.optional(v.union(v.number(), v.null())),
+});
 /** Each limit's `nth` by its id (lib/reports/intake.ts `nthsOf`): what the Publish page works out whether a limit is full from. */
 export const nthsValidator = capped(v.record(v.string(), v.union(v.number(), v.null())), LIMITS_MAX);
 /** Each limit as the admin's meter shows it: the activations counted in its period now, and its `nth`. */
