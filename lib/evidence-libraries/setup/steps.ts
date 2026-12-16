@@ -74,3 +74,13 @@ export function setupPercent(steps: SetupStep[]): number {
   const done = steps.filter((step) => step.key !== "active" && step.status === "done").length;
   return Math.round((done / BUILD_STEPS) * 100);
 }
+
+/**
+ * Whether an operation is being done. A new community's setup operation is made queued with its draft and starts only
+ * once an owner launches it: until it holds a revision it is waiting, not running.
+ */
+export function isOperationUnderway(operation: { kind: string; status: string; revisionId?: unknown } | null | undefined): boolean {
+  if (!operation) return false;
+  if (operation.kind === "setup" && !operation.revisionId) return false;
+  return operation.status === "queued" || operation.status === "running";
+}

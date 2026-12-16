@@ -27,6 +27,7 @@ import { isHandEntered } from "../../lib/evidence-libraries/configuration/home-p
 import { AI_PROVIDER_CREDENTIAL_KEY } from "../../lib/evidence-libraries/configuration/ai";
 import { readCredentialMetadata } from "./credentials";
 import { publicOperationErrorMessage } from "../../lib/evidence-libraries/public-operation-error";
+import { isOperationUnderway } from "../../lib/evidence-libraries/setup/steps";
 import { libraryOf, libraryOwner, ownerActive, readEvidenceLibraryAccess, requireEvidenceLibraryAccess } from "./access";
 import { readScreeningRequest, requestScreeningGrade } from "./screeningRequests";
 import { inOwnWorkspace, type InWorkspace } from "../workspaces/actor";
@@ -133,7 +134,7 @@ export const draftAction = defineUserQuery({
       problems: await problemsOf(signedIn, libraryId, read.sections),
       // Its failures are its owners', as the page shows them only to them, and only those of putting the draft live, checking it or restoring a version.
       ...(read.editable && read.operation?.status === "failed" && DRAFT_OPERATIONS.has(read.operation.kind) ? { failed: failureOf(read.operation) } : {}),
-      ...(read.editable && read.operation && (read.operation.status === "queued" || read.operation.status === "running") && DRAFT_OPERATIONS.has(read.operation.kind) ? { underway: { operationId: read.operation._id, kind: read.operation.kind, stage: read.operation.stage } } : {}),
+      ...(read.editable && read.operation && isOperationUnderway(read.operation) && DRAFT_OPERATIONS.has(read.operation.kind) ? { underway: { operationId: read.operation._id, kind: read.operation.kind, stage: read.operation.stage } } : {}),
     };
   },
 });
