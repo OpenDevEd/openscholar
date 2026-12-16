@@ -127,16 +127,33 @@ function fromSignIn(request: NextRequest) {
 }
 
 /**
+ * Whether a request was made from a page of this site. A link from an organization's page to the person's own workspace,
+ * or back, changes the session's active organization, which Clerk does through its handshake on its own domain: the
+ * request that finally arrives is then `cross-site`, and its Referer keeps only this site's origin. So besides a
+ * `same-origin` request, one whose Referer names the host the browser asked for counts, the host read as Next reads it
+ * for a server action's Origin (`x-forwarded-host`, else `host`). A link from another site, a typed address or a
+ * bookmark doesn't.
+ */
+function fromThisSite(request: NextRequest) {
+  if (request.headers.get("sec-fetch-site") === "same-origin") return true;
+  const referer = request.headers.get("referer");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  return !!referer && !!host && URL.canParse(referer) && new URL(referer).host === host;
+}
+
+/**
  * Where a page request goes instead, for someone who arrives from outside the site at an address that starts
  * something new and names no workspace (lib/workspaces/paths.ts `startIn`): the same address in the organization this
  * browser's rail drew last for them, or their account remembers. Null for any other request. Only when the browser
- * loads the page itself (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in
- * the workspace its page is in, so a tab in a person's own workspace is never moved by what another tab did. An
- * organization they are no longer in, or an answer that can't be had, lets the page through as it is: its layout would
- * send them straight back here. `kept` is the cookie's new value once the account has been asked, for the response to set.
+ * loads the page itself (`Sec-Fetch-Dest: document`) from outside the site (`fromThisSite`), or comes from signing in:
+ * a link followed inside the site stays in the workspace it names, so a tab in a person's own workspace is never moved
+ * by what another tab did. Publish's "Open them" for a person's own reports, followed from an organization's Publish,
+ * went straight back to the organization (16 December 2026). An organization they are no longer in, or an answer that
+ * can't be had, lets the page through as it is: its layout would send them straight back here. `kept` is the cookie's
+ * new value once the account has been asked, for the response to set.
  */
 async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<{ to: string | null; kept: string | null } | null> {
-  if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
+  if (request.method !== "GET" || request.headers.has("next-action") || !(fromSignIn(request) || (request.headers.get("sec-fetch-dest") === "document" && !fromThisSite(request)))) return null;
   const { pathname, searchParams, search } = request.nextUrl;
   if (!isStart(pathname, searchParams)) return null;
   const { userId, getToken } = await auth();
