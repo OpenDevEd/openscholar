@@ -8535,6 +8535,7 @@
         "removedCriteria": "{count, plural, =1 {Het {names} verwyder} =2 {Het {names} verwyder} other {Het # kriteria verwyder}}",
         "changedCriteria": "{count, plural, =1 {Het {names} verander} =2 {Het {names} verander} other {Het # kriteria verander}}",
         "guidance": "{count, plural, =1 {Het die riglyne by {names} verander} =2 {Het die riglyne by {names} verander} other {Het die riglyne by # kriteria verander}}",
+        "markedWords": "{count, plural, =1 {Het die gemerkte woorde by {names} verander} =2 {Het die gemerkte woorde by {names} verander} other {Het die gemerkte woorde by # kriteria verander}}",
         "renamedOne": "{was} na {is}",
         "renamedCriteria": "{count, plural, =1 {Het {names} hernoem} =2 {Het {names} hernoem} other {Het # kriteria hernoem}}",
         "scoring": "Het die puntetelling verander",

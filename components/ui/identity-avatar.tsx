@@ -20,8 +20,9 @@ export function IdentityAvatar({
   className?: string;
 }) {
   const Icon = kind === "organization" ? Building2 : UserRound;
+  // A logo is drawn whole, and one with see-through parts sits on white, as logos are made for, never on what lies behind the tile.
   return (
-    <Avatar className={cn(kind === "organization" && "rounded-lg", className)} aria-hidden="true">
+    <Avatar className={cn(kind === "organization" && "rounded-lg bg-white", className)} aria-hidden="true">
       {imageUrl ? (
         <AvatarImage
           src={imageUrl}

@@ -8535,6 +8535,7 @@
         "removedCriteria": "{count, plural, =1 {أزال {names}} =2 {أزال {names}} zero {أزال # معيار} one {أزال {names}} two {أزال {names}} few {أزال # معايير} many {أزال # معيارًا} other {أزال # معيار}}",
         "changedCriteria": "{count, plural, =1 {غيّر {names}} =2 {غيّر {names}} zero {غيّر # معيار} one {غيّر {names}} two {غيّر {names}} few {غيّر # معايير} many {غيّر # معيارًا} other {غيّر # معيار}}",
         "guidance": "{count, plural, =1 {غيّر الإرشادات في {names}} =2 {غيّر الإرشادات في {names}} zero {غيّر الإرشادات في # معيار} one {غيّر الإرشادات في {names}} two {غيّر الإرشادات في {names}} few {غيّر الإرشادات في # معايير} many {غيّر الإرشادات في # معيارًا} other {غيّر الإرشادات في # معيار}}",
+        "markedWords": "{count, plural, =1 {غيّر الكلمات المعلَّمة في {names}} =2 {غيّر الكلمات المعلَّمة في {names}} zero {غيّر الكلمات المعلَّمة في # معيار} one {غيّر الكلمات المعلَّمة في {names}} two {غيّر الكلمات المعلَّمة في {names}} few {غيّر الكلمات المعلَّمة في # معايير} many {غيّر الكلمات المعلَّمة في # معيارًا} other {غيّر الكلمات المعلَّمة في # معيار}}",
         "renamedOne": "{was} إلى {is}",
         "renamedCriteria": "{count, plural, =1 {أعاد تسمية {names}} =2 {أعاد تسمية {names}} zero {أعاد تسمية # معيار} one {أعاد تسمية {names}} two {أعاد تسمية {names}} few {أعاد تسمية # معايير} many {أعاد تسمية # معيارًا} other {أعاد تسمية # معيار}}",
         "scoring": "غيّر احتساب النقاط",

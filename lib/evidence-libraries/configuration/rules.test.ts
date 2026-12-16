@@ -214,6 +214,21 @@ describe("changedSectionRows", () => {
     expect(reviewDraft(savedDraft(), savedRows).dirty).toBe(false);
   });
 
+  // A card marked edited with Save switched off leaves its owner no way to save it.
+  it("marks a card edited only when Save has something of it to write", () => {
+    const draft = savedDraft();
+    draft.identity.description = " ";
+    draft.analytics.posthog.host = "https://eu.i.posthog.com";
+    const review = reviewDraft(draft, savedRows);
+    expect(review.dirty).toBe(false);
+    expect(review.cards.identity.state).toBe("complete");
+    expect(review.cards.analytics.state).toBe("complete");
+
+    draft.identity.description = "Evidence on climate adaptation";
+    expect(reviewDraft(draft, savedRows).cards.identity.state).toBe("edited");
+    expect(reviewDraft(draft, savedRows).dirty).toBe(true);
+  });
+
   it("writes the name beside the logo only when it is turned off", () => {
     const draft = savedDraft();
     draft.identity.showName = false;

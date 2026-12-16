@@ -16,12 +16,13 @@ import { ArrowRight, ChevronDown, Coins, Lock, Mail, Minus, RefreshCw, RotateCcw
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
 import { Chip } from "./parts";
 import { cn } from "@/lib/utils";
-import { baseTaken, bringsPdfs, readersOf, activeReviewers, defaultScoring, growing, modelsOf, type Criterion, type Result, type Reviewer, type Screening } from "./data";
+import { baseTaken, bringsPdfs, readersOf, activeReviewers, growing, modelsOf, type Criterion, type Result, type Reviewer, type Screening } from "./data";
 import { papersHref } from "./links";
 import { ResultChip, INLINE_LINK, ShutNote } from "./pieces";
 import { paperCredits, readingOf } from "./store";
 import { takesFiles } from "@/lib/screening/view";
 import { useWords, type Words } from "./words";
+import { scoringChanged } from "./differences";
 
 /** What a function here says things with: the shared words and this part's own messages. */
 export type EffectsSay = { words: Words; t: ReturnType<typeof useTranslations<"screening.effects">> };
@@ -81,16 +82,6 @@ export function JumpLink({ to, find, block = "start", onClick, ...link }: Omit<C
       }}
     />
   );
-}
-
-/**
- * Whether someone changed the scoring itself. Points that come and go with a criterion are that
- * criterion's change, and stars nobody set follow the number of criteria by themselves.
- */
-export function scoringChanged(before: Screening, after: Screening) {
-  const followed = (screening: Screening) => JSON.stringify(screening.scoring.stars) === JSON.stringify(defaultScoring(screening.criteria).stars);
-  const stars = JSON.stringify(before.scoring.stars) !== JSON.stringify(after.scoring.stars) && !(followed(before) && followed(after));
-  return stars || before.criteria.some((criterion) => after.criteria.some((one) => one.key === criterion.key) && JSON.stringify(before.scoring.points[criterion.key]) !== JSON.stringify(after.scoring.points[criterion.key]));
 }
 
 /** Each thing a change does besides moving results, in the order a person checks them. */

@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { blindOf, inOrder, readersOf, splitsIn, growing, activeReviewers, modelsOf, type Pending, type Reviewer, type Screening, lookOf } from "./data";
 import type { ExportTab } from "./dialogs";
 import { useKept } from "./drafts";
+import { differencesOf } from "./differences";
 import { SCREENINGS, useScreeningsCrumb, overviewHref, papersHref, reviewerHref, screenHref, settingsHref } from "./links";
 import { ScreeningMenuItems, useScreeningOverlays } from "./overlays";
 import { blindSays, settleMeans, settleSays, Faces, votesBy, StateChip, Help, LinkChip, TONE, TabCount, type Tone, INLINE_LINK } from "./pieces";
@@ -131,8 +132,9 @@ export function ScreeningWorkspace({ children }: { children: ReactNode }) {
   const open = useMemo(() => (read ? { ...read, toDo: unheard.counts.toDo, conflicts: unheard.counts.conflicts } : null), [read, unheard.counts.toDo, unheard.counts.conflicts]);
   // "Nothing new" stops being true by the clock alone, with nothing else to draw the strip again: a timer ends it.
   useRedrawAt(open?.lastCheck?.added === 0 ? open.lastCheck.at + NOTHING_SHOWN_MS : null);
-  // Changes to its settings that were started and not saved.
-  const unsaved = useKept((kept) => Boolean(kept.drafts[id]));
+  // Changes to its settings that were started and not saved, by the same test as the Save bar (./differences.ts).
+  const kept = useKept((store) => store.drafts[id]);
+  const unsaved = Boolean(kept && read && differencesOf(read.screening, kept).length);
   // A deleted screening's pages are left for good: every one of them is out of the way back (./address.ts `leaveBehind`).
   const overlays = useScreeningOverlays(open, { onDeleted: () => leaveBehind(window.location.pathname.replace(/\/(screen|papers|settings)$/, ""), (how) => router[how](SCREENINGS), (url) => /\/screening\/?$/.test(url.pathname)) });
   // A page opened by a link starts at its top; Back and Forward, and a link to a section, keep their place. The window's scroll is the outside system.
