@@ -324,7 +324,7 @@ const told = <Fn extends object>(fn: Fn, about: ConnectionAction | undefined) =>
  * endpoint sets (lib/access-operations.ts `injected`): what the change sets models to read is held to what that call
  * may hold (screening/access.ts `payer`). A page's own call has none.
  */
-export type Calling = Actor & { accessCall?: Id<"accessCalls"> };
+export type Calling = Actor & { accessCall?: Id<"accessCalls">; /** The call came through a connection: a stored file it names is taken only where that person sent it (../files/sent.ts). */ delegated?: true };
 const callArg = { accessCall: v.optional(v.id("accessCalls")) };
 
 export function sharedQuery<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { connection?: ConnectionAction; args: Args; returns: Returns; handler: (ctx: QueryCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>>; signedOut?: Infer<Returns> }) {
@@ -364,7 +364,7 @@ export function sharedMutation<Args extends PropertyValidators, Returns extends 
     handler: async (ctx, args) => {
       const { userId, workspaceId, accessCall, ...rest } = args as unknown as ObjectType<typeof userArg & typeof workspaceArg & typeof callArg> & Record<string, unknown>;
       const user = await requireActiveUser(ctx, userId);
-      return fn.handler(await asSignedIn(ctx, user), { ...(await actorFor(ctx, user, workspaceId)), ...(accessCall && { accessCall }) }, rest as ObjectType<Args>);
+      return fn.handler(await asSignedIn(ctx, user), { ...(await actorFor(ctx, user, workspaceId)), delegated: true, ...(accessCall && { accessCall }) }, rest as ObjectType<Args>);
     },
   });
   return { browser: workspaceMutation(fn), delegated: told(delegated, fn.connection) };
@@ -393,7 +393,7 @@ export function sharedAction<Args extends PropertyValidators, Returns extends Ge
     handler: async (ctx, args) => {
       const { userId, workspaceId, accessCall, ...rest } = args as unknown as ObjectType<typeof userArg & typeof workspaceArg & typeof callArg> & Record<string, unknown>;
       const actor: Actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
-      return fn.handler(ctx, { ...actor, ...(accessCall && { accessCall }) }, rest as ObjectType<Args>);
+      return fn.handler(ctx, { ...actor, delegated: true, ...(accessCall && { accessCall }) }, rest as ObjectType<Args>);
     },
   });
   return { browser: workspaceAction(fn), delegated: told(delegated, fn.connection) };

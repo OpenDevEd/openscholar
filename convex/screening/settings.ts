@@ -219,7 +219,9 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
   const { job, plan, name, sources, writer, later } = await validate(ctx, actor, jobId, change, libraryDestination);
   const now = Date.now();
   // What sets models reading: one added, a criterion added for them to answer, or papers on their way (a source added, widened or read again to fill the room one leaves, and the look a screening made living starts).
-  const brings = Boolean(plan.added.length || change.addSources?.length || change.ranges?.length || change.removeSources?.length || (change.living && !job.living));
+  // A criterion reworded does too: a reading under way when it changes is paid for and made again for the question as it now is (./readings.ts `done`).
+  const reworded = plan.criteria.some((one) => { const was = (job.criteria ?? []).find((before) => before.key === one.key); return was !== undefined && was.text !== one.text; });
+  const brings = Boolean(plan.added.length || reworded || change.addSources?.length || change.ranges?.length || change.removeSources?.length || (change.living && !job.living));
   // Through a connection those readings are held to what its call may hold. A person's save that adds models has the workspace pay as it reads.
   const paid = plan.models.length || brings ? await payer(ctx, actor, job, plan.models.length > 0) : {};
 
@@ -267,7 +269,8 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
     const source = sources.find((one) => one._id === range.sourceId && one.removedAt === undefined);
     if (source) await ctx.db.patch("screeningSources", source._id, { first: range.first, last: range.last, ...readAgain(source) });
   }
-  for (const source of change.addSources ?? []) await addSource(ctx, jobId, actor, source, now);
+  // A save reaches here from a connection only with its call (lib/access-operations.ts `readings`).
+  for (const source of change.addSources ?? []) await addSource(ctx, jobId, { ...actor, delegated: Boolean(actor.accessCall) }, source, now);
   // New papers arrive by a look in its sources: the ones just added or widened are read, and a screening made living looks in the others too.
   const reads = Boolean(change.addSources?.length || change.ranges?.length);
   // Made living in the same save that adds a source, it looks in every source at once, as it said it would: the added ones are read in that same look.

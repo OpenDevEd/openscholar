@@ -100,18 +100,21 @@ export const startForAccess = forConnections(
       "\"report-pdf\" and \"report-supplement\" (reports/flow:attachPdf and the other report actions), \"report-cover\" (a picture of a report's first page, which Openscholar draws itself: rarely needed), " +
       "\"screening-file\" (a reference file, a table of records or a list of DOIs, for screening/held:look and a screening's sources), \"screening-pdf\" (a PDF to screen, for screening/files:add), \"extraction-pdf\" (a PDF to extract from, for extraction/start:extractFiles), " +
       "\"community-file\" (a community's logo, icon or sharing picture, an institution's or funder's logo, or a person's photo, for evidenceLibraries/uploads:place), \"author-photo\" (authors/photos:save) and \"organization-logo\" (organizations/manage:setLogo). " +
-      "`name` is its file name, `contentType` its type (application/pdf for a PDF) and `bytes` its exact size. " +
+      "`name` is its file name, `contentType` its type (application/pdf for a PDF) and `bytes` its exact size. For every purpose but a report's, `sha256` is the file's SHA-256 checksum in hex: the action that takes the file takes only one whose bytes are the ones said here, so an ID that isn't this file's is refused. " +
       "For a report's files it returns `fileId` and either `url`, to PUT the whole file to with the same Content-Type, or for a large file `parts`, an ordered list of addresses, each taking the next `partBytes` bytes by PUT; keep each response's ETag header in order, then call files/uploads:finish. " +
       "For every other purpose it returns `post`: POST the whole file there with its Content-Type, and the `storageId` in the JSON answer is the file's ID. There is no finish call, and the address works for an hour. Send the bytes to those addresses only, never with this connection's token.",
   },
   internalAction({
-  args: { ...startInput.fields, purpose: v.union(uploadPurposeValidator, storagePurposeValidator), userId: v.id("users"), workspaceId: v.id("workspaces") },
+  args: { ...startInput.fields, purpose: v.union(uploadPurposeValidator, storagePurposeValidator), sha256: v.optional(v.string()), userId: v.id("users"), workspaceId: v.id("workspaces") },
   returns: v.union(uploadTargetValidator, v.object({ post: v.string() })),
-  handler: async (ctx, { userId, workspaceId, purpose, ...args }): Promise<Infer<typeof uploadTargetValidator> | { post: string }> => {
+  handler: async (ctx, { userId, workspaceId, purpose, sha256, ...args }): Promise<Infer<typeof uploadTargetValidator> | { post: string }> => {
     await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
     if (purpose === "report-pdf" || purpose === "report-cover" || purpose === "report-supplement") return startUpload(ctx, { ...args, purpose }, userId);
     if (!Number.isInteger(args.bytes) || args.bytes <= 0) throw createError("VALIDATION_ERROR", "That file is empty.");
     if (args.bytes > STORAGE_MAX_BYTES[purpose]) throw createError("VALIDATION_ERROR", `A file sent as ${purpose} can be up to ${megabytes(STORAGE_MAX_BYTES[purpose])}.`);
+    if (!sha256) throw createError("VALIDATION_ERROR", "Give `sha256`, the file's SHA-256 checksum in hex.");
+    // Said before the address is given, so the file is there only after: ./sent.ts takes a file by that order.
+    await ctx.runMutation(internal.files.sent.expect, { userId, purpose, sha256, bytes: args.bytes });
     return { post: await ctx.storage.generateUploadUrl() };
   },
 }));

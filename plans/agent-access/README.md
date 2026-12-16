@@ -156,6 +156,19 @@ Each replaces a line of the draft below, which is kept as written.
   report's files go to the report store as before. Every other file goes to
   Convex's own storage at an address that takes one POST, the way its page
   sends it, and the action that takes the file checks what it is.
+- **A file's ID is no proof it is the caller's.** A page sends a file and
+  names it in one go. A connection names it later by an ID, and some stored
+  files' IDs are readable (a profile's photo). Convex's upload address can't
+  be tied to the ID it returns, so a connection says the file's SHA-256 and
+  size at `files/uploads:start` (`sentFiles`, kept a day), and each action
+  takes a stored file from a connection only where its own checksum and size
+  match what that person said, for that purpose, before the file was there
+  (`convex/files/sent.ts`). A list of DOIs the server keeps for a connection
+  is noted the same way. A file a screening of the workspace already reads,
+  or one already in the person's own batch of PDFs, is named again freely,
+  as on the page. Report files are unchanged: the report store ties each to
+  its sender already. Page functions still trust the ID their own upload
+  returned.
 - **What the browser did to a file, the server does.** A page crops a
   person's photo to a square and draws a report's cover before it uploads
   them. Neither happens for a connection, so the server does both, for pages

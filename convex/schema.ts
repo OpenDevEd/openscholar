@@ -3,7 +3,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { exportFormatValidator, exportSourceValidator } from "./exportValidators";
 import { libraryItemFields, removedItemValidator } from "./library/validators";
 import { v } from "convex/values";
-import { storedFileFields } from "./files/validators";
+import { sentFileFields, storedFileFields } from "./files/validators";
 import { sourceMetadataFields } from "./lib/paperMetadata";
 import { paperIdentityFields } from "./lib/paperRef";
 import { rateLimitTables } from "convex-helpers/server/rateLimit";
@@ -706,6 +706,8 @@ export default defineSchema({
   reportFiles: defineTable(reportFileFields).index("by_file", ["file"]),
   // Files kept in R2 (convex/files): uploads, and the files the server makes from them.
   storedFiles: defineTable(storedFileFields).index("by_state", ["state"]).index("by_heldBy_and_state_and_keptAt", ["heldBy", "state", "keptAt"]).index("by_state_and_droppedAt", ["state", "droppedAt"]),
+  // Files a connection said it would send to Convex's own storage (convex/files/sent.ts): kept a day.
+  sentFiles: defineTable(sentFileFields).index("by_by_and_sha256", ["by", "sha256"]),
   // The number the next report's key is made from: one row.
   reportKeys: defineTable({ next: v.number() }),
 

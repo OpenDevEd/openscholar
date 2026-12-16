@@ -7,6 +7,7 @@ import { checkEvidenceLibraryUploadContent, detectEvidenceLibraryUploadContent }
 import { AUTHOR_PHOTO_BYTES } from "../../lib/files/limits";
 import { forConnections } from "../lib/userActions";
 import { createError } from "../lib/errors";
+import { notSent } from "../files/sent";
 import type { Id } from "../_generated/dataModel";
 import { refuseApps } from "../lib/auth";
 
@@ -91,10 +92,13 @@ export const saveForAccess = forConnections(
       if (photo) {
         // Refused before the file is read, for anyone who doesn't edit this profile.
         await ctx.runQuery(internal.authors.profiles.editable, {profileId: args.profileId, actingAs: userId});
+        // And only a file this person sent as a photo: a profile's own photo has an ID anyone can read.
+        await ctx.runQuery(internal.files.sent.sent, {userId, file: photo, purpose: "author-photo"});
         let bytes: Uint8Array<ArrayBuffer>;
         try {
           const blob = await ctx.storage.get(photo);
-          if (!blob) throw createError("NOT_FOUND", "No file is held under that ID. Send the photo again with purpose \"author-photo\" and use the ID that returns.");
+          // Taken by another call of theirs since.
+          if (!blob) throw notSent("author-photo", photo);
           bytes = new Uint8Array(await blob.arrayBuffer());
         } finally {
           await ctx.storage.delete(photo).catch(() => undefined);

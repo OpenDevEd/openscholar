@@ -15,6 +15,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
+import { sentFile } from "../files/sent";
 import { internalMutation, internalQuery, withAppWrites } from "../lib/functions";
 import { countOf, screeningFilesOf, type PdfStanding } from "../lib/listCounts";
 import { sharedMutation, sharedQuery } from "../lib/userActions";
@@ -74,6 +75,8 @@ export const { browser: add, delegated: addForAccess } = sharedMutation({
       // A file is the drop's that uploaded it: one already in someone else's drop is theirs.
       const held = await ctx.db.query("screeningFiles").withIndex("by_file", (q) => q.eq("file", file)).first();
       if (held && (held.userId !== actor.userId || held.workspaceId !== actor.workspaceId)) throw createError("FORBIDDEN", "These files were added by someone else.");
+      // One in no drop yet is, from a connection, only an ID: it is taken where that person sent the file (../files/sent.ts).
+      if (!held && actor.delegated) await sentFile(ctx, actor.userId, file, "screening-pdf");
       const at = from + i;
       const fileId = await ctx.db.insert("screeningFiles", { userId: actor.userId, workspaceId: actor.workspaceId, batch, at, file, name: name.slice(0, MAX_FILE_NAME), bytes, state: "waiting" });
       // Its lane is free where the file `LANES` places before it has landed already: that landing found no file to start.

@@ -9,6 +9,7 @@ import { evidenceLibraryUploadPrefix } from "../../lib/evidence-libraries/config
 import { AI_PROVIDER, AI_PROVIDER_KEY_PATH } from "../../lib/evidence-libraries/configuration/ai";
 import { TEST_AI_MODELS } from "../../lib/evidence-libraries/configuration/test-models";
 import { seedFeatureUser } from "../organizationFeatures.test-support";
+import { sentBy } from "../files/sent.test-support";
 
 const mail = vi.hoisted(() => ({ sendMail: vi.fn(), close: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => mail } }));
@@ -104,7 +105,8 @@ describe("an Evidence Library's draft, for the assistant", () => {
     const logo = async (at: string) => ((await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"], path: ["assets", at] })).sections[0].payload as string | undefined) ?? "";
     const version = async () => (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"] })).editVersion;
     // Two PNGs that differ, so each is kept under its own name.
-    const sent = (last: number) => t.run((ctx) => ctx.storage.store(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, last])], { type: "image/png" })));
+    const png = (last: number) => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, last])], { type: "image/png" });
+    const sent = (last: number) => sentBy(t, as.userId, "community-file", png(last));
     type Placed = { url: string; editVersion: number; problems: unknown[] };
     // A connection's action is typed by its validators alone, which the list of them reads (../lib/userActions.ts `forConnections`): its answer is named here.
     const place = async (file: Awaited<ReturnType<typeof sent>>, at: { place: "logoLight" } | { place: "person"; id: string }, who = as) =>
@@ -124,6 +126,12 @@ describe("an Evidence Library's draft, for the assistant", () => {
     expect(again.url).not.toBe(placed.url);
     expect(await logo("logoLight")).toBe(again.url);
     expect([...kept]).toEqual([again.url.split("/openscholar/")[1]]);
+
+    // An ID alone is no file of theirs: one this person never said they would send is refused, left where it is, and the draft keeps its logo.
+    const unsaid = await t.run((ctx) => ctx.storage.store(png(4)));
+    await expect(place(unsaid, { place: "logoLight" })).rejects.toThrow(/No file sent/);
+    expect(await t.run((ctx) => ctx.storage.getUrl(unsaid))).not.toBeNull();
+    expect(await logo("logoLight")).toBe(again.url);
 
     // A place the draft hasn't got is refused before the file is touched, so it can be placed elsewhere.
     const spare = await sent(3);

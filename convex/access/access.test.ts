@@ -5,6 +5,7 @@ import { give, paper } from "../screening/reviewers.test-support";
 import { setupScreeningWorkpool } from "../screening/workpool.test-support";
 import { setup, uploaded, type World } from "../reports/reports.test-support";
 import { installFakeAutumn, seedCreditsForTest } from "../billing/billing.test-support";
+import { sha256Of } from "../files/sent.test-support";
 import { permissions } from "../../lib/agent-access";
 import type { Scope } from "./validators";
 
@@ -20,6 +21,12 @@ async function send(w: World, route: string, body: unknown, token?: string) {
 }
 const fields = (w: World, permissions: Scope["permissions"] = ["read"]): Scope => ({ name: "Notebook", permissions, workspaces: [w.own] });
 const issue = (w: World, permissions?: Scope["permissions"]) => w.author.action(api.access.keys.issue, { request: { fields: fields(w, permissions), days: 30 } });
+/** A file sent as a connection sends it: said to files/uploads:start by its checksum, then its bytes put where the address given would put them. */
+async function upload(w: World, token: string, purpose: string, file: Blob) {
+  const started = await send(w, "", { workspaceId: w.own, requestId: crypto.randomUUID(), operation: "files/uploads:start", args: { purpose, name: "file", contentType: file.type || "application/octet-stream", bytes: file.size, sha256: await sha256Of(file) } }, token);
+  expect(started).toMatchObject({ status: 200, result: { post: expect.any(String) } });
+  return await w.t.run((ctx) => ctx.storage.store(file));
+}
 
 it("binds the decision to one installation, keeps independent devices separate and revokes immediately", async () => {
   const w = await setup();
@@ -167,9 +174,13 @@ it("reuses a signed agreement on retry and attaches the owner's uploaded PDF", a
 it("starts an upload under the permission of what the file is for", async () => {
   const w = await setup();
   const token = await issue(w, ["read", "screen"]);
-  const start = (purpose: string, bytes = 100) => send(w, "", { workspaceId: w.own, requestId: `start-${purpose}-${bytes}`, operation: "files/uploads:start", args: { purpose, name: "paper.pdf", contentType: "application/pdf", bytes } }, token);
+  const sha256 = "ab".repeat(32);
+  const start = (purpose: string, bytes = 100, said: object = { sha256 }) => send(w, "", { workspaceId: w.own, requestId: crypto.randomUUID(), operation: "files/uploads:start", args: { purpose, name: "paper.pdf", contentType: "application/pdf", bytes, ...said } }, token);
   // A screening's PDF goes up in one POST to the address given, under the screen permission alone.
   expect(await start("screening-pdf")).toMatchObject({ status: 200, result: { post: expect.stringMatching(/^https?:/) } });
+  // Its checksum is said before any address is given: the file is taken later only as the bytes said here.
+  expect(await start("screening-pdf", 100, {})).toMatchObject({ status: 400, message: expect.stringContaining("sha256") });
+  expect(await start("screening-pdf", 100, { sha256: "not a checksum" })).toMatchObject({ status: 400, message: expect.stringContaining("sha256") });
   // A report's file is for a connection that may prepare one, and a community's for one that may set communities up.
   expect((await start("report-pdf")).status).toBe(403);
   expect((await start("community-file")).status).toBe(403);
@@ -318,6 +329,17 @@ it("changes a running screening through a connection, and holds what its models 
   // The readings are held to the call that pays now, and go on under it once the connection is revoked.
   await w.t.mutation(internal.access.calls.reserve, { call: saving, amount: 80 });
   await expect(w.t.mutation(internal.access.calls.reserve, { call: saving, amount: 1 })).rejects.toThrow(/exceed/);
+  // A criterion reworded is read again where a model was reading it: the save that rewords one says how much too, and nothing changes until it does.
+  const [first, second] = (await job())!.criteria!.map(({ key, text, must }) => ({ key, text, must }));
+  const reworded = { jobId, change: { criteria: [{ ...first, text: "A randomised trial" }, second] } };
+  expect(await call("screening/settings:save", reworded)).toMatchObject({ status: 400, message: expect.stringContaining("maxCredits") });
+  expect((await job())!.criteria![0].text).toBe("A trial");
+  expect((await job())!.accessCall).toBe(saving);
+  expect((await call("screening/settings:save", reworded, 30)).status).toBe(200);
+  expect((await job())!.criteria![0].text).toBe("A randomised trial");
+  expect(await w.t.run(async ctx => ctx.db.get("accessCalls", (await ctx.db.get("screeningJobs", jobId))!.accessCall!))).toMatchObject({ operation: "screening/settings:save", maximum: 30 });
+  // The same list sent again rewords nothing, and takes no ceiling.
+  expect((await call("screening/settings:save", reworded, undefined, unpaid)).status).toBe(200);
   // A person's own save that adds a model has the workspace pay as it reads.
   await w.author.mutation(api.screening.reviewers.remove, { workspaceId, jobId, reviewerId: (await w.t.run(async ctx => (await ctx.db.query("screeningReviewers").withIndex("by_job", q => q.eq("jobId", jobId)).collect()).find(one => one.kind === "model")))!._id });
   await w.author.mutation(api.screening.settings.save, { workspaceId, jobId, change: { addModels: [model] } });
@@ -510,7 +532,7 @@ it("extracts from PDFs a connection sent only under a figure that covers them", 
     for (const key of ["extraction.enabled", "extraction.start"]) await ctx.db.insert("featureFlags", { key, enabled: true, updatedAt: 1 });
     await seedCreditsForTest(ctx, { userId: w.authorId, free: 10_000 });
   });
-  const file = await w.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7"], { type: "application/pdf" })));
+  const file = await upload(w, token, "extraction-pdf", new Blob(["%PDF-1.7"], { type: "application/pdf" }));
   const extract = (requestId: string, maxCredits: number, files: Array<{ file: string; title: string }>) =>
     send(w, "", { operation: "extraction/start:extractFiles", workspaceId: w.own, requestId, maxCredits, args: { name: "Sample sizes", files, questions: [{ question: "What was the sample size?", type: "number" }] } }, token);
   const used = async () => (await send(w, "", { operation: "workspaces" }, token)).result.used;
@@ -521,8 +543,12 @@ it("extracts from PDFs a connection sent only under a figure that covers them", 
   const figure = Number(refused.message.match(/holds up to (\d+)/)![1]);
   expect(await w.t.run((ctx) => ctx.db.query("extractionJobs").collect())).toEqual([]);
   expect(await used()).toBe(0);
-  // A file that was never sent is told so, by the purpose to send it under.
   expect(await extract("none", 1_000, [])).toMatchObject({ status: 400 });
+  // An ID alone is no file of theirs: a stored file this person never said they would send is told so, by the purpose to send it under, and nothing starts.
+  const unsaid = await w.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.4"], { type: "application/pdf" })));
+  expect(await extract("unsaid", 1_000, [{ file: unsaid, title: "Someone else's" }])).toMatchObject({ status: 400, error: "NOT_FOUND", message: expect.stringContaining("extraction-pdf") });
+  expect(await w.t.run((ctx) => ctx.db.query("extractionJobs").collect())).toEqual([]);
+  expect(await w.t.run((ctx) => ctx.storage.getUrl(unsaid))).not.toBeNull();
 
   // Under a figure that covers them the job starts over the files sent, holding what was worked out, counted against the connection.
   const started = await extract("high", 1_000, [{ file, title: "Tutoring at scale" }]);
@@ -530,6 +556,39 @@ it("extracts from PDFs a connection sent only under a figure that covers them", 
   const [job] = await w.t.run((ctx) => ctx.db.query("extractionJobs").collect());
   expect(job).toMatchObject({ name: "Sample sizes", usePdfs: true, expectedPapers: 1 });
   expect(await used()).toBe(figure);
+});
+
+it("takes a file as a screening's source from a connection only where that person sent it", async () => {
+  const w = await setup();
+  setupScreeningWorkpool(w.t);
+  const token = await issue(w, ["read", "screen"]);
+  const call = (operation: string, args: object) => send(w, "", { operation, workspaceId: w.own, requestId: crypto.randomUUID(), args }, token);
+  const sync = (set: object, draft?: string) => call("screening/screenings:sync", { ...(draft && { draft }), sources: [{ name: "Records", set }] });
+  const drafts = () => w.t.run((ctx) => ctx.db.query("screeningJobs").collect());
+  const table = () => new Blob(["title\nTutoring at scale"], { type: "text/csv" });
+
+  // A stored file named by its ID alone, which this person never said they would send, is no source of theirs: nothing is made, and it isn't read.
+  const unsaid = await w.t.run((ctx) => ctx.storage.store(table()));
+  expect(await sync({ kind: "upload", file: unsaid })).toMatchObject({ status: 400, error: "NOT_FOUND", message: expect.stringContaining("screening-file") });
+  expect(await call("screening/held:look", { file: unsaid })).toMatchObject({ status: 400, error: "NOT_FOUND" });
+  expect(await call("screening/files:add", { batch: "a batch of this test's own", files: [{ file: unsaid, name: "paper.pdf", bytes: 20 }] })).toMatchObject({ status: 400, error: "NOT_FOUND", message: expect.stringContaining("screening-pdf") });
+  expect(await drafts()).toEqual([]);
+
+  // The same bytes sent by the connection are a source, and so is the list of DOIs it had kept, which the server made for it.
+  const sent = await upload(w, token, "screening-file", table());
+  const made = await sync({ kind: "upload", file: sent });
+  expect(made).toMatchObject({ status: 200, result: { jobId: expect.any(String) } });
+  const { result: list } = await call("screening/held:keepDois", { dois: ["10.1000/one", "https://doi.org/10.1000/two"] });
+  expect(list).toMatchObject({ dois: 2 });
+  expect(await sync({ kind: "dois", file: list.file })).toMatchObject({ status: 200 });
+  // A file a screening of the workspace reads already is named again freely, as on the page: here the one sent, a day later and more.
+  vi.setSystemTime(Date.now() + 2 * 86_400_000);
+  await w.t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(await w.t.run((ctx) => ctx.db.query("sentFiles").collect())).toEqual([]);
+  expect(await sync({ kind: "upload", file: sent })).toMatchObject({ status: 200 });
+  // What was said has gone by then: a file sent that long ago and used nowhere would be sent again.
+  const late = await w.t.run((ctx) => ctx.storage.store(new Blob(["title\nAnother"], { type: "text/csv" })));
+  expect(await sync({ kind: "upload", file: late })).toMatchObject({ status: 400, error: "NOT_FOUND" });
 });
 
 it("counts what a connection's call holds where the hold is taken, and gives back what it didn't spend", async () => {

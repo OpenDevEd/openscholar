@@ -29,6 +29,7 @@ import { modelsLimit, startWaitingVotes } from "./slots";
 import { screeningDestination } from "../library/collections";
 import { nextPlace, readOn, startCheck } from "./checks";
 import { logChange } from "./log";
+import { sentFile } from "../files/sent";
 import { NO_RESULTS } from "./settling";
 import { everyValidator, libraryDestinationValidator, MAX_TERMS, modelVotesValidator, prunable, saveToValidator, SCREENING_TEXT, SOURCE_FACTS, sourceSetValidator } from "./validators";
 
@@ -370,7 +371,7 @@ export const open = internalMutation({
     if (adopted) await ctx.db.patch("screeningJobs", jobId, settings);
     else {
       await ctx.db.insert("screeningJobProgress", { jobId, completed: 0, skipped: 0, failed: 0, qualified: 0, counts: NO_RESULTS });
-      for (const source of sources) await addSource(ctx, jobId, { userId, workspaceId }, source, now);
+      for (const source of sources) await addSource(ctx, jobId, { userId, workspaceId, delegated: Boolean(accessCall) }, source, now);
     }
     for (const person of people) await ctx.db.insert("screeningReviewers", { jobId, kind: "person", userId: person, addedAt: now, addedBy: userId, dealt: 0 });
     for (const { model, effort } of picked) await ctx.db.insert("screeningReviewers", { jobId, kind: "model", modelId: model._id, ...(effort ? { effort } : {}), addedAt: now, addedBy: userId, dealt: 0 });
@@ -384,14 +385,17 @@ export const open = internalMutation({
 });
 
 /** A source's row, waiting to be read. */
-export async function addSource(ctx: MutationCtx, jobId: Id<"screeningJobs">, actor: { userId: Id<"users">; workspaceId: Id<"workspaces"> }, { set, name, detail, facts, first, last }: Infer<typeof sourceInput>, now: number) {
+export async function addSource(ctx: MutationCtx, jobId: Id<"screeningJobs">, actor: { userId: Id<"users">; workspaceId: Id<"workspaces">; /** The call came through a connection, which names a file by an ID alone (../files/sent.ts). */ delegated?: boolean }, { set, name, detail, facts, first, last }: Infer<typeof sourceInput>, now: number) {
   const { userId } = actor;
   // A drop of PDFs is its adder's, and a file is the screening's that read it first: one another workspace's screening reads isn't this one's to read.
   if (set.kind === "pdf") await own(ctx, actor, set.batch);
   if (set.kind === "upload" || set.kind === "dois") {
-    for (const other of await ctx.db.query("screeningSources").withIndex("by_file", (q) => q.eq("set.file", set.file)).take(MAX_SOURCE_ROWS)) {
+    const read = await ctx.db.query("screeningSources").withIndex("by_file", (q) => q.eq("set.file", set.file)).take(MAX_SOURCE_ROWS);
+    for (const other of read) {
       if ((await ctx.db.get("screeningJobs", other.jobId))?.workspaceId !== actor.workspaceId) throw createError("FORBIDDEN", "This file was added by someone else.");
     }
+    // One no screening here reads yet is, from a connection, only an ID: it is taken where that person sent the file.
+    if (!read.length && actor.delegated) await sentFile(ctx, userId, set.file, "screening-file");
   }
   if (first !== undefined && (!Number.isSafeInteger(first) || first < 1)) throw createError("VALIDATION_ERROR", "Pick papers from 1 up, with the first before the last");
   if (last !== undefined && (!Number.isSafeInteger(last) || last < (first ?? 1))) throw createError("VALIDATION_ERROR", "Pick papers from 1 up, with the first before the last");

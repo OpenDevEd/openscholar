@@ -168,12 +168,14 @@ async function upload(state, { file, purpose, workspaceId, type }) {
   if (!file || !purpose || !workspaceId) fail("upload takes a file, --for <purpose> and --workspace <id>.");
   const bytes = statSync(file).size;
   const contentType = type || TYPES[extname(file).toLowerCase()] || "application/octet-stream";
-  const started = await runAction(state, { action: "files/uploads:start", workspaceId, args: { purpose, name: basename(file), contentType, bytes } });
+  // A file that isn't a report's is said by its checksum before it is sent: the action that takes it takes only those bytes.
+  const whole = String(purpose).startsWith("report-") ? null : readFileSync(file);
+  const started = await runAction(state, { action: "files/uploads:start", workspaceId, args: { purpose, name: basename(file), contentType, bytes, ...(whole && { sha256: createHash("sha256").update(whole).digest("hex") }) } });
   if (started.status !== 200) return started;
   const { fileId, url, parts, partBytes, post } = started.result;
-  // A file that isn't a report's goes up in one POST, and the answer names it.
+  // It goes up in one POST, and the answer names it.
   if (post) {
-    const response = await fetch(safeUrl(post), { method: "POST", headers: { "Content-Type": contentType }, body: readFileSync(file), redirect: "error", signal: AbortSignal.timeout(900000) });
+    const response = await fetch(safeUrl(post), { method: "POST", headers: { "Content-Type": contentType }, body: whole ?? readFileSync(file), redirect: "error", signal: AbortSignal.timeout(900000) });
     const sent = await response.json().catch(() => null);
     if (!response.ok || typeof sent?.storageId !== "string") fail("The file's bytes were refused (HTTP " + response.status + "). Nothing was sent.");
     return { status: 200, result: { fileId: sent.storageId } };

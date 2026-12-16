@@ -57,6 +57,7 @@ export const placeForAccess = forConnections(
     handler: async (ctx, { userId, workspaceId, libraryId, at, file, name, expectedEditVersion }): Promise<{ url: string; editVersion: number; problems: Saved["problems"] }> => {
       // Refused before the file is read: only then may the caller's file be touched.
       const place: { kind: "image" | "icon" | "shareImage" | "photo" } = await ctx.runQuery(internal.evidenceLibraries.assistant.filePlace, { userId, workspaceId, libraryId, at });
+      await ctx.runQuery(internal.files.sent.sent, { userId, file, purpose: "community-file" });
       const url: string = await ctx.runAction(internal.evidenceLibraries.uploadActions.keep, { libraryId, kind: place.kind, file, name });
       // A draft that didn't take it leaves the file stored and unused, as a picture picked on the page and never saved is.
       const saved: Saved = await ctx.runMutation(internal.evidenceLibraries.assistant.setFile, { userId, workspaceId, libraryId, at, url, expectedEditVersion });

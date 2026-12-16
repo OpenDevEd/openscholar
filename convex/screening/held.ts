@@ -11,7 +11,7 @@ import { availableCredits } from "../billing/accounts";
 import { workspaceModels } from "../ai/serverModel";
 import { createError } from "../lib/errors";
 import { internalQuery } from "../lib/functions";
-import { sharedAction, sharedQuery, workspaceMutation } from "../lib/userActions";
+import { sharedAction, sharedQuery, workspaceMutation, type Calling } from "../lib/userActions";
 import { readSearchPage, readWork } from "../paperSets/openalex";
 import { SCREENING_FIELDS, spender, toPaper, type SearchPaper, type Work } from "../paperSets/search";
 import { readsPdfs } from "../../lib/assistant/files";
@@ -79,7 +79,8 @@ export const { browser: look, delegated: lookForAccess } = sharedAction({
   },
   args: { file: v.id("_storage"), columns: v.optional(v.record(v.string(), v.string())) },
   returns: fileLookValidator,
-  handler: async (ctx, _actor, { file, columns }) => {
+  handler: async (ctx, actor, { file, columns }) => {
+    if (actor.delegated) await ctx.runQuery(internal.files.sent.sent, { userId: actor.userId, file, purpose: "screening-file" });
     const { records, table } = await recordsIn(ctx, file, columns);
     return { records: records.filter((record) => record.title).length, ...(table ? { table: { heads: table.heads.slice(0, 200), picked: table.picked as Record<string, string>, ask: table.ask } } : {}) };
   },
@@ -148,6 +149,19 @@ export async function withAbstracts(papers: SearchPaper[], spend: Spend | null):
 }
 
 /**
+ * A list of DOIs kept as a file, a DOI a line. A connection names the file again as a source, and a source's file is
+ * taken from one only as its own (../files/sent.ts): so for a connection it is noted as that person's before it is there.
+ */
+async function keepList(ctx: ActionCtx, actor: Calling, dois: string[]): Promise<Id<"_storage">> {
+  const list = new TextEncoder().encode(dois.join("\n"));
+  if (actor.delegated) {
+    const sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", list))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    await ctx.runMutation(internal.files.sent.expect, { userId: actor.userId, purpose: "screening-file", sha256, bytes: list.length });
+  }
+  return await ctx.storage.store(new Blob([list], { type: "text/plain" }));
+}
+
+/**
  * Keeps a pasted list of DOIs as a file a screening can read, each DOI once. What the index holds of each is asked
  * once, when the screening reads the list (`handedPapers`): its source's row then says what was taken and what was
  * left out, as every source's does.
@@ -161,11 +175,11 @@ export const { browser: keepDois, delegated: keepDoisForAccess } = sharedAction(
   },
   args: { dois: v.array(v.string()) },
   returns: doisKeptValidator,
-  handler: async (ctx, _actor, { dois: sent }) => {
+  handler: async (ctx, actor, { dois: sent }) => {
     const dois = [...new Set(sent.map((doi) => normalDoi(doi)).filter((doi): doi is string => doi !== null))];
     if (!dois.length) throw createError("VALIDATION_ERROR", "Paste at least one DOI.");
     if (dois.length > DOIS_MAX) throw createError("VALIDATION_ERROR", `Paste up to ${DOIS_MAX.toLocaleString("en-GB")} DOIs at a time.`);
-    return { file: await ctx.storage.store(new Blob([dois.join("\n")], { type: "text/plain" })), dois: dois.length };
+    return { file: await keepList(ctx, actor, dois), dois: dois.length };
   },
 });
 
@@ -191,7 +205,7 @@ export const { browser: correctDoi, delegated: correctDoiForAccess } = sharedAct
     const dois = (await textOf(ctx, file)).split("\n").filter(Boolean);
     // The DOI takes the place of the one it corrects, in the same place: each DOI of the list is known by where it stands, so nothing after it moves. One that is now there twice is read as a duplicate.
     const kept = dois.map((doi) => (doi === was ? now : doi));
-    const next = was === now ? file : await ctx.storage.store(new Blob([kept.join("\n")], { type: "text/plain" }));
+    const next = was === now ? file : await keepList(ctx, actor, kept);
     await ctx.runMutation(internal.screening.living.swapDois, { sourceId, was: file, file: next, ...(was && was !== now ? { from: was, to: now } : {}), userId: actor.userId, workspaceId: actor.workspaceId, ...(actor.accessCall && { accessCall: actor.accessCall }) });
     return next;
   },

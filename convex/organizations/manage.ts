@@ -14,6 +14,7 @@ import { MAX_ORGANIZATION_MEMBERS } from "../lib/queryBounds";
 import { FREE_MEMBERS, INVITES_AT_ONCE } from "../../lib/billing/plans";
 import { setSeats } from "../billing/seats";
 import { createError } from "../lib/errors";
+import { notSent } from "../files/sent";
 import { refuseApps, requireActionAuth } from "../lib/auth";
 import { assistantAction, assistantMutation, defineChangingAction, defineUserMutation, forConnections, reversedBy, userAction, userMutation, workspaceMutation, type Acting } from "../lib/userActions";
 import { processClerkWebhookEvent } from "../webhooks/clerk";
@@ -568,10 +569,11 @@ export const setLogoForAccess = forConnections(
       const actor: Actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
       // Refused before the file is read, for anyone but an admin of an organization.
       await inOrganization(ctx, { ...actor, author: "assistant" }, { adminOnly: true });
-      let image: Blob | null;
+      await ctx.runQuery(internal.files.sent.sent, { userId, file, purpose: "organization-logo" });
       try {
-        image = await ctx.storage.get(file);
-        if (!image) throw createError("NOT_FOUND", "No file is held under that ID. Send the logo again with purpose \"organization-logo\" and use the ID that returns.");
+        const image = await ctx.storage.get(file);
+        // Taken by another call of theirs since.
+        if (!image) throw notSent("organization-logo", file);
         await putLogo(ctx, { ...actor, author: "assistant" }, await image.arrayBuffer(), image.type);
       } finally {
         await ctx.storage.delete(file).catch(() => undefined);

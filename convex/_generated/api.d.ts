@@ -292,6 +292,7 @@ import type * as featureFlags_internal from "../featureFlags/internal.js";
 import type * as featureFlags_queries from "../featureFlags/queries.js";
 import type * as files_r2 from "../files/r2.js";
 import type * as files_read from "../files/read.js";
+import type * as files_sent from "../files/sent.js";
 import type * as files_uploads from "../files/uploads.js";
 import type * as files_validators from "../files/validators.js";
 import type * as http from "../http.js";
@@ -887,6 +888,7 @@ declare const fullApi: ApiFromModules<{
   "featureFlags/queries": typeof featureFlags_queries;
   "files/r2": typeof files_r2;
   "files/read": typeof files_read;
+  "files/sent": typeof files_sent;
   "files/uploads": typeof files_uploads;
   "files/validators": typeof files_validators;
   http: typeof http;

@@ -342,8 +342,10 @@ Uploads for all of these go through one action, `files/uploads:start`, with a
 purpose: `report-pdf`, `report-supplement`, `report-cover`, `screening-file`,
 `screening-pdf`, `extraction-pdf`, `community-file`, `author-photo` and
 `organization-logo`. Sending one takes the permission of the action that takes
-the file (`uploadNeeds` in `lib/access-operations.ts`). The helper's `upload`
-does it from a file on disk.
+the file (`uploadNeeds` in `lib/access-operations.ts`). For every purpose but
+a report's the call also gives the file's `sha256`, and the action that takes
+the file takes only those bytes from that person (`convex/files/sent.ts`). The
+helper's `upload` does it all from a file on disk.
 
 Still to come in phase 2: the files a screening and an extraction export
 (papers, votes, the flow diagram, the methods paragraph, the answers table),

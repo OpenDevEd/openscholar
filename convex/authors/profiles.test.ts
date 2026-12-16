@@ -9,6 +9,7 @@ import { api, internal } from "../_generated/api";
 import schema from "../schema";
 import { personalWorkspaceOf } from "../workspaces/personal";
 import { grantLibraryRole } from "../evidenceLibraries/team.test-support";
+import { sentBy } from "../files/sent.test-support";
 import { keepMakerEditing } from "../migrations/authorMakers";
 const modules = import.meta.glob("/convex/**/*.ts");
 const mail = vi.hoisted(() => ({sendMail: vi.fn().mockResolvedValue({}), close: vi.fn()}));
@@ -168,19 +169,33 @@ describe("author profiles", () => {
   });
 
   it("saves a profile for a connection with the photo it sent, and leaves the file of someone who can't edit it alone", async () => {
-    const {t, ids, profileId} = await setup();
+    const {t, editor, ids, profileId} = await setup();
     const own = async (userId: typeof ids.owner) => ({userId, workspaceId: await t.run(ctx => personalWorkspaceOf(ctx, userId))});
     // The start of a PNG: a photo is kept under the type its bytes are, whatever it was sent as.
-    const sent = () => t.run(ctx => ctx.storage.store(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {type: "application/octet-stream"})));
+    const png = () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {type: "application/octet-stream"});
+    const sent = (by: typeof ids.owner) => sentBy(t, by, "author-photo", png());
     const held = (file: Awaited<ReturnType<typeof sent>>) => t.run(ctx => ctx.storage.getUrl(file));
 
-    const photo = await sent();
+    const photo = await sent(ids.owner);
     const saved = await t.action(internal.authors.photos.saveForAccess, {...await own(ids.owner), profileId, expectedRevision: 1, content: {...content, headline: "Cognitive scientist"}, photo});
     expect(saved).toMatchObject({revision: 2});
     const profile = await t.query(api.authors.profiles.get, {profileId});
     expect(profile).toMatchObject({headline: "Cognitive scientist", photo: expect.stringMatching(/^https?:/)});
     // What was sent is gone from where it was sent: the profile keeps its own copy.
     expect(await held(photo)).toBeNull();
+
+    // An ID alone is no photo of theirs. The profile's own photo, whose ID anyone may read, named in a save of someone else's profile is refused and stays where it is.
+    const kept = (await t.run(ctx => ctx.db.get("authorProfiles", profileId)))!.photoId!;
+    const another = await editor.mutation(api.authors.profiles.create, {name: content.name});
+    await expect(t.action(internal.authors.photos.saveForAccess, {...await own(ids.editor), profileId: another, expectedRevision: 1, content: {...content, openalex: ""}, photo: kept})).rejects.toThrow(/No file sent/);
+    expect(await held(kept)).not.toBeNull();
+    // So is a file with the same bytes that nobody said they would send, and one sent for something else.
+    const unsaid = await t.run(ctx => ctx.storage.store(png()));
+    const logo = await sentBy(t, ids.owner, "organization-logo", new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])]));
+    for (const file of [unsaid, logo]) {
+      await expect(t.action(internal.authors.photos.saveForAccess, {...await own(ids.editor), profileId: another, expectedRevision: 1, content: {...content, openalex: ""}, photo: file})).rejects.toThrow(/No file sent/);
+      expect(await held(file)).not.toBeNull();
+    }
 
     // Left out, the photo stays; null takes it off.
     await t.action(internal.authors.photos.saveForAccess, {...await own(ids.owner), profileId, expectedRevision: 2, content});
@@ -189,7 +204,7 @@ describe("author profiles", () => {
     expect((await t.query(api.authors.profiles.get, {profileId}))?.photo ?? null).toBeNull();
 
     // Someone who doesn't edit the profile is refused before their file is read.
-    const theirs = await sent();
+    const theirs = await sent(ids.editor);
     await expect(t.action(internal.authors.photos.saveForAccess, {...await own(ids.editor), profileId, expectedRevision: 4, content, photo: theirs})).rejects.toThrow();
     expect(await held(theirs)).not.toBeNull();
     expect((await t.query(api.authors.profiles.get, {profileId}))?.revision).toBe(4);

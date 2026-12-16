@@ -23,6 +23,7 @@ import { firstZoteroPaper, papersIn } from "../screening/estimate";
 import { paperSetValidator } from "../screening/validators";
 import { extractionPaperCredits } from "../../lib/pricing";
 import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
+import { sentFile } from "../files/sent";
 import { startJobFor } from "./mutations/jobs";
 import { checkRange, paperPickValidator, screeningPicked, searchFilters, sourcesFor, uploadPickValidator, type PaperSet } from "./picks";
 import { MAX_QUESTIONS_PER_JOB, MAX_QUESTION_TEXT_LENGTH, questionInputValidator, questionTypeValidator } from "./validators";
@@ -210,8 +211,7 @@ async function filesHold(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { 
   if (new Set(files.map(({ file }) => file)).size !== files.length) throw invalid("The same file is named twice.");
   for (const { file, title } of files) {
     if (!title.trim()) throw invalid("Give each PDF a title: what the paper is called, which its answers are shown under.");
-    const held = await ctx.db.system.get(file);
-    if (!held) throw createError("NOT_FOUND", `No file is held as ${file}. Send the PDF again with purpose "extraction-pdf" and use the ID that returns.`);
+    const held = await sentFile(ctx, userId, file, "extraction-pdf");
     if (held.size > MAX_PDF_BYTES) throw invalid(`${title} is over ${MAX_PDF_MB} MB.`);
   }
   await checkRequestPapers(ctx, workspaceId, files.length, "extraction");

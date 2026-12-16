@@ -9,6 +9,13 @@ export const uploadPurposeValidator = v.union(v.literal("report-pdf"), v.literal
  * takes it reads it there and checks what it holds, as it does for one a page sent.
  */
 export const storagePurposeValidator = v.union(v.literal("screening-file"), v.literal("screening-pdf"), v.literal("extraction-pdf"), v.literal("community-file"), v.literal("author-photo"), v.literal("organization-logo"));
+export type StoragePurpose = Infer<typeof storagePurposeValidator>;
+/**
+ * A file a connection said it would send (./sent.ts): whose it is, what for, and the checksum and size its bytes will
+ * have, as Convex's storage keeps a checksum (base64). An action takes a stored file from a connection only where one
+ * of these names it.
+ */
+export const sentFileFields = { by: v.id("users"), purpose: storagePurposeValidator, sha256: v.string(), bytes: v.number() };
 /** What a file is: one uploaded, or one the server made (the text read from a report's PDF). */
 export const filePurposeValidator = v.union(uploadPurposeValidator, v.literal("report-text"));
 
