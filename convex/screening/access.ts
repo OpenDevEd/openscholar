@@ -3,6 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { guestRole } from "../sharing/items";
 import type { InWorkspace } from "../workspaces/actor";
 import { createError } from "../lib/errors";
+import { readingModel, reviewersOf } from "./dealing";
 
 /** A job's result for a paper, by its key. */
 export async function resultOf(ctx: Pick<QueryCtx, "db">, jobId: Id<"screeningJobs">, key: string) {
@@ -42,4 +43,19 @@ export async function requireReviewer(ctx: Pick<QueryCtx, "db">, actor: InWorksp
   if (!standing.reviewer) throw createError("FORBIDDEN", "Only this screening's reviewers vote on its papers.");
   if (standing.job.finishedAt !== undefined) throw createError("CONFLICT", "This screening is finished. Reopen it to vote.");
   return { ...standing, reviewer: standing.reviewer };
+}
+
+/**
+ * Who pays for what a change sets a screening's models to read, as fields for the screening's row. A page's change
+ * names nobody: its payer stays as it is. A connection's change (`accessCall`, lib/access-operations.ts `readings`) to
+ * a screening that has a reading model, or that `adds` one, puts the readings from then on under that call, held to the
+ * maxCredits it gave, as a screening a connection starts or resumes is (./screenings.ts): reached, the models pause
+ * (./readings.ts `pauseAtLimit`). One that gave no maxCredits is refused before anything is written.
+ */
+export async function payer(ctx: Pick<QueryCtx, "db">, actor: { accessCall?: Id<"accessCalls"> }, job: Doc<"screeningJobs">, adds = false): Promise<{ accessCall?: Id<"accessCalls"> }> {
+  if (!actor.accessCall) return {};
+  if (!adds && !(await reviewersOf(ctx, job._id)).some(readingModel)) return {};
+  const call = await ctx.db.get("accessCalls", actor.accessCall);
+  if (!call?.maximum) throw createError("VALIDATION_ERROR", "This screening's AI models read what this changes. Supply maxCredits at the top level of the call: the most the screening's readings may hold from now on.");
+  return { accessCall: actor.accessCall };
 }

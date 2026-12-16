@@ -14,10 +14,12 @@ import { MAX_ORGANIZATION_MEMBERS } from "../lib/queryBounds";
 import { FREE_MEMBERS, INVITES_AT_ONCE } from "../../lib/billing/plans";
 import { setSeats } from "../billing/seats";
 import { createError } from "../lib/errors";
+import { notSent } from "../files/sent";
 import { refuseApps, requireActionAuth } from "../lib/auth";
-import { assistantAction, assistantMutation, defineChangingAction, defineUserMutation, reversedBy, userAction, userMutation, workspaceMutation, type Acting } from "../lib/userActions";
+import { assistantAction, assistantMutation, defineChangingAction, defineUserMutation, forConnections, reversedBy, userAction, userMutation, workspaceMutation, type Acting } from "../lib/userActions";
 import { processClerkWebhookEvent } from "../webhooks/clerk";
 import { ORGANIZATION_COLOURS, type OrganizationColour } from "../../lib/workspaces/colours";
+import { LOGO_BYTES } from "../../lib/files/limits";
 import { deletable, organizationOf, PAST_ROOM_STEP } from "./read";
 import { presetKeyValidator } from "../aiModelConfig/validators";
 import { DEFAULT_PRESET } from "../../lib/ai/tasks";
@@ -528,27 +530,55 @@ export const resendInvitationAction = defineChangingAction({
 export const resendInvitation = userAction(resendInvitationAction);
 export const resendInvitationForAssistant = assistantAction(resendInvitationAction);
 
-/** The most a logo may weigh. */
-const LOGO_BYTES = 5 * 1024 * 1024;
+/** Hands an organization's logo to Clerk, which keeps it and serves it to everyone; an admin of the organization does this. */
+async function putLogo(ctx: ActionCtx, actor: Acting, image: ArrayBuffer, contentType: string) {
+  if (!contentType.startsWith("image/")) throw createError("VALIDATION_ERROR", "A logo is an image.");
+  if (image.byteLength > LOGO_BYTES) throw createError("VALIDATION_ERROR", "A logo is at most 5 MB.");
+  const key = clerkSecretKey();
+  const { clerkUserId, organization } = await inOrganization(ctx, actor, { adminOnly: true });
+  const form = new FormData();
+  form.append("file", new Blob([image], { type: contentType }), "logo");
+  form.append("uploader_user_id", clerkUserId);
+  const body = await clerk(key, "PUT", `/organizations/${organization.clerkOrganizationId}/logo`, form, "That file couldn't be read as an image. Pick a PNG, JPEG, WebP or GIF.");
+  await keep(ctx, key, "organization.updated", body);
+}
 
-/**
- * Sets the logo of the organization the person is in, from an image they picked in their
- * browser; an admin of it does this. Clerk keeps it and serves it to everyone.
- */
+/** Sets the logo of the organization the person is in, from an image they picked in their browser. */
 export const setLogo = action({
   args: { workspaceId: v.id("workspaces"), image: v.bytes(), contentType: v.string() },
   returns: v.null(),
   handler: async (ctx, { workspaceId, image, contentType }) => {
-    if (!contentType.startsWith("image/")) throw createError("VALIDATION_ERROR", "A logo is an image.");
-    if (image.byteLength > LOGO_BYTES) throw createError("VALIDATION_ERROR", "A logo is at most 5 MB.");
     const actor: Actor = await ctx.runQuery(internal.workspaces.actor.signedInActor, { workspaceId });
-    const key = clerkSecretKey();
-    const { clerkUserId, organization } = await inOrganization(ctx, { ...actor, author: "user" }, { adminOnly: true });
-    const form = new FormData();
-    form.append("file", new Blob([image], { type: contentType }), "logo");
-    form.append("uploader_user_id", clerkUserId);
-    const body = await clerk(key, "PUT", `/organizations/${organization.clerkOrganizationId}/logo`, form, "That file couldn't be read as an image. Pick a PNG, JPEG, WebP or GIF.");
-    await keep(ctx, key, "organization.updated", body);
+    await putLogo(ctx, { ...actor, author: "user" }, image, contentType);
     return null;
   },
 });
+
+/** The same for a connection, which sends the image as a file from no browser (files/uploads:start): read and deleted here. */
+export const setLogoForAccess = forConnections(
+  {
+    path: "organizations/manage:setLogo",
+    description:
+      "Sets the logo of the organization the call's workspace is, for an admin of it. `file` is the ID an upload with purpose \"organization-logo\" returned: a PNG, JPEG, WebP or GIF up to 5 MB, sent with its own Content-Type. Everyone in the organization sees it at once, beside its name. Not for the person's own workspace, which has no logo.",
+    outsideEffect: true,
+  },
+  internalAction({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces"), file: v.id("_storage") },
+    returns: v.null(),
+    handler: async (ctx, { userId, workspaceId, file }) => {
+      const actor: Actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
+      // Refused before the file is read, for anyone but an admin of an organization.
+      await inOrganization(ctx, { ...actor, author: "assistant" }, { adminOnly: true });
+      await ctx.runQuery(internal.files.sent.sent, { userId, file, purpose: "organization-logo" });
+      try {
+        const image = await ctx.storage.get(file);
+        // Taken by another call of theirs since.
+        if (!image) throw notSent("organization-logo", file);
+        await putLogo(ctx, { ...actor, author: "assistant" }, await image.arrayBuffer(), image.type);
+      } finally {
+        await ctx.storage.delete(file).catch(() => undefined);
+      }
+      return null;
+    },
+  }),
+);

@@ -17,7 +17,7 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../lib/functi
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { MAX_ORGANIZATIONS_PER_PERSON } from "../lib/queryBounds";
-import { sharedQuery, sharedMutation, assistantQuery, defineUserQuery, userQuery, workspaceMutation } from "../lib/userActions";
+import { sharedQuery, sharedMutation, assistantQuery, defineUserQuery, userQuery, type Calling } from "../lib/userActions";
 import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { placeCatalog } from "../../lib/constants";
@@ -91,6 +91,13 @@ export async function activatingOwner(ctx: Pick<QueryCtx, "db">, report: Pick<Do
   const actor = await actorIn(ctx, owner, report.workspaceId);
   return actor?.role === "admin" ? actor : null;
 }
+
+/**
+ * Who is told a PDF's details are ready if they left its page before its reading finished (./readingState.ts
+ * `mailIfAway`): the person who sent it from the page. A connection that sent it reads the report itself, and nobody
+ * has the page open to be found gone, so nobody is emailed.
+ */
+const sentBy = (actor: Calling) => (actor.accessCall ? {} : { by: actor.userId });
 
 /** A report of the workspace the person acts in, by its key, that they may change. */
 export async function changing(ctx: QueryCtx, actor: Actor, key: string) {
@@ -635,7 +642,12 @@ export const { browser: chooseLanding, delegated: chooseLandingForAccess } = sha
 
 /** Gives up a report that never went live and no reviewer approved: it, its PDF and its reserved DOI are gone. The
  * day's start it used stays used. */
-export const discard = workspaceMutation({
+export const { browser: discard, delegated: discardForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:discard",
+    description:
+      "Gives up a report that isn't approved or live: the report, its PDF and supplements and its reserved DOI are gone for good, and the DOI is never used again. The start it took from the workspace's day stays taken. Refused for a report a reviewer approved or that is live. A draft someone still means to finish is theirs to keep: discard only the one you were asked to.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -760,7 +772,8 @@ export const { browser: readAgain, delegated: readAgainForAccess } = sharedMutat
     await dropUnlisted(ctx, report._id);
     // Back to a PDF just attached, its reading to come: the reading stores its text afresh. It counts as attached now,
     // so a Details form left open in another tab on the kept details is refused when it saves or asks for the checks.
-    await readPdfAgain(ctx, report, { ...report.pdf, by: actor.userId }, { step: "upload" });
+    const { by: _before, ...pdf } = report.pdf;
+    await readPdfAgain(ctx, report, { ...pdf, ...sentBy(actor) }, { step: "upload" });
     return null;
   },
 });
@@ -784,7 +797,7 @@ export const { browser: addByline, delegated: addBylineForAccess } = sharedMutat
     // Asked from the upload, which an author who went back to the DOI's page reaches again without the report moving.
     if ((report.step !== "upload" && report.step !== "doi") || !report.pdf?.lacksByline || report.bylineOff) throw createError("CONFLICT", MOVED_ON);
     const { file, name, bytes } = report.pdf;
-    await readPdfAgain(ctx, report, { file, name, bytes, by: actor.userId, bylineBy: "added" }, { step: "upload" });
+    await readPdfAgain(ctx, report, { file, name, bytes, ...sentBy(actor), bylineBy: "added" }, { step: "upload" });
     return null;
   },
 });
@@ -858,7 +871,7 @@ export const { browser: attachPdf, delegated: attachPdfForAccess } = sharedMutat
     await holdFile(ctx, file, reportHolder(report._id));
     if (pictured) await holdFile(ctx, cover!, reportHolder(report._id));
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { reviewRequest: undefined, running: undefined });
-    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.bytes, at, by: actor.userId, ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
+    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.bytes, at, ...sentBy(actor), ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -971,7 +984,12 @@ export const { browser: typeChanges, delegated: typeChangesForAccess } = sharedM
 });
 
 /** The author gives up changes that haven't gone live. The report stays as it is. A run still reading them is given up with them. */
-export const discardChanges = workspaceMutation({
+export const { browser: discardChanges, delegated: discardChangesForAccess } = sharedMutation({
+  connection: {
+    path: "reports/flow:discardChanges",
+    description:
+      "Gives up the changes waiting on a live report, which stays as it is: the corrections typed or sent for checking, a new PDF sent with them and supplements uploaded for them, and any check still reading them. `seenAt` is `correction.at` from reports/flow:get: changes made again since are refused, to be read first. Corrections not yet sent for checking are given up with reports/flow:typeChanges and null.",
+  },
   args: { key: v.string(), seenAt: v.number() },
   returns: v.null(),
   handler: async (ctx, actor, { key, seenAt }) => {

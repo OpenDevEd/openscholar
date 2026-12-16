@@ -9,8 +9,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery } from "../lib/functions";
-import { workspaceMutation } from "../lib/userActions";
-import { requireMember } from "./access";
+import { sharedMutation } from "../lib/userActions";
+import { payer, requireMember } from "./access";
 import { placeGuests, readAgain, reviewersOf, sourcesOf, touched } from "./dealing";
 import { readOn, startCheck } from "./checks";
 import { firstCheck } from "./dealing";
@@ -37,12 +37,22 @@ export async function check(ctx: MutationCtx, job: Doc<"screeningJobs">, by: Id<
  * library, another screening's included papers, a community or a Zotero library. The new ones join the screening and
  * go to its reviewers. A finished screening that gains papers is open again.
  */
-export const checkNow = workspaceMutation({
+export const { browser: checkNow, delegated: checkNowForAccess } = sharedMutation({
+  connection: {
+    path: "screening/living:checkNow",
+    description:
+      "Looks in a screening's sources again now for papers they gained since it last looked: a search, a collection, the library, another screening's included papers, a community or a Zotero library. A file or a list of DOIs holds what it held, and isn't read again. " +
+      "The new papers join the screening and go to its reviewers, who are emailed that papers wait; a finished screening that gains papers is open again. Where it has AI models they read the new papers, so give maxCredits on the call. " +
+      "The look runs over the next moments: screening/view:get lists each check with what it found and added. Nothing starts while a look is already under way, and it is refused while the screening's first papers are still arriving.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs") },
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
     const job = await requireMember(ctx, actor, jobId);
     if (job.reading) throw createError("CONFLICT", "The papers are still arriving from the sources.");
+    const paid = await payer(ctx, actor, job);
+    if (paid.accessCall) await ctx.db.patch("screeningJobs", jobId, paid);
     await check(ctx, job, actor.userId);
     return null;
   },
@@ -60,7 +70,13 @@ export async function readInTurn(ctx: MutationCtx, job: Doc<"screeningJobs">, by
   else await startCheck(ctx, job, by);
 }
 
-export const readSourceAgain = workspaceMutation({
+export const { browser: readSourceAgain, delegated: readSourceAgainForAccess } = sharedMutation({
+  connection: {
+    path: "screening/living:readSourceAgain",
+    description:
+      "Reads one of a screening's sources again after it failed: `sourceId` is the `id` of a source whose `state` is \"failed\" in screening/view:get. One that failed part way goes on from its place, and one that failed before it began starts again. A source in any other state is left as it is. " +
+      "Where the screening has AI models they read the papers this brings, so give maxCredits on the call.",
+  },
   args: { sourceId: v.id("screeningSources") },
   returns: v.null(),
   handler: async (ctx, actor, { sourceId }) => {
@@ -68,6 +84,8 @@ export const readSourceAgain = workspaceMutation({
     if (!source || source.removedAt !== undefined) throw createError("NOT_FOUND", "This source isn't in the screening any more.");
     const job = await requireMember(ctx, actor, source.jobId);
     if (source.state !== "failed") return null;
+    const paid = await payer(ctx, actor, job);
+    if (paid.accessCall) await ctx.db.patch("screeningJobs", job._id, paid);
     // One that failed before its reading began begins again; one that failed part way goes on from its place. A community's records are listed again first: the list a look keeps is dropped when it ends.
     const begun = source.set.kind !== "evidenceLibrary" && (source.snapshot || source.total !== undefined || source.read);
     await ctx.db.patch("screeningSources", sourceId, { state: begun ? "reading" : "waiting", failure: undefined, failureCode: undefined });
@@ -93,7 +111,7 @@ export const doisOf = internalQuery({
  * DOI found this time joins the screening, and the list it read before goes.
  */
 export const swapDois = internalMutation({
-  args: { sourceId: v.id("screeningSources"), was: v.id("_storage"), file: v.id("_storage"), from: v.optional(v.string()), to: v.optional(v.string()), userId: v.id("users"), workspaceId: v.id("workspaces") },
+  args: { sourceId: v.id("screeningSources"), was: v.id("_storage"), file: v.id("_storage"), from: v.optional(v.string()), to: v.optional(v.string()), userId: v.id("users"), workspaceId: v.id("workspaces"), /** The connection's call that corrects it, which pays for what its models then read (./access.ts `payer`). */ accessCall: v.optional(v.id("accessCalls")) },
   returns: v.null(),
   handler: async (ctx, { sourceId, was, file, from, to, ...actor }) => {
     const source = await ctx.db.get("screeningSources", sourceId);
@@ -101,6 +119,8 @@ export const swapDois = internalMutation({
     const job = await requireMember(ctx, actor, source.jobId);
     // Another correction was saved since this one read the list: this one would undo it, so it asks to be made again.
     if (source.set.file !== was) throw createError("CONFLICT", "This list was just corrected. Correct the DOI again.");
+    const paid = await payer(ctx, actor, job);
+    if (paid.accessCall) await ctx.db.patch("screeningJobs", job._id, paid);
     // ponytail: the list it read before stays in storage. A copy of the screening may read the same file; delete it once nothing names it if storage ever matters.
     // A list named by its first DOI is named by that DOI corrected.
     await ctx.db.patch("screeningSources", sourceId, { set: { kind: "dois", file }, ...(from && to && source.name.includes(from) ? { name: source.name.replace(from, to) } : {}), ...readAgain(source) });

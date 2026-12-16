@@ -10,7 +10,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../lib/functions";
-import { workspaceMutation } from "../lib/userActions";
+import { sharedMutation } from "../lib/userActions";
 import { standingOn } from "./access";
 import { laterChecks, nameOf, newFor, waitsOn } from "./dealing";
 import { screeningPath } from "../../lib/screening/links";
@@ -82,7 +82,12 @@ export const context = internalQuery({
  * Turns one screening's emails to the person on or off: new papers to vote on, conflicts to settle, and reminders.
  * Nobody else's emails change.
  */
-export const setEmails = workspaceMutation({
+export const { browser: setEmails, delegated: setEmailsForAccess } = sharedMutation({
+  connection: {
+    path: "screening/notices:setEmails",
+    description:
+      "Turns one screening's emails to the person on or off: new papers to vote on, conflicts to settle, and a colleague's reminders. Nobody else's emails change.",
+  },
   args: { jobId: v.id("screeningJobs"), on: v.boolean() },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, on }) => {

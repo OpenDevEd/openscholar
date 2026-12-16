@@ -10,7 +10,7 @@ import { internal } from "../_generated/api";
 import { rowsForSlug } from "../models/catalog";
 import type { Id } from "../_generated/dataModel";
 import { internalQuery } from "../lib/functions";
-import { workspaceAction } from "../lib/userActions";
+import { sharedAction } from "../lib/userActions";
 import { isFinal, modelKey, seesVotes, showsEarly, type Decision, type Result } from "../../lib/screening/rules";
 import { project, withJoined, type Place } from "../../lib/screening/project";
 import { requireMember } from "./access";
@@ -216,7 +216,14 @@ function add(into: Preview, loads: Record<string, number>, read: Step) {
  * what each reviewer the change adds gets, what becomes of the papers of one it takes off, what the models read at
  * once, and how many settled papers would move if they were checked again. Nothing is changed.
  */
-export const preview = workspaceAction({
+export const { browser: preview, delegated: previewForAccess } = sharedAction({
+  connection: {
+    path: "screening/effects:preview",
+    description:
+      "Counts what a `change` to a running screening would do before it is made, for the change as screening/settings:save takes it. Nothing is changed. " +
+      "Returns `total`, its papers once the change is made, and `reopened`, how many the change opens again; `moves`, how many papers go from one result to another, with the first of each by title; `joining`, what each reviewer added gets (`reads` for a model, `dealt` for a person); `leaving`, what becomes of the papers of each one taken off; `models`, for each model that stays, the papers it has still to read (`ahead`) and the ones the change has it read at once (`atOnce`); `removed` and `included`, the papers that leave with a source taken out; `again`, the settled papers that would move if `recheck` were set; and `loads`, the fewest and most papers a person would have. " +
+      "What a source being added brings is known only once it is read.",
+  },
   args: { jobId: v.id("screeningJobs"), change: changeValidator },
   returns: previewValidator,
   // Typed here: the generated API's types depend on this module, so inference would loop.

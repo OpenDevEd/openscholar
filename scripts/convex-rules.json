@@ -128,7 +128,8 @@
       "CONFLICTS_COUNTED": "a screening's papers in conflict, counted for whoever settles them on the rail and the lists; past it the count says so many",
       "AUDIT_ROWS": "one screening's papers, votes and cards, read whole by its audit (screening/audit.ts), run by hand and by the rules test; a screening holds 5,000 papers at most",
       "READING_LOOKED": "The rail looks at a workspace's newest open screenings for one whose models are reading: the first few, since the ring shows one.",
-      "DOCKED": "a running old screening's chat dock rows, which the retired engine wrote one of for the chat that started it: the migration deletes them, and a job has never had more"
+      "DOCKED": "a running old screening's chat dock rows, which the retired engine wrote one of for the chat that started it: the migration deletes them, and a job has never had more",
+      "SAME_FILE_ROWS": "the times one person said they would send the same bytes within a day, read for one that fits the file named; a twenty-first, of a file sent that often, is refused as not sent and sent again"
     },
     "batches": {
       "REMOVED_AT_ONCE": "submissions of one paper marked removed in one write; past it the mutation schedules itself for the rest",

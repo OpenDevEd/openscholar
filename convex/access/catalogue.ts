@@ -6,7 +6,7 @@
  * and a refused call's arguments read it, never an ordinary call.
  */
 import { v } from "convex/values";
-import { CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
+import { mayHold, CHANGE_PAPERS_NEEDS, MANY_MAX, UNDO_DAYS, conditions, operations, retryKeys, type Operation } from "../../lib/access-operations";
 import { permissions, type Permission } from "../../lib/agent-access";
 import { ranked, toolName } from "../../lib/assistant/actions";
 import { CHANGE_PAPERS_ARGUMENTS, changePapersTakes } from "../assistant/paperChanges";
@@ -40,6 +40,8 @@ export const told = (description: string) =>
     .replace(/one a chat started and paused goes on under the credits approved then/g, "one started with credits held for it, by a chat or a connection, goes on under those")
     .replace(/\s*A report is started, signed and published on the Publish page, never here\./g, "")
     .replace(/which runs after the reply/g, "which goes on running after the call returns")
+    .replace(/Uploaded files \(logos, photos, documents\) are changed on the page: a change can't replace a value holding one or write one in\./g, "A change can't replace a value holding an uploaded picture (a logo, an icon, a photo) or write one in: evidenceLibraries/uploads:place puts a picture in and evidenceLibraries/uploads:clear takes one out.")
+    .replace(/The rest of it is filled in on its page\./g, "The rest of it, and its photo, is filled in with authors/photos:save.")
     .replace(/the workspace the reply runs in/g, "the workspace the call names")
     .replace(/\b[a-z]+(?:_[a-zA-Z]+)+\b/g, (word) => TOOLS.get(word) ?? word)
     .trim();
@@ -49,6 +51,10 @@ export const ASSISTANT_ONLY = /\basks? the person\b|\bperson is (?:asked|shown)\
 
 /** What a connection reads after a registered action's description: where the actions only it runs pick up from it. */
 const ALSO: Record<string, string> = {
+  "library/mutations:saveToLibrary": "With a paper's ID and no more of its record, library/papers:save does the same.",
+  "library/mutations:setPaperInCollection": "With a paper's ID and no more of its record, library/papers:save with `collectionId` saves it into a collection, and library/papers:collect puts a saved one in or takes it out.",
+  "library/collections:addToCollection": "library/papers:collect does the same by the paper's ID or key, with no library item ID to find first.",
+  "evidenceLibraries/assistant:addPapers": "A report of the person's own whose PDF only Openscholar's readers may get goes without its PDF until reports/communityPdf:answer says yes for that community.",
   "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. With `paying`, reports/activation:terms gives the page that payment waits on, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again.",
 };
 
@@ -64,7 +70,7 @@ const BULK_CALLS: Listed[] = [
     description:
       `Makes one change to many papers in one call, without reading them first. ${changePapersTakes("research/papers:search")} ` +
       "Answers with `papers`, how many the set held, and `made`, how many changes were made, with `failed` and `why` where some weren't. `undo` in the answer is a call that puts them all back. " +
-      "Use it whenever a change is to more than a few papers: never read a set page by page to change its papers one by one.",
+      "Use it whenever a change is to more than a few papers: never read a set page by page to change its papers one by one. For one or two, library/papers:save and library/papers:collect do as well.",
     operation: { needs: CHANGE_PAPERS_NEEDS, write: true },
     args: () => CHANGE_PAPERS_ARGUMENTS,
     spends: false,
@@ -110,7 +116,7 @@ function listed(): Listed[] {
       const labels = entry.kind === "query" ? null : entry;
       all.push({ path, operation, description: told(entry.description) + (ALSO[path] ? " " + ALSO[path] : ""), args: () => argumentsOf(jsonOf(entry.args), retryKeys.get(path)), spends: !!labels?.spendsCredits, othersSee: !!labels?.outsideEffect, undo: operation.write && !!labels?.undoable });
     } else if (only) {
-      all.push({ path, operation, description: only.description, args: () => argumentsOf(only.args()), spends: operation.needs.includes("spend"), othersSee: !!only.outsideEffect, undo: false });
+      all.push({ path, operation, description: only.description, args: () => argumentsOf(only.args()), spends: operation.needs.includes("spend") || mayHold(operation.policy), othersSee: !!only.outsideEffect, undo: false });
     }
   }
   return all;
@@ -235,8 +241,9 @@ export const estimate = internalQuery({
   returns: v.number(),
   handler: async (ctx, { userId, workspaceId, path, input }) => {
     const entry = USER_ACTIONS.find((candidate) => candidate.path === path);
-    if (!entry || entry.kind === "query" || !entry.estimate) throw createError("VALIDATION_ERROR", "This action's cost can't be worked out before it runs, so a connection doesn't run it.");
-    const credits = Math.ceil(await entry.estimate(ctx, await actingAs(ctx, userId, workspaceId, "assistant"), JSON.parse(input)));
+    const figure = entry ? (entry.kind === "query" ? undefined : entry.estimate) : CONNECTION_ACTIONS.find((candidate) => candidate.path === path)?.estimate;
+    if (!figure) throw createError("VALIDATION_ERROR", "This action's cost can't be worked out before it runs, so a connection doesn't run it.");
+    const credits = Math.ceil(await figure(ctx, await actingAs(ctx, userId, workspaceId, "assistant"), JSON.parse(input)));
     if (!Number.isFinite(credits) || credits < 0) throw createError("VALIDATION_ERROR", "This call's cost can't be worked out. Check its arguments.");
     return credits;
   },

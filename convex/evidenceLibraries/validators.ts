@@ -1333,6 +1333,15 @@ export const assistantLibrariesValidator = v.object({
 /** What the configuration page flags on a draft's cards, by card and the page's name for each problem: a few to a card at most. */
 export const DRAFT_PROBLEMS_MAX = 300;
 export const draftProblemsValidator = capped(v.array(v.object({ card: v.string(), problem: v.string() })), DRAFT_PROBLEMS_MAX);
+/**
+ * A place in a community's draft that holds one of its uploaded files, as a connection names it (./uploadActions.ts
+ * `place`): a logo or icon of its own, its sharing picture, or the logo of an institution or a funder, or the photo of
+ * a person written into the homepage by hand, by the `id` their row has in the draft.
+ */
+export const filePlaceValidator = v.union(
+  v.object({ place: v.union(v.literal("logoLight"), v.literal("logoDark"), v.literal("favicon"), v.literal("faviconDark"), v.literal("shareImage")) }),
+  v.object({ place: v.union(v.literal("institution"), v.literal("funder"), v.literal("person")), id: v.string() }),
+);
 /** A library's draft as the assistant reads it (./assistant.ts): its sections, and what says whether it can change them. */
 export const assistantDraftValidator = v.object({
   libraryId: v.id("evidenceLibraries"),

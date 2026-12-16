@@ -49,7 +49,7 @@ export const directoryForAssistant = assistantQuery(directoryAction);
 export const profileAction = defineUserQuery({
   path: "authors/assistant:profile",
   description:
-    "Reads an author profile by its ID, as its public page shows it: name, headline, affiliation, bio, website, LinkedIn, ORCID and author record ID, and for one of this workspace whether the person owns or edits it. Null when there's none. " +
+    "Reads an author profile by its ID, as its public page shows it: name, headline, affiliation, bio, website, LinkedIn, ORCID, author record ID and its photo's address, and for one of this workspace whether the person owns or edits it. `revision` counts its saves. Null when there's none. " +
     "Its publications are authors/assistant:publications, and who has it authors/assistant:editors.",
   args: { profileId: v.string() },
   returns: authorProfileReadValidator,
@@ -57,7 +57,7 @@ export const profileAction = defineUserQuery({
     const profile = await readProfile(await signedInAs(ctx, actor.userId), profileId);
     if (!profile) return null;
     const here = await profileHere(ctx, actor, profile);
-    return { ...summary(profile), bio: profile.bio, website: profile.website, linkedin: profile.linkedin, role: here ? profile.role : null, member: here && profile.member };
+    return { ...summary(profile), bio: profile.bio, website: profile.website, linkedin: profile.linkedin, role: here ? profile.role : null, member: here && profile.member, photo: profile.photo, revision: profile.revision };
   },
 });
 export const profile = userQuery(profileAction);

@@ -17,6 +17,8 @@ import {
   storeLibraryUpload,
 } from "./uploadsClient";
 import { refuseApps } from "../lib/auth";
+import { PHOTO_SOURCE_BYTES } from "../../lib/files/limits";
+import { PHOTO_QUALITY, PHOTO_SIZE, squareCrop } from "../../lib/evidence-libraries/configuration/home-people";
 
 const uploadKindValidator = v.union(
   v.literal("image"),
@@ -171,6 +173,67 @@ export const remove = action({
         });
       }
       throw error;
+    }
+    return null;
+  },
+});
+
+/**
+ * A person's photo as the homepage keeps it, from any picture: the square the configuration page cuts
+ * (components/evidence-libraries/configuration/photo-upload.ts), drawn here because a connection sends the picture from
+ * no browser. The canvas is the native package the backend installs (convex.json `externalPackages`).
+ */
+export async function personPhoto(picture: Uint8Array): Promise<Uint8Array> {
+  if (picture.length > PHOTO_SOURCE_BYTES) throw createError("VALIDATION_ERROR", `A photo can be up to ${PHOTO_SOURCE_BYTES / (1024 * 1024)} MB.`);
+  const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+  const image = await loadImage(Buffer.from(picture)).catch(() => null);
+  if (!image || !image.width || !image.height) throw createError("VALIDATION_ERROR", "That file couldn't be read as a picture. Send a JPEG, PNG or WebP.");
+  const { side, x, y } = squareCrop(image.width, image.height);
+  const size = Math.min(PHOTO_SIZE, side);
+  const canvas = createCanvas(size, size);
+  canvas.getContext("2d").drawImage(image, x, y, side, side, 0, 0, size, size);
+  return new Uint8Array(await canvas.encode("webp", Math.round(PHOTO_QUALITY * 100)));
+}
+
+/**
+ * A connection's file for a place in a community's draft, stored as the page's upload stores one: read from where the
+ * connection sent it, which is emptied whatever comes of it, cut to a square where it is a person's photo, checked,
+ * and kept under the community's own files. The draft is written by the caller (./uploads.ts `placeForAccess`).
+ */
+export const keep = internalAction({
+  args: { libraryId: v.id("evidenceLibraries"), kind: v.union(v.literal("image"), v.literal("icon"), v.literal("shareImage"), v.literal("photo")), file: v.id("_storage"), name: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { libraryId, kind: placed, file, name }): Promise<string> => {
+    let content: Uint8Array;
+    try {
+      const blob = await ctx.storage.get(file);
+      if (!blob) throw createError("NOT_FOUND", "No file is held under that ID. Send it again with purpose \"community-file\" and use the ID that returns.");
+      content = new Uint8Array(await blob.arrayBuffer());
+    } finally {
+      await ctx.storage.delete(file).catch(() => undefined);
+    }
+    const kind = placed === "photo" ? "image" : placed;
+    if (placed === "photo") content = await personPhoto(content);
+    const check = checkEvidenceLibraryUploadContent({ kind, name: placed === "photo" ? "photo.webp" : name.trim(), content });
+    if (!check.ok) rejectUpload(check.reason, kind);
+    try {
+      return (await storeLibraryUpload({ ...storageConfig(), libraryId, kind, extension: check.extension, contentType: check.contentType, bytes: content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer })).url;
+    } catch (error) {
+      if (error instanceof StorageSetupError) throw createError("INVALID_DATA", "The file could not be stored", { storageCode: error.code });
+      throw error;
+    }
+  },
+});
+
+/** Deletes files a community's draft pointed at and no longer does, as the page does once its save is through. Best effort: one left behind goes when the community is taken down. */
+export const dropStale = internalAction({
+  args: { libraryId: v.id("evidenceLibraries"), urls: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (_ctx, { libraryId, urls }) => {
+    const config = storageConfig();
+    for (const url of urls) {
+      const key = parseOwnedEvidenceLibraryUploadUrl({ storageOrigin: config.storageUrl, libraryId, url });
+      if (key) await deleteLibraryUpload({ ...config, key }).catch((error) => console.error(JSON.stringify({ event: "community-file-not-deleted", libraryId, error: String(error).slice(0, 200) })));
     }
     return null;
   },

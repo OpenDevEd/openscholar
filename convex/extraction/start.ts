@@ -7,8 +7,8 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../lib/functions";
-import { ASKS_FIRST, assistantAction, defineChangingAction, defineUserAction, userAction, type ChangeCall } from "../lib/userActions";
+import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../lib/functions";
+import { ASKS_FIRST, assistantAction, defineChangingAction, defineUserAction, forConnections, userAction, type ChangeCall } from "../lib/userActions";
 import { jobIn } from "./access";
 import { resumeCredits } from "./mutations/resume";
 import { checkRetry } from "./mutations/retry";
@@ -22,8 +22,10 @@ import { personalWorkspaceOf, type InWorkspace } from "../workspaces/actor";
 import { firstZoteroPaper, papersIn } from "../screening/estimate";
 import { paperSetValidator } from "../screening/validators";
 import { extractionPaperCredits } from "../../lib/pricing";
+import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
+import { sentFile } from "../files/sent";
 import { startJobFor } from "./mutations/jobs";
-import { checkRange, paperPickValidator, screeningPicked, searchFilters, sourcesFor, type PaperSet } from "./picks";
+import { checkRange, paperPickValidator, screeningPicked, searchFilters, sourcesFor, uploadPickValidator, type PaperSet } from "./picks";
 import { MAX_QUESTIONS_PER_JOB, MAX_QUESTION_TEXT_LENGTH, questionInputValidator, questionTypeValidator } from "./validators";
 import { checkRequestPapers } from "../billing/accounts";
 import { checkZoteroSet } from "../zotero/libraryValidators";
@@ -54,12 +56,8 @@ function checkQuestions(questions: Array<{ question: string }>) {
   if (questions.some((asked) => asked.question.length > MAX_QUESTION_TEXT_LENGTH)) throw invalid(`A question can be at most ${MAX_QUESTION_TEXT_LENGTH.toLocaleString("en")} characters.`);
 }
 
-/**
- * What starting an extraction refuses that can be read before the person is asked to pay for
- * it (see `start`), so that a yes is never followed by a refusal: its switches, its questions,
- * and its papers. Only what OpenAlex says of a search, and a balance that changed since, are left.
- */
-async function checkExtraction(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { set, first, last, questions, usePdfs }: { set: PaperSet; first: number; last: number; questions: Array<{ question: string }>; usePdfs?: boolean }) {
+/** What any start refuses whatever it reads: its switches, how many this account has started, and its questions. */
+async function checkStart(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, questions: Array<{ question: string }>, usePdfs: boolean | undefined) {
   await requireFeature(ctx, "extraction.enabled", userId);
   await requireFeature(ctx, "extraction.start", userId, workspaceId);
   // Read, not spent: the start spends it (./mutations/jobs.ts).
@@ -67,6 +65,15 @@ async function checkExtraction(ctx: QueryCtx, { userId, workspaceId }: InWorkspa
   if (!limited.ok) throw createError("CONFLICT", `This account has started as many extractions as an hour allows. This one can start in ${Math.max(1, Math.ceil(((limited.retryAt ?? Date.now()) - Date.now()) / 60_000))} minutes.`);
   await checkPdfs(ctx, usePdfs);
   checkQuestions(questions);
+}
+
+/**
+ * What starting an extraction refuses that can be read before the person is asked to pay for
+ * it (see `start`), so that a yes is never followed by a refusal: its switches, its questions,
+ * and its papers. Only what OpenAlex says of a search, and a balance that changed since, are left.
+ */
+async function checkExtraction(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { set, first, last, questions, usePdfs }: { set: PaperSet; first: number; last: number; questions: Array<{ question: string }>; usePdfs?: boolean }) {
+  await checkStart(ctx, { userId, workspaceId }, questions, usePdfs);
   if (set.kind === "screening") {
     await screeningPicked(ctx, workspaceId, set.jobId);
     return void (await checkRequestPapers(ctx, workspaceId, (await papersIn(ctx, { userId, workspaceId }, set)) ?? 0, "extraction"));
@@ -113,12 +120,12 @@ export const figure = internalQuery({
 export const begin = internalMutation({
   // `workspaceId` is optional only for a call from an action already running when this deployed (#650), which starts the job in its person's own; required again in slice 8.
   // `author` is optional only for a call from an action already running when this deployed.
-  args: { userId: v.id("users"), workspaceId: v.optional(v.id("workspaces")), author: v.optional(v.union(v.literal("user"), v.literal("assistant"))), name: v.string(), sources: v.array(paperPickValidator), questions: v.array(questionInputValidator), usePdfs: v.boolean(), spend: v.optional(v.object({ hold: v.string(), cap: v.number() })), chatStep: v.optional(v.id("assistantSteps")) },
+  args: { userId: v.id("users"), workspaceId: v.optional(v.id("workspaces")), author: v.optional(v.union(v.literal("user"), v.literal("assistant"))), name: v.string(), sources: v.array(paperPickValidator), uploads: v.optional(v.array(uploadPickValidator)), questions: v.array(questionInputValidator), usePdfs: v.boolean(), spend: v.optional(v.object({ hold: v.string(), cap: v.number() })), chatStep: v.optional(v.id("assistantSteps")) },
   returns: v.object({ jobId: v.id("extractionJobs") }),
-  handler: async (ctx, { userId, workspaceId: given, author, spend, chatStep, sources, ...args }) => {
+  handler: async (ctx, { userId, workspaceId: given, author, spend, chatStep, sources, uploads, ...args }) => {
     await checkPdfs(ctx, args.usePdfs);
     const workspaceId = given ?? (await personalWorkspaceOf(ctx, userId));
-    const bucketItems = await sourcesFor(ctx, { userId, workspaceId }, sources);
+    const bucketItems = await sourcesFor(ctx, { userId, workspaceId }, sources, uploads);
     const started = await startJobFor(ctx, { userId, workspaceId }, { ...args, bucketItems }, spend, chatStep);
     await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, { kind: "extraction", id: started.jobId, happened: "created", detail: args.name });
     return started;
@@ -189,6 +196,61 @@ export const extractAction = defineUserAction({
 });
 export const extract = userAction(extractAction);
 export const extractForAssistant = assistantAction(extractAction);
+
+const fileArgs = { name: v.string(), files: v.array(v.object({ file: v.id("_storage"), title: v.string() })), questions: v.array(askedValidator) };
+type FilesAsked = { files: Array<{ file: Id<"_storage">; title: string }>; questions: Array<{ type: string; question: string }> };
+
+/**
+ * The most an extraction of PDFs a connection sent holds: every file at a full text's most. It checks first all that
+ * the start refuses, as `extractionHold` does for a paper set: the switches, the questions, and that each file is held
+ * and is no larger than a PDF may be.
+ */
+async function filesHold(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { files, questions }: FilesAsked) {
+  await checkStart(ctx, { userId, workspaceId }, questions, true);
+  if (!files.length) throw invalid("Give at least one PDF to read.");
+  if (new Set(files.map(({ file }) => file)).size !== files.length) throw invalid("The same file is named twice.");
+  for (const { file, title } of files) {
+    if (!title.trim()) throw invalid("Give each PDF a title: what the paper is called, which its answers are shown under.");
+    const held = await sentFile(ctx, userId, file, "extraction-pdf");
+    if (held.size > MAX_PDF_BYTES) throw invalid(`${title} is over ${MAX_PDF_MB} MB.`);
+  }
+  await checkRequestPapers(ctx, workspaceId, files.length, "extraction");
+  const pricing = await extractionPricing(ctx, await extractionStamp(ctx, { userId, workspaceId }));
+  return files.length * extractionPaperCredits(pricing, questions, true);
+}
+
+/** The same figure, for the start to check what the call may hold against. */
+export const filesFigure = internalQuery({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), ...fileArgs },
+  returns: v.number(),
+  handler: async (ctx, { userId, workspaceId, ...args }) => filesHold(ctx, { userId, workspaceId }, args),
+});
+
+/**
+ * An extraction over PDFs a connection sent, as the extraction page starts one from files a person picked. Only for
+ * connections: the built-in assistant has no file of its own to send (scripts/user-actions-exempt.json).
+ */
+export const extractFilesForAccess = forConnections(
+  {
+    path: "extraction/start:extractFiles",
+    description:
+      "Starts an extraction over PDFs sent from this machine: answers each question for each PDF from its full text, with the passage each answer rests on. Each of `files` is { file, title }: `file` the ID an upload with purpose \"extraction-pdf\" returned, and `title` what the paper is called, which its answers are shown under. " +
+      `A PDF can be up to ${MAX_PDF_MB} MB. A question's \`type\` is string, number, boolean or array, and \`description\` says what counts as an answer. As many PDFs as the person's plan takes in one request, and up to ${MAX_QUESTIONS_PER_JOB} questions. ` +
+      "Spends credits, at a full text's price for each PDF. Returns the job, which goes on running after the call returns: read its results later with extraction/queries:listJobResults. To extract from papers Openscholar already holds (a collection, a search, a screening), use extraction/start:extract.",
+    estimate: (ctx, actor, args: FilesAsked) => filesHold(ctx, actor, args),
+  },
+  internalAction({
+    args: { ...fileArgs, userId: v.id("users"), workspaceId: v.id("workspaces"), accessCall: v.id("accessCalls"), approvedCredits: v.number() },
+    returns: v.object({ jobId: v.id("extractionJobs") }),
+    handler: async (ctx, { userId, workspaceId, accessCall, approvedCredits, name, files, questions }): Promise<{ jobId: Id<"extractionJobs"> }> => {
+      await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
+      const now: number = await ctx.runQuery(internal.extraction.start.filesFigure, { userId, workspaceId, name, files, questions });
+      if (now > approvedCredits) throw invalid(`This extraction now holds up to ${Math.ceil(now).toLocaleString("en")} credits, more than the ${approvedCredits.toLocaleString("en")} it was given: the model it runs on changed since. Call it again.`);
+      const job = { userId, workspaceId, author: "assistant" as const, name, sources: [], uploads: files.map(({ file, title }) => ({ storageId: file, title: title.trim() })), questions: questions.map((asked, at) => ({ ...asked, key: `q_${at}` })), usePdfs: true };
+      return await startHeld(ctx, { userId, workspaceId, credits: approvedCredits, kind: "extraction", accessCall }, (hold) => ctx.runMutation(internal.extraction.start.begin, { ...job, spend: { hold, cap: approvedCredits } }));
+    },
+  }),
+);
 
 /** What carrying on a job (`resume`), or asking its failed questions again, may hold now: read again as it runs from a chat. */
 export const goOnFigure = internalQuery({
