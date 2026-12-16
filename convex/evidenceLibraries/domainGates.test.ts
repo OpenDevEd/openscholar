@@ -110,4 +110,14 @@ describe("nextDomainStep", () => {
     );
     expect(nextDomainStep({ state: "verified", removing: true })).toBe("blocked");
   });
+
+  it("only ever asks an address another proxy serves whether it answers", () => {
+    // Its records are that proxy's, and ours must never be handed the name.
+    for (const state of ["added", "pointing", "verified", "failed"] as const) {
+      expect(nextDomainStep({ state, proxied: true })).toBe("answer");
+    }
+    expect(nextDomainStep({ state: "active", proxied: true, removing: true })).toBe(
+      "blocked",
+    );
+  });
 });

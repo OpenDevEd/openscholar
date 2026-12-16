@@ -2845,6 +2845,7 @@
       "addWww": "Adicionar {host}",
       "recordsHeading": "Registos DNS a adicionar",
       "recordsHint": "Use o Nome curto apresentado aqui. Os fornecedores de DNS adicionam o seu domínio automaticamente.",
+      "proxiedHint": "O proxy de outro site serve este endereço, por isso não há registos DNS a adicionar. Prima Verificar o DNS assim que ele encaminhar os visitantes para esta comunidade.",
       "copyName": "Copiar o nome do {type}",
       "copyValue": "Copiar o valor do {type}",
       "copied": "Copiado",

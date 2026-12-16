@@ -1240,6 +1240,8 @@ export const domainRowsValidator = capped(
       main: v.boolean(),
       /** Removed by the owner; goes once the next activation is live. */
       removeOnActivate: v.boolean(),
+      /** Another proxy serves this address, so it has no records to add here. */
+      proxied: v.boolean(),
       records: dnsRecordsValidator,
     }),
   ),

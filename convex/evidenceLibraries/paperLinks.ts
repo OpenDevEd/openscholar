@@ -1,8 +1,9 @@
 import { v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../_generated/api";
-import { httpAction, type ActionCtx, type QueryCtx } from "../_generated/server";
+import { httpAction, type ActionCtx } from "../_generated/server";
 import { internalQuery } from "../lib/functions";
+import { libraryAt } from "./sources";
 import { requireAppUrl } from "../lib/env";
 import { jsonResponse, readBearerCredential } from "../lib/libraryServiceHttp";
 import { readConvexErrorData } from "../lib/errors";
@@ -22,14 +23,6 @@ import { MAX_PDF_URL_LENGTH } from "../../lib/pdf/url-allowlist";
 export type PaperIds = { openalexId: string | null; doi: string | null };
 
 const idsValidator = v.object({ openalexId: v.union(v.string(), v.null()), doi: v.union(v.string(), v.null()) });
-
-/** The community that answers at an address: by where it runs, or by a domain of its own once the proxy serves it there. */
-async function libraryAt(ctx: QueryCtx, origin: string) {
-  const binding = await ctx.db.query("evidenceLibraryRuntimeBindings").withIndex("by_targetBaseUrl", (q) => q.eq("targetBaseUrl", origin)).first();
-  if (binding) return binding.libraryId;
-  const domain = await ctx.db.query("evidenceLibraryDomains").withIndex("by_host", (q) => q.eq("host", new URL(origin).hostname)).unique();
-  return domain?.attachedAt !== undefined ? domain.libraryId : null;
-}
 
 /**
  * What Openscholar knows of a record at an address: whether a community answers there, and the paper its published

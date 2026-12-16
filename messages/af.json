@@ -2845,6 +2845,7 @@
       "addWww": "Voeg {host} by",
       "recordsHeading": "DNS-rekords om by te voeg",
       "recordsHint": "Gebruik die kort Naam wat hier gewys word. DNS-verskaffers voeg jou domein outomaties by.",
+      "proxiedHint": "'n Ander webwerf se instaanbediener bedien hierdie adres, dus is daar geen DNS-rekords om by te voeg nie. Druk Gaan DNS na sodra dit besoekers na hierdie gemeenskap aanstuur.",
       "copyName": "Kopieer {type}-naam",
       "copyValue": "Kopieer {type}-waarde",
       "copied": "Gekopieer",

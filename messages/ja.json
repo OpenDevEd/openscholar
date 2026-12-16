@@ -2844,6 +2844,7 @@
       "addWww": "{host} を追加",
       "recordsHeading": "追加する DNS レコード",
       "recordsHint": "Add each record shown where you manage the domain, then check again.",
+      "proxiedHint": "このアドレスは別のサイトのプロキシが配信しているため、追加する DNS レコードはありません。そのプロキシがこのコミュニティに訪問者を転送するようになったら「DNS を確認」を押してください。",
       "copyName": "{type} の名前をコピー",
       "copyValue": "{type} の値をコピー",
       "copied": "コピーしました",
