@@ -9,7 +9,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { personName } from "../lib/people";
 import { stripProviderPrefix } from "../../lib/ai/model-display";
 import { project } from "../../lib/screening/project";
-import { SOMEONE, advisory, gotThrough, nextResolver, seesVotes, theirsOf } from "../../lib/screening/rules";
+import { SOMEONE, advisory, gotThrough, nextResolver, ownPlace, seesVotes, theirsOf } from "../../lib/screening/rules";
 import { actorIn } from "../workspaces/actor";
 import { readsPdfs } from "../../lib/assistant/files";
 import { readsPdfOf } from "../../lib/pricing/estimate";
@@ -269,7 +269,7 @@ export function seesPaper(job: Pick<Doc<"screeningJobs">, "rule" | "finishedAt">
   // As the rule says what it hides (lib/screening/rules.ts `hidesVotes`): with no other person on the paper, nothing is kept where its models only advise or it has none.
   const others = (kind: "person" | "model") => votes.some((vote) => vote.status !== "discarded" && vote.reviewerId !== me && kindOf(vote.reviewerId) === kind);
   const alone = !others("person") && (advisory(job.rule!) || !others("model"));
-  return alone || seesVotes(job.rule!.blind, result ?? "waiting", mine?.status === "waiting" ? (mine.check ? "checking" : "waiting") : undefined, job.finishedAt !== undefined);
+  return alone || seesVotes(job.rule!.blind, result ?? "waiting", ownPlace(mine), job.finishedAt !== undefined);
 }
 
 /** The guests of a screening looked through as it reopens for reviewers it took on while finished: more than any plan lets it have. */

@@ -23,7 +23,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { inWorkspace, useWorkspace, useWorkspaceMutation } from "@/lib/workspaces/url";
 import { useTranslations } from "next-intl";
-import { advisory, seesVotes } from "@/lib/screening/rules";
+import { advisory, ownPlace, seesVotes } from "@/lib/screening/rules";
 import { activeReviewers, blindOf, personIn, waitingQuestions, type Paper, modelsOf } from "./data";
 import { Help, Section, ShutChip, ShutNote, StateChip } from "./pieces";
 import type { Open } from "./store";
@@ -88,11 +88,14 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
   const on = new Set(activeReviewers(screening).filter((one) => one.kind === "person").map((one) => one.id));
   // Someone whose own vote on it still waits can't read its discussion while votes stay hidden: they are asked once they can read the question.
   // As the server reads it (convex/screening/dealing.ts `seesPaper`): the one person on a paper reads it before voting where its models only advise or it has none.
-  const yetToRead = !seesVotes(screening.rule.blind, paper.result, "waiting", Boolean(screening.finishedAt));
   const kindOf = (id: string) => screening.reviewers.find((one) => one.id === id)?.kind;
   const others = (id: string, kind: "person" | "model") => paper.cast.some((one) => one.reviewer !== id && kindOf(one.reviewer) === kind);
   const alone = (id: string) => !others(id, "person") && (advisory(screening.rule) || !others(id, "model"));
-  const waitsToRead = (id: string) => yetToRead && !alone(id) && paper.cast.some((one) => one.reviewer === id && !one.vote && !one.hidden && !one.failed);
+  // Their own place waits for their vote, on a paper still open or one given them to check after it was settled.
+  const waitsToRead = (id: string) => {
+    const theirs = paper.cast.find((one) => one.reviewer === id && !one.vote && !one.hidden && !one.failed);
+    return Boolean(theirs) && !alone(id) && !seesVotes(screening.rule.blind, paper.result, ownPlace(theirs && { status: "waiting", check: theirs.checked }), Boolean(screening.finishedAt));
+  };
   // A paper that left with its source asks nothing of anyone (convex/screening/dealing.ts `askedOf`): its discussion is for everyone.
   const people = paper.withdrawn ? [] : [...new Set([...paper.cast.map((one) => one.reviewer), ...said.map((line) => line.by.id)].filter((id) => on.has(id)).concat(screening.rule.resolver))].filter((id) => id !== me && !waitsToRead(id)).flatMap((id) => personIn(screening, id) ?? []);
   const to = people.find((one) => one.id === asking) ?? null;

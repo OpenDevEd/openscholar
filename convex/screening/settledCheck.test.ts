@@ -89,6 +89,22 @@ describe("checking the settled papers", () => {
     expect((await made.t.run((ctx) => auditJob(ctx, jobId))).problems).toEqual([]);
   });
 
+  it("works out what another check would move from votes only the person asking may see", async () => {
+    // Three people agree on each paper under "most agree": one more vote against it moves nothing.
+    const made = await team(["ann", "ben", "dan", "cat", "eve"]);
+    const { workspaceId } = made;
+    const { jobId, papers } = await started(made, ["ann", "ben", "dan"], 2, { rule: { each: "all", settle: "most", blind: "after" } });
+    for (const paper of papers) for (const name of ["ann", "ben", "dan"]) await made.as[name]!.mutation(api.screening.voting.vote, { workspaceId, jobId, paperId: paper._id, decision: "include" });
+    await run(made);
+    await made.as.ann!.mutation(api.screening.settings.save, { workspaceId, jobId, change: { addPeople: [made.ids.cat!], check: [made.ids.cat!] } });
+    await run(made);
+    const change = { addPeople: [made.ids.eve!], check: [made.ids.eve!] };
+    // Ann sees the votes: Eve's vote against either paper would move neither.
+    expect((await made.as.ann!.action(api.screening.effects.preview, { workspaceId, jobId, change })).checks?.[made.ids.eve!]).toEqual({ papers: 2, byHand: 0, back: 0 });
+    // Cat has yet to vote on both, so their votes are kept from her: each is counted as one a vote against could move, whatever the votes are.
+    expect((await made.as.cat!.action(api.screening.effects.preview, { workspaceId, jobId, change })).checks?.[made.ids.eve!]).toEqual({ papers: 2, byHand: 0, back: 2 });
+  });
+
   it("lets go of a paper once a model checking it has read it, settled on its reading with the others", async () => {
     const made = await team(["ann", "ben"]);
     const { jobId, papers } = await started(made, ["ann", "ben"], 1, { rule: { each: "all", settle: "all", blind: "after" } });

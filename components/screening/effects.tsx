@@ -16,7 +16,7 @@ import { ArrowRight, ChevronDown, Coins, Lock, Mail, Minus, RefreshCw, RotateCcw
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
 import { Chip } from "./parts";
 import { cn } from "@/lib/utils";
-import { baseTaken, bringsPdfs, readersOf, activeReviewers, growing, modelsOf, type Criterion, type Result, type Reviewer, type Screening } from "./data";
+import { baseTaken, bringsPdfs, readersOf, activeReviewers, checkNameOf, growing, modelsOf, type Criterion, type Result, type Reviewer, type Screening } from "./data";
 import { papersHref } from "./links";
 import { ResultChip, INLINE_LINK, ShutNote } from "./pieces";
 import { paperCredits, readingOf } from "./store";
@@ -137,7 +137,7 @@ export function effectItems(say: EffectsSay, before: Screening, after: Screening
   }
   // Each reviewer given the settled papers to check: what they read or vote on, and what their votes can move under the rule as the change leaves it.
   for (const reviewer of activeReviewers(after)) {
-    const check = checking.includes(reviewer.id) ? counted.checks?.[reviewer.id] : undefined;
+    const check = checking.includes(reviewer.id) ? counted.checks?.[checkNameOf(before, reviewer)] : undefined;
     if (!check?.papers) continue;
     const name = reviewer.kind === "person" ? words.firstName(reviewer.name) : reviewer.name;
     lines.push(reviewer.kind === "model" && reviewer.model ? { text: t("check.model", { name, count: check.papers }), kind: "cost", credits: readingOf(after, reviewer.model, check.papers), section: "reviewers" } : { text: t("check.person", { name, count: check.papers }), kind: "join", section: "reviewers" });

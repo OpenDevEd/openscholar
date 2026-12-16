@@ -60,7 +60,7 @@ import { MAX_QUESTIONS } from "@/convex/lib/listCaps";
 import { advisory, CRITERION_LENGTH, EVERY_MS, GUIDANCE_LENGTH, hidesVotes, MAX_SOURCES, MAX_TERMS, modelsAdvise } from "@/lib/screening/rules";
 import { useWorkspaceHref, useWorkspaceRouter } from "@/lib/workspaces/href";
 import { inWorkspace, useWorkspace as usePageWorkspace, useWorkspaceAction, useWorkspaceMutation } from "@/lib/workspaces/url";
-import { bringsPdfs, hidingReaders, keptOf, leftOf, leftTotal, personIn, foundTotal, grown, hash, readersOf, eachOf, splitsIn, GROWS, SHORT_NAME_LENGTH, baseTaken, baseTotal, growing, activeReviewers, defaultRule, modelsVoting, defaultScoring, invitedReviewer, modelKey, modelReviewer, modelsOf, paperTotal, peopleOf, personReviewer, shortOf, taken, type Criterion, type Person, type Reviewer, type Screening, type Source, lookOf, inOrder, withTwins, isNamed } from "./data";
+import { bringsPdfs, checkNameOf, hidingReaders, keptOf, leftOf, leftTotal, personIn, foundTotal, grown, hash, readersOf, eachOf, splitsIn, GROWS, SHORT_NAME_LENGTH, baseTaken, baseTotal, growing, activeReviewers, defaultRule, modelsVoting, defaultScoring, invitedReviewer, modelKey, modelReviewer, modelsOf, paperTotal, peopleOf, personReviewer, shortOf, taken, type Criterion, type Person, type Reviewer, type Screening, type Source, lookOf, inOrder, withTwins, isNamed } from "./data";
 import { useSharing } from "./dialogs";
 import { draftOf, useKept } from "./drafts";
 import { differencesOf, rangedIn, type Difference, type Field } from "./differences";
@@ -81,7 +81,7 @@ import { advisory as votesAdvise } from "@/lib/screening/rules";
 type Kind = "search" | "upload" | "collection" | "screening" | "evidenceLibrary" | "zotero" | "dois";
 /** This part's messages, and the shared words, for a function that is handed them. */
 type T = ReturnType<typeof useTranslations<"screening.form">>;
-type Say = { words: Words; t: T; effects: EffectsSay };
+type Say = { words: Words; t: T; effects: EffectsSay; check: ReturnType<typeof useTranslations<"screening.check">> };
 /** The source tabs that hold something while it is being added: a file, pasted DOIs, picked collections. */
 const PANELS: readonly string[] = ["upload", "dois", "zotero", "evidenceLibrary"];
 const KINDS: Array<{ id: Kind; icon: AppIcon }> = [
@@ -261,7 +261,7 @@ function blank(me: Person): Screening {
 type Edit = { text: string; section: EffectSection };
 const CRITERIA_EDIT = { added: "edit.addedCriteria", removed: "edit.removedCriteria", reworded: "edit.changedCriteria", guided: "edit.guidance", marked: "edit.markedWords" } as const;
 /** The differences (./differences.ts) as the list of changes says them, each with the part of the settings it is in. */
-function changesOf({ words, t, effects }: Say, before: Screening, after: Screening, differences: Difference[]): Edit[] {
+function changesOf({ words, t, effects, check }: Say, before: Screening, after: Screening, differences: Difference[]): Edit[] {
   // One or two by name, more as a count.
   const named = (list: string[]) => ({ count: list.length, names: words.listed(list.slice(0, 2)) });
   const quoted = (list: Criterion[]) => named(list.map((criterion) => criterionName(effects, criterion)));
@@ -275,7 +275,9 @@ function changesOf({ words, t, effects }: Say, before: Screening, after: Screeni
         if (one.kind === "renamed") return { text: t("edit.renamedCriteria", named(one.renamed.map(({ was, is }) => t("edit.renamedOne", { was: words.quoted(was.short), is: words.quoted(is.short) })))), section: "criteria" };
         return { text: t(CRITERIA_EDIT[one.kind], quoted(one.criteria)), section: "criteria" };
       case "scoring": return { text: t("edit.scoring"), section: "criteria" };
-      case "reviewers": return { text: t(one.kind === "added" ? "edit.addedReviewers" : "edit.removedReviewers", one.kind === "uninvited" ? named(one.emails) : named(one.reviewers.map((reviewer) => reviewer.name))), section: "reviewers" };
+      case "reviewers":
+        if (one.kind === "checks") return { text: check("edit", { name: one.reviewer.kind === "person" ? words.firstName(one.reviewer.name) : one.reviewer.name }), section: "reviewers" };
+        return { text: t(one.kind === "added" ? "edit.addedReviewers" : "edit.removedReviewers", one.kind === "uninvited" ? named(one.emails) : named(one.reviewers.map((reviewer) => reviewer.name))), section: "reviewers" };
       case "rule": return { text: one.kind === "settling" ? t("edit.rule") : t("edit.seeing"), section: "decided" };
       case "destination": {
         const renamed = before.destination.kind === "new" && after.destination.kind === "new" && !after.destination.collection;
@@ -345,7 +347,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const format = useFormatter();
   const effects = useTranslations("screening.effects");
   const effectsSay = { words, t: effects };
-  const say = { words, t, effects: effectsSay };
+  const checkWords = useTranslations("screening.check");
+  const say = { words, t, effects: effectsSay, check: checkWords };
   const router = useWorkspaceRouter();
   // A source's own page, in the workspace this screening is in: a bare path would open the person's own workspace.
   const hrefHere = useWorkspaceHref();
@@ -511,8 +514,6 @@ export function ScreeningForm({ id }: { id?: string }) {
   const [find, setFindIn] = useQueryState("addFind", parseAsString.withDefault("").withOptions({ scroll: false }));
   const setFind = (next: string) => void setFindIn(next || null, searchHistory(find, next));
   const [recheck, setRecheck] = useState(false);
-  // Which reviewers check the settled papers too, by id, where someone chose: one who joins does by default where no paper is open.
-  const [checkFor, setCheckFor] = useState<Record<string, boolean>>({});
   // The source whose row is open, and on which part: the papers taken from it, or what it held and left out.
   const [openSource, setOpenSource] = useState<{ id: string; part: "papers" | "left" | "merged" } | null>(null);
   const [text, setText] = useState("");
@@ -555,13 +556,16 @@ export function ScreeningForm({ id }: { id?: string }) {
   const settledNow = open ? open.counts.include + open.counts.maybe + open.counts.exclude : 0;
   const openNow = open ? open.counts.waiting + open.counts.conflict : 0;
   const joiningIds = new Set(saved && draft ? activeReviewers(draft).filter((one) => !saved.reviewers.some((was) => was.id === one.id && !was.left)).map((one) => one.id) : []);
+  // Which reviewers check the settled papers too, kept in the draft with the other unsaved changes (./data.ts `checkFor`): leaving Settings or undoing Discard keeps them.
+  const checkFor = draft?.checkFor ?? {};
+  const setCheckFor = (next: (now: Record<string, boolean>) => Record<string, boolean>) => setDraft((now) => ({ ...now, checkFor: next(now.checkFor ?? {}) }));
   const checkable = saved && draft && settledNow > 0 && !saved.finishedAt ? activeReviewers(draft).filter((one) => !one.email && (joiningIds.has(one.id) || checkFor[one.id] !== undefined)) : [];
   const checks = (reviewer: Reviewer) => checkFor[reviewer.id] ?? (joiningIds.has(reviewer.id) && openNow === 0);
   const checking = checkable.filter(checks);
-  const change = saved && draft ? changeOf(say, saved, draft, differences, recheck, checking.map((one) => one.id)) : null;
+  const change = saved && draft ? changeOf(say, saved, draft, differences, recheck, checking.map((one) => checkNameOf(saved, one))) : null;
   const changing = change && Object.keys(change).length > 0 ? JSON.stringify(change) : null;
   // The preview counts what checking would give everyone offered it, whether or not their switch is on: turning it counts nothing again.
-  const previewed = saved && draft ? changeOf(say, saved, draft, differences, recheck, checkable.map((one) => one.id)) : null;
+  const previewed = saved && draft ? changeOf(say, saved, draft, differences, recheck, checkable.map((one) => checkNameOf(saved, one))) : null;
   const moving = saved && previewed ? movingOf(saved, previewed) : null;
   const toCount = moving && Object.keys(moving).length > 0 ? JSON.stringify(moving) : null;
   const counted = useSWR(saved && toCount && workspaceId ? ["screening-preview", saved.id, toCount] : null, () => previewChange({ jobId: saved!.id, change: previewed! }), { revalidateOnFocus: false });
@@ -674,8 +678,7 @@ export function ScreeningForm({ id }: { id?: string }) {
   // is the newcomers' missing votes, and checking the settled papers is what asks for those.
   const onlyJoining = joiningIds.size > 0 && differences.every((one) => one.field === "reviewers" && one.kind === "added");
   const checkName = (reviewer: Reviewer) => (reviewer.kind === "person" ? words.firstName(reviewer.name) : reviewer.name);
-  const checkEdits: Edit[] = checking.filter((one) => !joiningIds.has(one.id)).map((one) => ({ text: tc2("edit", { name: checkName(one) }), section: "reviewers" as const }));
-  const edits = saved ? [...changesOf(say, saved, draft, differences), ...checkEdits] : [];
+  const edits = saved ? changesOf(say, saved, draft, differences) : [];
   const dirty = edits.length > 0;
   // Paused models read nothing until someone resumes them: their rows and the cost say so.
   const paused = Boolean(saved?.paused && !saved.finishedAt && models.length);
@@ -948,7 +951,6 @@ export function ScreeningForm({ id }: { id?: string }) {
       else if (changing) await saveChange({ jobId: saved.id, change });
       // The page stays where it is: Changes keeps what the save did until the next edit.
       setLastSave({ edits, lines, moves });
-      setCheckFor({});
       setRecheck(false);
       keep(key, () => undefined);
       // What the save did to the papers is said with it, so a count that changed elsewhere is no surprise.
@@ -962,7 +964,6 @@ export function ScreeningForm({ id }: { id?: string }) {
   const discard = () => {
     const was = kept;
     setRecheck(false);
-    setCheckFor({});
     keep(key, () => undefined);
     toast(t("toast.discarded"), { action: { label: t("toast.undo"), onClick: () => keep(key, () => was) } });
   };
@@ -1788,7 +1789,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                       {dirty ? checkable.map((reviewer) => {
                         const on = checks(reviewer);
                         const name = checkName(reviewer);
-                        const facts = known ? preview.checks?.[reviewer.id] : undefined;
+                        const facts = known && saved ? preview.checks?.[checkNameOf(saved, reviewer)] : undefined;
                         const back = facts?.back ?? 0;
                         const note = !facts ? effectsSay.t("counting") : reviewer.kind === "model" && votesAdvise(draft.rule) ? tc2("adviceNote") : draft.rule.settle === "one" ? tc2("firstVoteNote") : back ? tc2("back", { kind: reviewer.kind, count: back, you: String(draft.rule.resolver === me), resolver: words.firstName(words.nameOn(draft, draft.rule.resolver)) }) : tc2("majorityNote");
                         const count = facts?.papers ?? settledNow;
