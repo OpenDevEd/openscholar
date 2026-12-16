@@ -50,6 +50,20 @@ export const changePapersSchema = () =>
     collectionId: z.string().nullish(),
     rating: z.number().nullish(),
   });
+/**
+ * What change_papers takes, in words, for whoever calls it: the built-in assistant reads it in
+ * its tool, a connection where it finds actions (access/catalogue.ts). `search` is the caller's
+ * name for the action that searches.
+ */
+export const changePapersTakes = (search: string) =>
+  `\`papers\` is the set: what a query finds ({kind: "query", query, filters}, where filters are the settings ${search} takes, such as {minCitations: 11}), a saved search's results ({kind: "search", searchId}), ` +
+  'a collection ({kind: "collection", collectionId}), every saved paper ({kind: "saved"}), a screening\'s included papers ({kind: "screening", jobId}), or papers you name ({kind: "ids", ids}). ' +
+  "`first` and `last` say which of the set, counting from 1. Left out, it is the whole set. One change takes as many papers as the person's plan allows; a set or range past that is refused, with the number. " +
+  '`do` is what happens to each paper: "save" to the library (with `collectionId`, into that collection too), "collect" into `collectionId`, "uncollect" out of `collectionId`, "remove" from the library, or "rate" with `rating`.';
+/** The schema above written as a type, which is how a connection reads an action's arguments (lib/actionSchema.ts). */
+export const CHANGE_PAPERS_ARGUMENTS =
+  '{ papers: { kind: "query", query?: string, filters?: Record<string, any> } | { kind: "search", searchId: string } | { kind: "collection", collectionId: string } | { kind: "saved" } | { kind: "screening", jobId: string } | { kind: "ids", ids: string[] }, ' +
+  'first?: number, last?: number, do: "save" | "collect" | "uncollect" | "remove" | "rate", collectionId?: string, rating?: number }';
 /** A set of papers, as change_papers names it. A query comes with the filters research/papers:search takes. */
 export type PaperSet =
   | { kind: "query"; query?: string | null; filters?: Record<string, unknown> | null }

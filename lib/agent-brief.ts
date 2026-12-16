@@ -30,7 +30,7 @@ export function agentBrief({ person, name, held, monthlyCredits, used, settings 
       'find with a few words, such as "rename collection", "byline" or "invite member", returns the actions that match, each with what it does, what its arguments and choices mean, and what comes back. find with nothing lists every action you can run, a line each. Read an action\'s description before you run it.\n' +
       "An action runs by its name, in a workspace. One that changes something takes a requestId you choose: the same ID sent again returns the first answer and changes nothing twice.\n" +
       (may("organize") ? "change_papers makes one change to a whole set of papers, such as a query's results, a saved search or a collection, without reading them first. " : "") +
-      "run_many runs one action over many sets of arguments. Both answer with how many changes were made, and undo puts a bulk change back by its requestId.",
+      "run_many runs one action over many sets of arguments. Both answer with how many changes were made, and undo puts a bulk change back by its requestId. find describes each of them by its name, as it does an action.",
 
     "What costs, who sees it, what can't be undone\n" +
       "Credits pay for reading by AI models: a screening with models, an extraction, an AI overview, a web search. An action that spends says so and takes maxCredits, the most it may hold. Publishing a report is paid in US dollars.\n" +

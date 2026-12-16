@@ -7,7 +7,7 @@
  */
 import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
-import { bulkable, retryKeys, standingYes } from "../../lib/access-operations";
+import { UNDO_DAYS, bulkable, retryKeys, standingYes } from "../../lib/access-operations";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -16,8 +16,8 @@ import { createError, readConvexErrorData } from "../lib/errors";
 import { internalMutation } from "../lib/functions";
 import { retryOnConflict } from "../lib/retryOnConflict";
 
-/** How long what reverses a bulk change is kept: after that it can't be undone as one. */
-const KEPT_MS = 30 * 24 * 60 * 60_000;
+/** How long what reverses a bulk change is kept. */
+const KEPT_MS = UNDO_DAYS * 24 * 60 * 60_000;
 /** Rows one cleanup deletes. */
 const FORGET_BATCH = 500;
 

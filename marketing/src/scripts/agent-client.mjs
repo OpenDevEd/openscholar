@@ -130,7 +130,9 @@ function showFound({ actions = [], more = [], unknown = [], index = [] }) {
   const lines = [];
   for (const a of actions) {
     const marks = [a.changes && "changes something", a.spendsCredits && "spends credits", a.othersSee && "other people see it", a.undoable && "its answer says how to undo it"].filter(Boolean);
-    lines.push(a.name, "  " + a.does, "  Arguments: " + a.arguments, "  Needs: " + a.needs.join(", ") + "." + (marks.length ? " It " + marks.join(", ") + "." : ""));
+    const facts = [a.needs.length && "Needs: " + a.needs.join(", ") + ".", marks.length && "It " + marks.join(", ") + "."].filter(Boolean);
+    lines.push(a.name, "  " + a.does, "  Arguments: " + a.arguments);
+    if (facts.length) lines.push("  " + facts.join(" "));
     if (a.condition) lines.push("  " + a.condition);
     if (a.missing) lines.push("  This connection lacks: " + a.missing.join(", ") + ".");
     lines.push("");
