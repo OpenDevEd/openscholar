@@ -185,8 +185,11 @@ export const find = internalQuery({
   handler: async (_ctx, { permissions: held, keywords, names, missing }) => {
     const all = listed();
     const open = missing ? all : all.filter((entry) => !lacking(held, entry.operation.needs).length);
-    if (names?.length) {
-      const asked = names.slice(0, NAMED);
+    // Words that are each an action's own name ask for those actions, and get them alone: a search by them would bring others whole too.
+    const words = keywords?.trim().split(/[\s,]+/).filter(Boolean) ?? [];
+    const named = names?.length ? names : words.length && words.every((word) => all.some((entry) => entry.path === word)) ? words : [];
+    if (named.length) {
+      const asked = named.slice(0, NAMED);
       const found = asked.flatMap((name) => all.find((entry) => entry.path === name) ?? []);
       return { actions: found.map((entry) => whole(entry, held)), ...(found.length < asked.length ? { unknown: asked.filter((name) => !found.some((entry) => entry.path === name)) } : {}) };
     }

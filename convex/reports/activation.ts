@@ -1464,7 +1464,7 @@ export const cancelPaymentForAccess = forConnections(
   {
     path: "reports/activation:cancelPayment",
     description:
-      "Gives up a payment of the report's that is still to be made (`paying` in reports/activation:terms), so the report can be changed or paid another way. An admin of the workspace does it. The page the person was given to pay on is shut at Stripe and can't be paid after. One they paid meanwhile is settled as paid instead, and the report goes live. Refused while the bank is answering: try again in a moment. With no payment waiting it does nothing.",
+      "Gives up a payment of the report's that is still to be made (`paying` in reports/activation:terms), so the report can be changed or paid another way. An admin of the workspace does it. The page the person was given to pay on is shut at Stripe and can't be paid after: once the report is as it should be, reports/activation:activate opens a new one, on the author's say. One they paid meanwhile is settled as paid instead, and the report goes live. Refused while the bank is answering: try again in a moment. With no payment waiting it does nothing.",
   },
   internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string() },

@@ -290,6 +290,11 @@ it("tells a connection what it may run, and refuses the rest by the permission i
   // Only a change's answer says how to undo it: a search changes nothing.
   const count = (await send(w, "", { operation: "find", args: { names: ["research/papers:count", "run_many"] } }, token)).result.actions;
   expect(count.map((action: { name: string; undoable?: true }) => [action.name, !!action.undoable])).toEqual([["research/papers:count", false], ["run_many", true]]);
+  // Words that are actions' own names bring those alone, where a search by them would bring others whole too.
+  expect(names(await send(w, "", { operation: "find", args: { keywords: "research/papers:count run_many" } }, token))).toEqual(["research/papers:count", "run_many"]);
+  expect(names(await send(w, "", { operation: "find", args: { keywords: "research/papers:count papers" } }, token)).length).toBeGreaterThan(1);
+  // The brief says where the person's pages are, for what is theirs to do there.
+  expect(brief.result.brief).toContain("https://openscholar.test: the library at /library");
   expect(names(await send(w, "", { operation: "find", args: { keywords: "invite member organization" } }, token))).not.toContain("organizations/manage:invite");
   const whole = await send(w, "", { operation: "find", args: { names: ["library/collections:createCollection"] } }, token);
   expect(whole.result.actions[0]).toMatchObject({ name: "library/collections:createCollection", changes: true, arguments: expect.stringContaining("name: string"), missing: [permissions.organize] });

@@ -61,7 +61,7 @@ export const changePapersTakes = (search: string) =>
   'a collection ({kind: "collection", collectionId}), every saved paper ({kind: "saved"}), a screening\'s papers ({kind: "screening", jobId}: the included ones, or with `result` the ones that stand as "maybe", "exclude", "conflict" or "waiting"), ' +
   'or papers you name ({kind: "ids", ids}: each a paper\'s key as a list gives it, such as openalex:W2741809807, or its OpenAlex ID). ' +
   "`first` and `last` say which of the set, counting from 1. Left out, it is the whole set. One change takes as many papers as the person's plan allows; a set or range past that is refused, with the number. " +
-  '`do` is what happens to each paper: "save" to the library (with `collectionId`, into that collection too), "collect" into `collectionId`, "uncollect" out of `collectionId`, "remove" from the library, or "rate" with `rating`.';
+  '`do` is what happens to each paper: "save" to the library (with `collectionId`, into that collection too), "collect" into `collectionId`, saving the ones the library doesn\'t hold yet, "uncollect" out of `collectionId`, "remove" from the library, or "rate" with `rating`.';
 /** The schema above written as a type, which is how a connection reads an action's arguments (lib/actionSchema.ts). */
 export const CHANGE_PAPERS_ARGUMENTS =
   '{ papers: { kind: "query", query?: string, filters?: Record<string, any> } | { kind: "search", searchId: string } | { kind: "collection", collectionId: string } | { kind: "saved" } | { kind: "screening", jobId: string, result?: "include" | "maybe" | "exclude" | "conflict" | "waiting" } | { kind: "ids", ids: string[] }, ' +
