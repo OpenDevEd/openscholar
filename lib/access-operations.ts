@@ -181,6 +181,15 @@ export const personal = new Set([
   "reports/flow:waitingElsewhere",
 ]);
 
+/**
+ * Actions whose own check of the person's yes guards credits, which a connection's permission doesn't stand in for.
+ * Resuming an extraction that is under no hold charges as it reads, outside what the connection may hold and its
+ * monthly ceiling: the twin is called without the yes and refuses that, and extraction/start:resume is the way to spend.
+ */
+const unapproved = new Set(["extraction/mutations/resume:resumeExtraction"]);
+/** What a connection's call tells an action's twin of the person's yes: its permission is their standing yes. */
+export const standingYes = (path: string) => (unapproved.has(path) ? {} : { approved: true as const });
+
 /** What the endpoint answers itself, before any action: none of these is an action's name. */
 export const calls = ["workspaces", "brief", "find", "run_many", "change_papers", "undo"] as const;
 export type Call = (typeof calls)[number];

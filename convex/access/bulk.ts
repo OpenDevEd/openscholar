@@ -7,7 +7,7 @@
  */
 import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
-import { bulkable, retryKeys } from "../../lib/access-operations";
+import { bulkable, retryKeys, standingYes } from "../../lib/access-operations";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -38,7 +38,8 @@ const mutationOf = (path: string) => {
 /**
  * Makes one chunk of a bulk change's changes, as `userId`. `items` is what each is given, as
  * JSON. `key` names the chunk, and with a change's place in it fills the action's retry key.
- * Every change runs approved: the connection's permission is the person's standing yes.
+ * Every change runs approved, the connection's permission being the person's standing yes, but one whose own check of
+ * that yes guards credits (lib/access-operations.ts `standingYes`).
  */
 export const apply = internalMutation({
   args: { ...acting, path: v.string(), items: v.string(), key: v.string() },
@@ -50,7 +51,7 @@ export const apply = internalMutation({
     const kept = await ctx.db.query("accessUndos").withIndex("by_call", (q) => q.eq("call", call)).first();
     const outcome = await makeEach(
       each,
-      (item, at) => ctx.runMutation(action.ref, { ...item, ...(action.retryKey ? { [action.retryKey]: `${key}:${at}` } : {}), userId, workspaceId, approved: true }),
+      (item, at) => ctx.runMutation(action.ref, { ...item, ...(action.retryKey ? { [action.retryKey]: `${key}:${at}` } : {}), userId, workspaceId, ...standingYes(path) }),
       async (undo) => undo && (await ctx.db.insert("accessUndos", { call, path: undo.path, args: undo.args })),
       worded,
     );
@@ -80,7 +81,7 @@ export const revert = internalMutation({
         if (refuse !== undefined) throw createError("CONFLICT", refuse);
         const action = mutationOf(row.path);
         if (!action) throw createError("CONFLICT", "This change has no undo a connection can run.");
-        await ctx.runMutation(action.ref, { ...JSON.parse(row.args), ...(action.retryKey ? { [action.retryKey]: `undo:${row._id}` } : {}), userId, workspaceId, approved: true });
+        await ctx.runMutation(action.ref, { ...JSON.parse(row.args), ...(action.retryKey ? { [action.retryKey]: `undo:${row._id}` } : {}), userId, workspaceId, ...standingYes(row.path) });
         reversed += 1;
       } catch (error) {
         if (at > 0 && outOfRoom(error)) break;

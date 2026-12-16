@@ -121,6 +121,18 @@ Each replaces a line of the draft below, which is kept as written.
   a call names, so `authorize` finds the workspace behind an invitation or an
   application to a community, a hand-off it made, a profile and an
   organization (`homeOf`), and applies the rule for communities.
+- **A move names the community it moves.** `workspaces/move:move` acts from a
+  community's own workspace whichever workspace the call names, so the `id`
+  beside `kind: "community"` is checked as a community named any other way.
+- **A connection's yes doesn't stand in for credits.** Resuming an extraction
+  that is under no hold charges as it reads, outside the connection's ceiling.
+  Its twin is called without the standing yes (`standingYes` in
+  `lib/access-operations.ts`) and refuses; `extraction/start:resume` holds
+  what it may spend.
+- **Left as it is.** `evidenceLibraries/library:address` describes the source
+  an address points at as the person may read it, and a limited connection
+  that already knows a community's address learns its name and size that way.
+  Its records are read by `libraryId`, which is checked.
 - **What is the person's own needs their own workspace.** Some actions ignore
   the workspace a call names: answering what was shared with the person,
   leaving it, their applications and sent papers, their keys, a new

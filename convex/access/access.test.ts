@@ -345,6 +345,8 @@ it("keeps a connection limited to some workspaces out of communities and workspa
   const refused = await send(w, "", team, token);
   const invitationId = await w.t.run((ctx) => ctx.db.insert("itemInvitations", { kind: "library", item: libraryId, email: "new@test.local", role: "editor", invitedBy: w.authorId, expiresAt: Date.now() + 86_400_000, state: "pending", delivery: "sent" }));
   expect(await send(w, "", { operation: "evidenceLibraries/assistant:changeInvitation", workspaceId: w.own, requestId: "i1", args: { invitationId, cancel: true } }, token)).toEqual(refused);
+  // A move acts from the community's own workspace, so moving it out names it too.
+  expect(await send(w, "", { operation: "workspaces/move:move", workspaceId: w.own, requestId: "m2", args: { kind: "community", id: libraryId, to: w.own } }, token)).toEqual(refused);
   // An author profile of that workspace, which the person edits, is out of reach too.
   const profileId = await w.t.run(async (ctx) => {
     const made = await ctx.db.insert("authorProfiles", { name: "Ada Author", headline: "", affiliation: "", bio: "", website: "", linkedin: "", orcid: "", openalex: "", workspaceId: w.lab, revision: 1, updatedAt: 1 });
@@ -366,6 +368,23 @@ it("keeps a connection limited to some workspaces out of communities and workspa
   expect((await send(w, "", team, token)).status).toBe(200);
   expect((await link("l2")).status).toBe(200);
   expect(await links()).toHaveLength(1);
+});
+
+it("resumes an extraction under no hold only through the action that holds credits", async () => {
+  const w = await setup();
+  const token = await issue(w, ["read", "extract"]);
+  // Started on its page and paused: it holds nothing, and going on charges as it reads.
+  const jobId = await w.t.run(async (ctx) => {
+    for (const key of ["extraction.enabled", "extraction.start"]) await ctx.db.insert("featureFlags", { key, enabled: true, updatedAt: 1 });
+    return await ctx.db.insert("extractionJobs", { userId: w.authorId, sourceType: "history", status: "paused", pausedFromStatus: "extracting", totalPapers: 1, runEpoch: 0, name: "Paused", createdAt: 1, updatedAt: 1 } as never);
+  });
+  const status = () => w.t.run(async (ctx) => (await ctx.db.get("extractionJobs", jobId))?.status);
+  expect((await send(w, "", { operation: "extraction/mutations/resume:resumeExtraction", workspaceId: w.own, requestId: "r1", args: { jobId } }, token)).status).toBe(403);
+  // Nor as a bulk change, which answers that none was made.
+  expect((await send(w, "", { operation: "run_many", workspaceId: w.own, requestId: "r2", args: { name: "extraction/mutations/resume:resumeExtraction", each: [{ jobId }] } }, token)).status).toBe(409);
+  expect(await status()).toBe("paused");
+  // The action that spends needs the spend permission, and a figure to hold.
+  expect((await send(w, "", { operation: "extraction/start:resume", workspaceId: w.own, requestId: "r3", maxCredits: 100, args: { jobId } }, token)).status).toBe(403);
 });
 
 it("counts what a connection's call holds where the hold is taken, and gives back what it didn't spend", async () => {

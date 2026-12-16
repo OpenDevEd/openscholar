@@ -1,7 +1,7 @@
 import { digestOpaqueToken as hash } from "../lib/opaqueTokenDigest";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
-import { bulkable, injected, isCall, operations, retryKeys, withheld } from "../../lib/access-operations";
+import { bulkable, injected, isCall, operations, retryKeys, standingYes, withheld } from "../../lib/access-operations";
 import { permissionIds } from "../../lib/agent-access";
 import { agentBrief } from "../../lib/agent-brief";
 import { internal } from "../_generated/api";
@@ -69,7 +69,7 @@ export const token = endpoint(async (ctx, { device_code, nonce }, request) => {
 /** Sets of arguments one run_many call takes. */
 const MANY_MAX = 1_000;
 /** Communities, profiles and workspaces one call's arguments may name, which a limited connection's are each checked. */
-const NAMED_MAX = 50;
+const NAMED_MAX = 200;
 /** Workspaces a brief lists; a connection that reaches more reads the rest with `workspaces`. */
 const BRIEF_WORKSPACES = 50;
 
@@ -77,7 +77,8 @@ const strings = (value: unknown) => (typeof value === "string" ? [value] : Array
 /**
  * What a call names that an action checks against the person and not against the workspace it runs in (./calls.ts
  * `homeOf`), wherever in its arguments: a community is named at the top, and inside a screening's source or an
- * extraction's papers too.
+ * extraction's papers too. A move names the community it moves as `id` beside `kind`, and acts from the community's
+ * own workspace (workspaces/move.ts `movingFrom`).
  */
 const HOME_KEYS = new Set(["libraryId", "libraryIds", "invitationId", "applicationId", "handoffId", "profileId", "organizationId"]);
 function namedIn(args: unknown) {
@@ -87,7 +88,7 @@ function namedIn(args: unknown) {
     const value = left.pop();
     if (Array.isArray(value)) for (const item of value) left.push(item);
     else if (record(value)) for (const [key, inner] of Object.entries(value)) {
-      if (HOME_KEYS.has(key)) found.push(...strings(inner));
+      if (HOME_KEYS.has(key) || (key === "id" && value.kind === "community")) found.push(...strings(inner));
       else left.push(inner);
     }
   }
@@ -145,7 +146,7 @@ export const call = endpoint(async (ctx, body, request) => {
   if ((spends || resume || readsModels) && (typeof maxCredits !== "number" || !Number.isSafeInteger(maxCredits) || maxCredits <= 0)) throw invalid("This spends credits, so it takes maxCredits at the top level: a positive whole number, the most it may hold.");
   const named = [...new Set(namedIn(given))];
   const destinations = [...new Set(given.flatMap((one) => strings(one.to)))];
-  if (named.length > NAMED_MAX || destinations.length > NAMED_MAX) throw invalid(`One call names up to ${NAMED_MAX} communities, profiles or workspaces.`);
+  if (named.length > NAMED_MAX || destinations.length > NAMED_MAX) throw invalid(`One call names up to ${NAMED_MAX} communities, invitations, applications, profiles or workspaces. Make the rest in further calls.`);
   const helper = request.headers.get("User-Agent")?.match(/^Openscholar-Agent\/([\w.-]{1,32})/)?.[1];
   const auth = {
     digest: await hash(bearer), operation, workspaceId,
@@ -205,10 +206,10 @@ export const call = endpoint(async (ctx, body, request) => {
       switch (entry.method) {
         case "action":
           // A connection's permission is the person's standing yes: an action the built-in assistant would stop to ask about runs.
-          result = await ctx.runAction(makeFunctionReference<"action">(entry.target), { ...input, ...(entry.twin && { approved: true }), ...held });
+          result = await ctx.runAction(makeFunctionReference<"action">(entry.target), { ...input, ...(entry.twin && standingYes(operation)), ...held });
           break;
         case "mutation":
-          result = await ctx.runMutation(makeFunctionReference<"mutation">(entry.target), { ...input, ...(entry.twin && { approved: true }), ...held, ...((screening || resume) && { accessCall: call }) });
+          result = await ctx.runMutation(makeFunctionReference<"mutation">(entry.target), { ...input, ...(entry.twin && standingYes(operation)), ...held, ...((screening || resume) && { accessCall: call }) });
           break;
         case "query":
           result = await ctx.runQuery(makeFunctionReference<"query">(entry.target), input);
