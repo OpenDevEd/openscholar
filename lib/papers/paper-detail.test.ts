@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { paperDetail } from "./paper-detail";
+import { paperDetail, paperDetailFields, paperExtras } from "./paper-detail";
 import type { PaperResult } from "@/lib/types/search.types";
 
 const work = (fields: Record<string, unknown>) => ({ id: "https://openalex.org/W1", title: "A paper", ...fields }) as unknown as PaperResult;
 
 describe("a paper page's view of both records", () => {
+  it("keeps the named institutions after an empty entry in a supplementary record", () => {
+    const ours = work({});
+    const theirs = work({ authorships: [{
+      author: { display_name: "A. Author" },
+      institutions: [null, { display_name: "University of Nairobi", country_code: "KE" }],
+    }] });
+    const details = paperExtras(theirs, paperDetailFields(ours));
+    expect(paperDetail(ours, details, "OS1", 2026).authors).toMatchObject([
+      { name: "A. Author", institutions: [{ name: "University of Nairobi", country: "KE" }] },
+    ]);
+  });
+
   it("shows each author once when OpenAlex lists one twice", () => {
     const theirs = work({ authorships: [{ author: { id: "https://openalex.org/A1", display_name: "Daler Bokiev" } }, { author: { id: "https://openalex.org/A2", display_name: "Ann Author" } }, { author: { id: "https://openalex.org/A1", display_name: "Daler Bokiev" } }] });
     expect(paperDetail(work({}), theirs, "OS1", 2026).authors.map((author) => author.name)).toEqual(["Daler Bokiev", "Ann Author"]);
