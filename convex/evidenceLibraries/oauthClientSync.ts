@@ -153,7 +153,13 @@ export async function syncLibraryOAuthClientFor(
     secretKey: requireRuntimeEnvironment("CLERK_SECRET_KEY", configurationError),
     encryptionKey: requireRuntimeEnvironment("ENCRYPTION_KEY", configurationError),
   };
-  const wanted = libraryOAuthRedirectUris(input.origins);
+  // Callers list the addresses our proxy serves. An address another proxy
+  // serves is on none of those lists, and people sign in there all the same.
+  const proxied: string[] = await ctx.runQuery(
+    internal.evidenceLibraries.domains.readProxiedOrigins,
+    { libraryId: input.libraryId },
+  );
+  const wanted = libraryOAuthRedirectUris([...input.origins, ...proxied]);
   await withOAuthClientLease(ctx, input.libraryId, "sync", async (token) => {
     const row: Doc<"evidenceLibraryOAuthClients"> | null = await ctx.runQuery(
       internal.evidenceLibraries.oauthClients.readOAuthClient,

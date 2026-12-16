@@ -20,8 +20,11 @@ import {
   type DnsRecordType,
 } from "./dnsClient";
 import {
+  PROXIED_HOST_HEADER,
+  PROXIED_SECRET_HEADER,
   readCustomDomainApexIpv4,
   readCustomDomainTarget,
+  type ProxiedAddress,
 } from "./domainConfig";
 
 /** The domain answered something we will not connect to. A real answer. */
@@ -38,6 +41,64 @@ export class DomainEgressUnavailable extends Error {
     super(message);
     this.name = "DomainEgressUnavailable";
   }
+}
+
+function requireProxiedUrl(resource: RequestInfo | URL, host: string): URL {
+  const url = new URL(String(resource));
+  if (url.protocol !== "https:" || url.hostname !== host || url.port) {
+    throw new DomainEgressRefused("Refusing to fetch another address");
+  }
+  return url;
+}
+
+/**
+ * Reaches a community under an address another proxy serves for it, the way
+ * that proxy does: at the community's platform address, with the secret and
+ * the public name our proxy's route for it trusts. It works whatever the
+ * other proxy is doing, as a pinned client does for a domain of ours. Both
+ * names are ours, so this is ordinary `fetch`; a redirect comes back as it
+ * was sent, as the pinned clients return one.
+ */
+export function createProxiedAddressFetch(input: {
+  address: ProxiedAddress;
+  platformOrigin: string;
+  fetchImpl?: typeof fetch;
+}): typeof fetch {
+  const platform = new URL(input.platformOrigin);
+  return (async (resource: RequestInfo | URL, init?: RequestInit) => {
+    const url = requireProxiedUrl(resource, input.address.host);
+    const headers = new Headers(init?.headers);
+    headers.set(PROXIED_SECRET_HEADER, input.address.secret);
+    headers.set(PROXIED_HOST_HEADER, input.address.host);
+    return await (input.fetchImpl ?? fetch)(
+      new URL(`${url.pathname}${url.search}`, platform.origin),
+      { ...init, headers, redirect: "manual" },
+    );
+  }) as typeof fetch;
+}
+
+/**
+ * Asks a proxied address the way a visitor reaches it, through the other
+ * proxy: the only proof that proxy still forwards to this community. An error
+ * of the other proxy's own says nothing about whose address it is, so it
+ * counts as no answer, never as another site's.
+ */
+export function createProxiedPublicFetch(input: {
+  address: ProxiedAddress;
+  fetchImpl?: typeof fetch;
+}): typeof fetch {
+  return (async (resource: RequestInfo | URL, init?: RequestInit) => {
+    const url = requireProxiedUrl(resource, input.address.host);
+    const response = await (input.fetchImpl ?? fetch)(url, {
+      ...init,
+      redirect: "manual",
+    });
+    if (response.status >= 500 || response.status === 429) {
+      void response.body?.cancel().catch(() => undefined);
+      throw new DomainEgressUnavailable("The proxied address could not answer");
+    }
+    return response;
+  }) as typeof fetch;
 }
 
 /** The addresses of one family, as both resolvers agree on them. */

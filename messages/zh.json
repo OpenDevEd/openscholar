@@ -2844,6 +2844,7 @@
       "addWww": "添加 {host}",
       "recordsHeading": "需要添加的 DNS 记录",
       "recordsHint": "Add each record shown where you manage the domain, then check again.",
+      "proxiedHint": "此地址由另一个网站的代理提供服务，因此无需添加 DNS 记录。待该代理将访问者转发到此社区后，点击“检查 DNS”。",
       "copyName": "复制 {type} 名称",
       "copyValue": "复制 {type} 值",
       "copied": "已复制",

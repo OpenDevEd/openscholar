@@ -2844,6 +2844,7 @@
       "addWww": "{host} जोड़ें",
       "recordsHeading": "जोड़ने वाले DNS रिकॉर्ड",
       "recordsHint": "Add each record shown where you manage the domain, then check again.",
+      "proxiedHint": "इस पते को किसी दूसरी साइट का प्रॉक्सी चलाता है, इसलिए जोड़ने के लिए कोई DNS रिकॉर्ड नहीं है। जब वह आगंतुकों को इस समुदाय पर भेजने लगे, तब DNS जाँचें दबाएँ।",
       "copyName": "{type} नाम कॉपी करें",
       "copyValue": "{type} मान कॉपी करें",
       "copied": "कॉपी हो गया",

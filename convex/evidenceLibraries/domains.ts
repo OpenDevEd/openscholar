@@ -22,7 +22,7 @@ import { createError } from "../lib/errors";
 import { requireEvidenceLibraryAccess } from "./access";
 import { rateLimit } from "../lib/rateLimit";
 import { internal } from "../_generated/api";
-import { customDomainDnsRecords } from "./domainConfig";
+import { customDomainDnsRecords, readProxiedAddress } from "./domainConfig";
 import { readDomainActivationPlan } from "./domainPlan";
 import { isConfigurationDeploymentOperation, readActiveOperations } from "./operationState";
 import {
@@ -114,6 +114,33 @@ export async function readAttachedDomainOrigins(
     .sort();
 }
 
+/**
+ * The addresses another proxy serves for this library. Our proxy never holds
+ * them, so they are on no list of what it serves, yet people reach the
+ * library and sign in on them.
+ */
+export async function readProxiedDomainOrigins(
+  ctx: QueryCtx | MutationCtx,
+  libraryId: Id<"evidenceLibraries">,
+): Promise<string[]> {
+  const rows = await readEvidenceLibraryDomains(ctx, libraryId);
+  return rows
+    .filter(
+      (row) =>
+        row.removingAt === undefined && readProxiedAddress(row.host) !== null,
+    )
+    .map((row) => `https://${row.host}`)
+    .sort();
+}
+
+/** The sign-in callbacks a library needs beyond the hosts our proxy holds. */
+export const readProxiedOrigins = internalQuery({
+  args: { libraryId: v.id("evidenceLibraries") },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) =>
+    await readProxiedDomainOrigins(ctx, args.libraryId),
+});
+
 function presentDomain(
   row: Doc<"evidenceLibraryDomains">,
   existingHosts: ReadonlySet<string>,
@@ -121,6 +148,7 @@ function presentDomain(
   mainAddress: string,
 ) {
   const isApex = row.isApex === true;
+  const proxied = readProxiedAddress(row.host) !== null;
   const suggestedWwwHost = `www.${row.host}`;
   return {
     domainId: row._id,
@@ -139,13 +167,17 @@ function presentDomain(
       : {}),
     main: mainAddress === `https://${row.host}`,
     removeOnActivate: row.removeOnActivateAt !== undefined,
-    records: customDomainDnsRecords({
-      host: row.host,
-      isApex,
-      verificationHost: row.verificationHost,
-      includeVerificationRecord,
-      token: row.verificationToken,
-    }),
+    proxied,
+    // Its records belong to whoever runs the other proxy: there are none to add.
+    records: proxied
+      ? []
+      : customDomainDnsRecords({
+          host: row.host,
+          isApex,
+          verificationHost: row.verificationHost,
+          includeVerificationRecord,
+          token: row.verificationToken,
+        }),
   };
 }
 
@@ -216,6 +248,7 @@ export const listDomains = query({
       domains: sortedRows.map((row) => {
         const verificationHost = row.verificationHost;
         const includeVerificationRecord =
+          readProxiedAddress(row.host) === null &&
           !shownVerificationHosts.has(verificationHost) &&
           (row.isApex || !apexHosts.has(verificationHost));
         if (includeVerificationRecord) {

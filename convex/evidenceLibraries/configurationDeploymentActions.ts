@@ -19,7 +19,13 @@ import {
   type CoolifyConfigurationUpdateResult,
   type CoolifyDeployment,
 } from "./coolifyClient";
-import { DomainEgressRefused, DomainEgressUnavailable } from "./domainEgress";
+import { readProxiedAddress } from "./domainConfig";
+import {
+  createProxiedAddressFetch,
+  createProxiedPublicFetch,
+  DomainEgressRefused,
+  DomainEgressUnavailable,
+} from "./domainEgress";
 import { openOwnProxyClient, openPinnedDomainClient } from "./domainEgressNode";
 import {
   activateLibraryRuntimeConfiguration,
@@ -143,8 +149,11 @@ class DomainLookupPending extends Error {
 /**
  * Reads the new address's records before anything changes. A lookup can fail for a while after the records are
  * created, so that failure waits like other short outages; one after the library took the change must roll back.
+ * An address another proxy serves has no records of ours: it is asked through that proxy, as visitors reach it.
  */
 async function openDomainBeforeChange(host: string) {
+  const proxied = readProxiedAddress(host);
+  if (proxied) return createProxiedPublicFetch({ address: proxied });
   try {
     return await openPinnedDomainClient({ host });
   } catch (error) {
@@ -156,15 +165,62 @@ async function openDomainBeforeChange(host: string) {
   }
 }
 
+/**
+ * Reaches the running library under an address it answers on, whatever that
+ * address's records or the proxy in front of it are doing now: through our
+ * own proxy for a domain it holds, and at the platform address for one
+ * another proxy serves.
+ */
+async function openLibraryHostClient(input: {
+  host: string;
+  /** The library's platform address, where a proxied address is reached. */
+  platformOrigin: string;
+}): Promise<typeof fetch> {
+  const proxied = readProxiedAddress(input.host);
+  return proxied
+    ? createProxiedAddressFetch({
+        address: proxied,
+        platformOrigin: input.platformOrigin,
+      })
+    : await openOwnProxyClient({ host: input.host });
+}
+
 async function openLibraryAddressClient(readiness: {
   targetBaseUrl: string;
   platformBaseUrl: string;
 }): Promise<typeof fetch | undefined> {
   return readiness.targetBaseUrl === readiness.platformBaseUrl
     ? undefined
-    : await openOwnProxyClient({
+    : await openLibraryHostClient({
         host: new URL(readiness.targetBaseUrl).hostname,
+        platformOrigin: readiness.platformBaseUrl,
       });
+}
+
+/**
+ * Once the site takes a new address it redirects everything else there, so
+ * that address has to answer as this library first, with the revision it runs
+ * now or the one being published.
+ */
+async function requireAnswersAsLibrary(input: {
+  origin: string;
+  fetchImpl: typeof fetch;
+  revisionKeys: readonly string[];
+}) {
+  const answer = await probeEvidenceLibraryAddress({
+    targetBaseUrl: input.origin,
+    fetchImpl: input.fetchImpl,
+  });
+  if (
+    answer.state !== "ours" ||
+    answer.revision === null ||
+    !input.revisionKeys.includes(answer.revision)
+  ) {
+    throw new ReadinessClientError(
+      "CONFIGURATION_ACTIVATION_FAILED",
+      "The new address does not answer as this community",
+    );
+  }
 }
 
 export const runConfigurationDeployment = internalAction({
@@ -423,8 +479,9 @@ export const runConfigurationDeployment = internalAction({
               ...(liveOrigin === new URL(prepared.targetBaseUrl).origin
                 ? {}
                 : {
-                    fetchImpl: await openOwnProxyClient({
+                    fetchImpl: await openLibraryHostClient({
                       host: new URL(liveOrigin).hostname,
+                      platformOrigin: prepared.targetBaseUrl,
                     }),
                   }),
             })
@@ -544,8 +601,9 @@ export const runConfigurationDeployment = internalAction({
           ...(origin === platformOrigin
             ? {}
             : {
-                fetchImpl: await openOwnProxyClient({
+                fetchImpl: await openLibraryHostClient({
                   host: new URL(origin).hostname,
+                  platformOrigin,
                 }),
               }),
           baseUrl: origin,
@@ -571,20 +629,11 @@ export const runConfigurationDeployment = internalAction({
         // first — a domain can count as working with an expired certificate.
         // Nothing has changed yet if it does not.
         if (nextOrigin !== liveOrigin && nextOrigin !== platformOrigin) {
-          const answer = await probeEvidenceLibraryAddress({
-            targetBaseUrl: nextOrigin,
+          await requireAnswersAsLibrary({
+            origin: nextOrigin,
             fetchImpl: await openDomainBeforeChange(new URL(nextOrigin).hostname),
+            revisionKeys: [prepared.continuity.revisionKey, target.revisionKey],
           });
-          if (
-            answer.state !== "ours" ||
-            (answer.revision !== prepared.continuity.revisionKey &&
-              answer.revision !== target.revisionKey)
-          ) {
-            throw new ReadinessClientError(
-              "CONFIGURATION_ACTIVATION_FAILED",
-              "The new address does not answer as this community",
-            );
-          }
         }
         restoreDirectConfiguration = restorePreviousConfiguration;
         // A retry after an attempt that landed finds the site already on the
@@ -683,7 +732,17 @@ export const runConfigurationDeployment = internalAction({
           nextOrigin !== new URL(prepared.continuity.liveOrigin).origin &&
           nextOrigin !== new URL(target.targetBaseUrl).origin
         ) {
-          await openDomainBeforeChange(new URL(nextOrigin).hostname);
+          const nextHost = new URL(nextOrigin).hostname;
+          const beforeChange = await openDomainBeforeChange(nextHost);
+          // Our proxy never holds an address another proxy serves, so nothing
+          // this deployment does can make it answer: it has to already.
+          if (readProxiedAddress(nextHost)) {
+            await requireAnswersAsLibrary({
+              origin: nextOrigin,
+              fetchImpl: beforeChange,
+              revisionKeys: [prepared.continuity.revisionKey, target.revisionKey],
+            });
+          }
         }
         // A runtime update points the app at the new commit first, so the
         // configuration write and the deployment both see that commit.
