@@ -1,4 +1,4 @@
-import { signedInAs as accessContext } from "../../lib/userActions";
+import { signedInAs as accessContext, forConnections } from "../../lib/userActions";
 import { internalQuery as accessQuery } from "../../lib/functions";
 /** Live credit total for one job, for the cost badge and completion toast, and what a job would cost before it runs. */
 
@@ -48,11 +48,17 @@ const estimateJobDefinition = {
   },
 };
 export const estimateJob = query({ args: estimateJobArgs.fields, returns: estimateJobDefinition.returns, handler: estimateJobDefinition.handler });
-export const estimateJobForAccess = accessQuery({
+export const estimateJobForAccess = forConnections(
+  {
+    path: "extraction/queries/costs:estimateJob",
+    description:
+      "Says the most an extraction of `papers` papers with these questions would cost, in credits, on the models the workspace's extractions run on: nothing is spent. `questions` are the types of the questions asked, one each, and `usePdfs` whether papers are read from their PDF where there is one, which costs more than their abstract.",
+  },
+  accessQuery({
   args: { ...estimateJobArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
   returns: estimateJobDefinition.returns,
   handler: async (ctx, { userId, ...args }) => estimateJobDefinition.handler(await accessContext(ctx, userId), args),
-});
+}));
 
 /** The most retrying a job's `count` failed questions costs (../mutations/retry.ts). */
 export async function retryCredits(ctx: QueryCtx, job: Doc<"extractionJobs">, count: number) {

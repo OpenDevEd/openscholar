@@ -1,4 +1,4 @@
-import { signedInAs as accessContext } from "../lib/userActions";
+import { signedInAs as accessContext, forConnections } from "../lib/userActions";
 import { internalQuery as accessQuery } from "../lib/functions";
 // Openscholar Reports' settings (plans/publish-reports): whether publishing is on, whether a person reviews every
 // report, the series, the model that reads a PDF's details, the checks and the agreement. Admins change them at
@@ -497,11 +497,18 @@ const forAuthorsDefinition = {
   },
 };
 export const forAuthors = query({ args: forAuthorsArgs.fields, returns: forAuthorsDefinition.returns, handler: forAuthorsDefinition.handler });
-export const forAuthorsForAccess = accessQuery({
+export const forAuthorsForAccess = forConnections(
+  {
+    path: "reports/settings:forAuthors",
+    description:
+      "Reads what publishing a report in this workspace takes, before one is started: whether publishing is `open` there, the `series`, `prices` in whole US dollars by the licence's tier, `identifiers` (the identifier services a report gets, which of them an author may pick, and what each adds to the price), `landing` (the places a report's DOI may lead), `humanReview` (whether a reviewer approves each report before it goes live) and `intake` (whether new reports are taken now). " +
+      "`agreement` is what the author signs: its `text`, which they read first, and its `version`, which reports/flow:sign takes.",
+  },
+  accessQuery({
   args: { ...forAuthorsArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
   returns: forAuthorsDefinition.returns,
   handler: async (ctx, { userId, ...args }) => forAuthorsDefinition.handler(await accessContext(ctx, userId), args),
-});
+}));
 
 /** Checks as an author's page names them (`checkNamesValidator`): nothing of what each asks, how sure it must be or what runs it. */
 export const checkNames = (checks: Check[]) => checks.map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) }));

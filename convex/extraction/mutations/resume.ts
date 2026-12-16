@@ -251,7 +251,7 @@ export const resumeExtractionAction = defineUserMutation({
     await requireFeature(ctx, "extraction.enabled", actor.userId);
     // A chat spends only what a hold already allows. A person who pressed Undo on a pause resumes it as its page would.
     if (actor.author === "assistant" && !actor.approved && !(await underHold(ctx, job))) {
-      throw createError("FORBIDDEN", "Resuming this extraction spends credits it doesn't hold. Resume it with extraction/start:resume, which asks the person with what it may hold.");
+      throw createError("FORBIDDEN", "Resuming this extraction spends credits it doesn't hold. Resume it with extraction/start:resume, which holds what it may spend.");
     }
     const resumed = await resumeJob(ctx, job, { userId: actor.userId, viaAssistant: actor.author === "assistant" });
     return resumed.resumed ? { ...resumed, undo: { path: "extraction/mutations/pause:pauseExtraction", args: { jobId } } } : resumed;

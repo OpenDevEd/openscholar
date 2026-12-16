@@ -100,6 +100,11 @@ export const take = internalMutation({
  * (`rest` null). One another report holds, or doi.org knows, is refused with why.
  */
 export const { browser: change, delegated: changeForAccess } = sharedAction({
+  connection: {
+    path: "reports/ownDoi:change",
+    description:
+      "Changes a report's DOI to one of the author's choosing: `rest` is what comes after the part of the DOI an author can't change, and null goes back to the one reserved for it. Returns null when it is changed, or a problem that says why it can't be: a DOI another report holds, or one doi.org already knows, is refused.",
+  },
   args: { key: v.string(), rest: v.union(v.string(), v.null()) },
   returns: v.union(v.null(), problemValidator),
   handler: async (ctx, actor, { key, rest }): Promise<Problem | null> => {
@@ -155,6 +160,11 @@ export const beforeLive = internalQuery({
  * of Activate, which would refuse it (the page reads `doiTaken`).
  */
 export const { browser: recheck, delegated: recheckForAccess } = sharedAction({
+  connection: {
+    path: "reports/ownDoi:recheck",
+    description:
+      "Asks doi.org whether a ready report's own DOI was registered somewhere else since it was chosen. Activating would refuse a DOI that was; after this, reports/flow:get says so in `doiTaken`, and reports/ownDoi:change picks another.",
+  },
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }): Promise<null> => {

@@ -1,6 +1,6 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
-import { expiryDays, maxConnections, maxWorkspaces, permissionIds } from "../../lib/agent-access";
+import { expiryDays, maxConnections, maxWorkspaces, permissionIds, type Permission } from "../../lib/agent-access";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
@@ -12,6 +12,7 @@ import { actorFor } from "../workspaces/actor";
 import { client, grantView, scope, secret, type Scope } from "./validators";
 
 import { month } from "./budget";
+import { requireAppUrl } from "../lib/env";
 
 const day = 86400000;
 
@@ -116,6 +117,13 @@ export const putKey = internalMutation({
   },
 });
 
+/** Where the person approves a connection and changes what it may do. */
+/** Where the person manages connections. With `open`, the address opens that connection with one more permission switched on, ready to save. */
+export function settingsUrl(open?: { connection: Id<"accessGrants">; allow: Permission }) {
+  const url = new URL("/settings/connections", requireAppUrl());
+  if (open) for (const [key, value] of Object.entries(open)) url.searchParams.set(key, value);
+  return url.href;
+}
 export const lifetime = 600;
 export const interval = 5;
 const recoveryDeadline = (row: Doc<"accessRequests">) => Math.max(row.expires, (row.lastPoll ?? 0) + 60_000);

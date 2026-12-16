@@ -13,8 +13,9 @@ import type { ActionCtx } from "../_generated/server";
 import { assistantTools, inputSchema, runAction } from "../lib/assistantTools";
 import { USER_ACTIONS } from "../lib/userActionRegistry";
 import { ASKS_FIRST, type UserAction } from "../lib/userActions";
-import { toolName, variantIn, viewOf } from "../../lib/assistant/actions";
-import { CHUNK, TRIED } from "./bulk";
+import { ranked, toolName, variantIn, viewOf } from "../../lib/assistant/actions";
+import { TRIED } from "./bulk";
+import { inChunks, type ChunkOutcome } from "../lib/bulkChanges";
 import { readConvexErrorData } from "../lib/errors";
 import { COLLIDED, messageOf } from "./failures";
 import { SAVE, changeOf, changePapersSchema, papersOf, type ChangePapers } from "./paperChanges";
@@ -376,19 +377,10 @@ function subjectOf(input: Record<string, unknown>) {
  * the rest by name alone, to be searched for by that name.
  */
 export function found(keywords: string, source: SearchSource = "openalex") {
-  const asked = keywords.toLowerCase();
-  const words = asked.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1);
-  const matches = REACHABLE
-    .map((entry) => {
-      const text = `${entry.path} ${entry.description}`.toLowerCase();
-      return { entry, score: words.filter((word) => text.includes(word)).length + (asked.includes(entry.path.toLowerCase()) ? words.length : 0) };
-    })
-    .filter((match) => match.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, FOUND_MAX);
+  const matches = ranked(REACHABLE, keywords).slice(0, FOUND_MAX);
   const actions: Array<{ name: string; does?: string; arguments?: unknown; asksFirst?: true }> = [];
   let size = 0;
-  for (const { entry } of matches) {
+  for (const entry of matches) {
     const whole = { name: entry.path, ...definition(servedBy(entry, source)), ...(runsWithoutAsking(entry) ? {} : { asksFirst: true as const }) };
     const length = JSON.stringify(whole).length;
     if (size + length <= MODEL_READS) {
@@ -681,42 +673,16 @@ export function toolsFor(
         ...(variant ? { variant } : {}),
       }));
     const key = asked ? `${attemptId}:${asked}` : `${attemptId}:${calls++}`;
-    let [made, reversible, failed, tried, size] = [0, 0, 0, 0, CHUNK];
-    let stopped = false;
-    // Why changes couldn't be made: the first reason of each chunk that had one.
-    const why: string[] = [];
-    while (tried < total) {
-      if (await halted()) {
-        stopped = true;
-        break;
-      }
-      const chunk = await chunkOf(tried, size);
+    const { made, reversible, failed, tried, stopped, why } = await inChunks({
+      total,
+      chunkOf,
+      // Typed here: the generated API's types depend on this module, so inference would loop.
+      apply: (chunk, from): Promise<ChunkOutcome> => written(() => ctx.runMutation(internal.assistant.bulk.apply, { userId, workspaceId, stepId, path: entry.path, items: JSON.stringify(chunk), approved: asked !== undefined, key: `${key}:${from}` })),
+      halted,
+      worded: messageOf,
       // A part forgotten under it: what's left can't be made.
-      if (!chunk.length) {
-        failed += total - tried;
-        why.push("The papers the person was asked about were forgotten: a day has passed.");
-        break;
-      }
-      try {
-        // Typed here: the generated API's types depend on this module, so inference would loop.
-        const done: { took: number; made: number; reversible: number; failed: number; why?: string } = await written(() => ctx.runMutation(internal.assistant.bulk.apply, { userId, workspaceId, stepId, path: entry.path, items: JSON.stringify(chunk), approved: asked !== undefined, key: `${key}:${tried}` }));
-        made += done.made;
-        reversible += done.reversible;
-        failed += done.failed;
-        if (done.why) why.push(done.why);
-        // It stops short when its transaction is full: the next chunk starts where it stopped.
-        tried += done.took;
-      } catch (error) {
-        // A chunk that failed whole changed nothing: it's tried again at half the size. One change that fails alone is counted as failed.
-        if (size > 1) {
-          size = Math.ceil(size / 2);
-          continue;
-        }
-        failed += 1;
-        why.push(messageOf(error));
-        tried += 1;
-      }
-    }
+      gone: "The papers the person was asked about were forgotten: a day has passed.",
+    });
     if (made === 0) {
       const error = !total
         ? "None of the papers the person was asked about are in that set any more."

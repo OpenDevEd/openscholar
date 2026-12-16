@@ -1,0 +1,373 @@
+# Agent access: every action
+
+Companion to [the plan](README.md). Drafted 16 December 2026 from
+`convex/lib/userActionRegistry.ts`, `lib/access-operations.ts` and
+`scripts/user-actions-exempt.json`. Check the code before trusting a row: the
+lists move.
+
+"Needs" is the permission proposed for a connection. "Others see it" and "no
+undo" are the entry's own labels. Every row in section 1 has a description in
+code today.
+
+## 1. Registered today (227)
+
+These open to connections in phase 1, except the nine admin reads, which wait for
+the admin permission in phase 4, and deleting an organization (section 5).
+
+### Search and papers (39)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `research/authors:get` | read | no |  |
+| `research/topics:get` | read | no |  |
+| `research/searches:create` | organize | no |  |
+| `research/searches:update` | organize | no |  |
+| `research/searches:restore` | organize | no |  |
+| `research/searches:remove` | organize | no |  |
+| `research/searches:deleteSearch` | organize | no | no undo |
+| `research/searches:results` | read | no |  |
+| `research/lookup:find` | read | no |  |
+| `research/lookup:names` | read | no |  |
+| `research/papers:search` | read | yes |  |
+| `research/papers:count` | read | yes |  |
+| `research/papers:get` | read | yes |  |
+| `research/papers:readPdf` | read + spend | no | credits |
+| `research/records:listedSearches` | read | no |  |
+| `research/records:countSearches` | read | no |  |
+| `research/records:listedShortcuts` | read | no |  |
+| `research/records:countShortcuts` | read | no |  |
+| `research/records:shortcutsOf` | read | no |  |
+| `research/records:ratings` | read | no |  |
+| `research/records:ratingsOf` | read | no |  |
+| `research/records:getSearch` | read | no |  |
+| `research/records:answersOf` | read | no |  |
+| `research/records:revisions` | read | no |  |
+| `research/records:searchHistory` | read | no |  |
+| `research/records:searchHistoryEntry` | read | no |  |
+| `research/records:change` | organize | no |  |
+| `research/suggestions:mine` | read | no |  |
+| `research/web:search` | read + spend | no | credits |
+| `research/overviews:view` | read | no |  |
+| `research/overviews:get` | read | no |  |
+| `research/overviews:ensure` | organize + spend | no | no undo, credits |
+| `research/overviews:saveLens` | organize | no | no undo |
+| `research/overviews:removeLens` | organize | no | no undo |
+| `research/overviews:setView` | organize | no | no undo |
+| `research/citations:cite` | read | no |  |
+| `activity/queries:list` | read | no |  |
+| `activity/queries:startedBy` | read | no |  |
+| `topics/assistant:publications` | read | no |  |
+
+### Library and searches (25)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `assistant/batches:undo` | organize | no | no undo |
+| `library/queries:papers` | read | yes |  |
+| `library/queries:countPapers` | read | yes |  |
+| `library/queries:savedPaper` | read | yes |  |
+| `library/collections:createCollection` | organize | yes |  |
+| `library/collections:renameCollection` | organize | yes |  |
+| `library/collections:setCollectionRating` | organize | no |  |
+| `library/collections:raters` | read | no |  |
+| `library/collections:deleteCollection` | organize | no | no undo |
+| `library/collections:addToCollection` | organize | yes |  |
+| `library/collections:removeFromCollection` | organize | yes |  |
+| `library/collections:listCollections` | read | yes |  |
+| `library/collections:countCollections` | read | yes |  |
+| `library/collections:getCollection` | read | yes |  |
+| `library/papers:save` | organize | yes |  |
+| `library/papers:collect` | organize | yes |  |
+| `library/mutations:saveToLibrary` | organize | no |  |
+| `library/mutations:setLibraryRating` | organize | no |  |
+| `library/mutations:removeFromLibrary` | organize | no |  |
+| `library/mutations:restoreLibraryItem` | organize | no |  |
+| `library/mutations:setPaperInCollection` | organize | no |  |
+| `zotero/library:groups` | read | no |  |
+| `zotero/library:collections` | read | no |  |
+| `zotero/library:items` | read | no |  |
+| `zotero/library:pdf` | read | no |  |
+
+### Screening (13)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `screening/discussion:thread` | read | yes |  |
+| `screening/discussion:all` | read | yes |  |
+| `screening/view:list` | read | yes |  |
+| `screening/view:get` | read | yes |  |
+| `screening/view:figures` | read | yes |  |
+| `screening/view:leftOut` | read | yes |  |
+| `screening/view:merged` | read | yes |  |
+| `screening/view:versions` | read | yes |  |
+| `screening/view:activity` | read | yes |  |
+| `screening/view:checks` | read | yes |  |
+| `screening/paperViews:paper` | read | yes |  |
+| `screening/paperViews:queue` | read | yes |  |
+| `screening/paperViews:list` | read | yes |  |
+
+### Extraction (17)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `extraction/start:extract` | extract + spend | yes | no undo, credits |
+| `extraction/start:resume` | extract + spend | no | no undo, credits |
+| `extraction/start:retry` | extract + spend | no | no undo, credits |
+| `extraction/mutations/pause:pauseExtraction` | extract | no |  |
+| `extraction/mutations:startJob` | extract + spend | no | no undo, credits |
+| `extraction/mutations:duplicateJob` | extract + spend | no | no undo, credits |
+| `extraction/mutations:cancelExtraction` | extract | no | no undo |
+| `extraction/mutations:deleteExtraction` | extract | no | no undo |
+| `extraction/mutations/resume:resumeExtraction` | extract | no |  |
+| `extraction/queries/costs:getJobCost` | read | yes |  |
+| `extraction/queries:countJobFailures` | read | yes |  |
+| `extraction/queries:listJobs` | read | yes |  |
+| `extraction/queries:countJobs` | read | yes |  |
+| `extraction/queries:getJobDetails` | read | yes |  |
+| `extraction/queries:listJobResults` | read | yes |  |
+| `extraction/queries:countJobResults` | read | yes |  |
+| `extraction/queries:summarizeJobResults` | read | yes |  |
+
+### Publishing (5)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `reports/flow:starts` | read | yes |  |
+| `reports/flow:page` | read | yes |  |
+| `reports/flow:counts` | read | yes |  |
+| `reports/flow:waitingElsewhere` | read | no |  |
+| `reports/flow:get` | read | yes |  |
+
+### Credits and plan (7)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `wallet/queries:listKeys` | read | no |  |
+| `wallet/queries:countKeys` | read | no |  |
+| `billing/usage:listCharges` | read | no |  |
+| `billing/usage:countCharges` | read | no |  |
+| `billing/usage:balance` | read | no |  |
+| `billing/usage:plan` | read | no |  |
+| `billing/usage:spending` | read | no |  |
+
+### People, teams and sharing (40)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `organizations/manage:create` | people | no | others see it, no undo |
+| `organizations/manage:invite` | people | no | others see it, no undo |
+| `organizations/manage:revokeInvitation` | people | no | no undo |
+| `organizations/manage:declineInvitation` | people | no | no undo |
+| `organizations/manage:setRole` | people | no | others see it |
+| `organizations/manage:removeMember` | people | no | others see it, no undo |
+| `organizations/manage:leave` | people | no | others see it, no undo |
+| `organizations/manage:rename` | people | no | others see it |
+| `organizations/manage:deleteOrganization` | stays on the page (section 5) | no | others see it, no undo |
+| `organizations/manage:setColour` | people | no | others see it |
+| `organizations/manage:resendInvitation` | people | no | others see it, no undo |
+| `organizations/queries:workspaces` | read | no |  |
+| `organizations/queries:workspace` | read | no |  |
+| `organizations/queries:members` | read | no |  |
+| `organizations/queries:invitations` | read | no |  |
+| `organizations/queries:myInvitations` | read | no |  |
+| `organizations/queries:summary` | read | no |  |
+| `sharing/invitations:invite` | people | no | others see it, no undo |
+| `sharing/invitations:respond` | people | no | no undo |
+| `sharing/invitations:get` | read | no |  |
+| `sharing/invitations:waiting` | read | no |  |
+| `sharing/shared:list` | read | no |  |
+| `sharing/shared:editableCollections` | read | no |  |
+| `sharing/shared:counts` | read | no |  |
+| `sharing/guests:add` | people | no | others see it, no undo |
+| `sharing/guests:setRole` | people | no | others see it, no undo |
+| `sharing/guests:remove` | people | no | others see it, no undo |
+| `sharing/guests:leave` | people | no | no undo |
+| `sharing/guests:room` | read | no |  |
+| `sharing/guests:list` | read | no |  |
+| `sharing/guests:invited` | read | no |  |
+| `sharing/guests:candidates` | read | no |  |
+| `workspaces/move:held` | read | no |  |
+| `workspaces/move:refusals` | read | no |  |
+| `workspaces/move:move` | people | no | others see it, no undo |
+| `workspaces/makers:counts` | read | no |  |
+| `workspaces/makers:total` | read | no |  |
+| `billing/caps:spending` | read | no |  |
+| `billing/caps:allowance` | read | no |  |
+| `billing/caps:setCap` | people | no | others see it |
+
+### Reading communities (10)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `evidenceLibraries/directory:listPublic` | read | no |  |
+| `evidenceLibraries/handoffs:open` | read | no |  |
+| `evidenceLibraries/library:sources` | read | no |  |
+| `evidenceLibraries/library:address` | read | no |  |
+| `evidenceLibraries/library:source` | read | no |  |
+| `evidenceLibraries/library:records` | read | no |  |
+| `evidenceLibraries/library:createCollection` | organize | no | others see it |
+| `evidenceLibraries/library:deleteCollection` | organize | no | others see it, no undo |
+| `evidenceLibraries/library:changeRecords` | organize | no | others see it |
+| `evidenceLibraries/readers:list` | read | no |  |
+
+### Community setup (50)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `evidenceLibraries/assistant:libraries` | read | no |  |
+| `evidenceLibraries/assistant:draft` | read | no |  |
+| `evidenceLibraries/assistant:revision` | read | no |  |
+| `evidenceLibraries/assistant:team` | read | no |  |
+| `evidenceLibraries/assistant:editDraft` | communities | no |  |
+| `evidenceLibraries/assistant:addMember` | communities | no | no undo |
+| `evidenceLibraries/assistant:setVisibility` | communities | no | no undo |
+| `evidenceLibraries/assistant:changeRole` | communities | no | no undo |
+| `evidenceLibraries/assistant:removeMember` | communities | no | no undo |
+| `evidenceLibraries/assistant:invite` | communities | no | no undo |
+| `evidenceLibraries/assistant:changeInvitation` | communities | no | no undo |
+| `evidenceLibraries/assistant:invitations` | read | no |  |
+| `evidenceLibraries/assistant:answerInvitation` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:startLibrary` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:sources` | read | no |  |
+| `evidenceLibraries/assistant:runningCollections` | read | no |  |
+| `evidenceLibraries/assistant:runningInstitutions` | read | no |  |
+| `evidenceLibraries/assistant:runningPublications` | read | no |  |
+| `evidenceLibraries/assistant:runningPublication` | read | no |  |
+| `evidenceLibraries/assistant:syncSource` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:screeningRequest` | read | no |  |
+| `evidenceLibraries/assistant:gradeSource` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:trySourceSubject` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:previewPapers` | read | no |  |
+| `evidenceLibraries/assistant:addPapers` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:addedPapers` | read | no |  |
+| `evidenceLibraries/assistant:removeAddedPaper` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:setAddedPapersSettings` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:connectCollection` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:putLive` | communities | no | others see it, no undo |
+| `evidenceLibraries/assistant:submissions` | read | no |  |
+| `evidenceLibraries/applications:apply` | communities | no | others see it, no undo |
+| `evidenceLibraries/applications:withdraw` | communities | no | no undo |
+| `evidenceLibraries/applications:hide` | communities | no | no undo |
+| `evidenceLibraries/applications:mine` | read | no |  |
+| `evidenceLibraries/applications:standing` | read | no |  |
+| `evidenceLibraries/applications:waiting` | read | no |  |
+| `evidenceLibraries/applications:waitingCounts` | read | no |  |
+| `evidenceLibraries/applications:accept` | communities | no | others see it, no undo |
+| `evidenceLibraries/applications:decline` | communities | no | others see it, no undo |
+| `evidenceLibraries/applications:setOpen` | communities | no | no undo |
+| `authors/links:add` | communities | no | others see it, no undo |
+| `authors/links:remove` | communities | no | others see it, no undo |
+| `authors/links:claim` | communities | no | others see it, no undo |
+| `authors/assistant:directory` | read | no |  |
+| `authors/assistant:profile` | read | no |  |
+| `authors/assistant:editors` | read | no |  |
+| `authors/assistant:invitations` | read | no |  |
+| `authors/assistant:create` | communities | no | others see it, no undo |
+| `authors/assistant:publications` | read | no |  |
+
+### Built-in assistant chats (12)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `assistant/mentions:find` | read | no |  |
+| `assistant/threads:create` | organize | no | no undo |
+| `assistant/threads:people` | read | no |  |
+| `assistant/threads:list` | read | no |  |
+| `assistant/threads:get` | read | no |  |
+| `assistant/threads:rename` | organize | no | no undo |
+| `assistant/threads:models` | read | no |  |
+| `assistant/threads:setModel` | organize | no | no undo |
+| `assistant/threads:remove` | organize | no | others see it, no undo |
+| `assistant/files:read` | read + spend | no | credits |
+| `assistant/replies:messages` | read | no |  |
+| `assistant/replies:steps` | read | no |  |
+
+### Site administration (9)
+
+| Action | Needs | In the API today | Notes |
+|---|---|---|---|
+| `organizations/libraryAccess:list` | admin | no |  |
+| `organizations/libraryAccess:count` | admin | no |  |
+| `organizations/libraryAccess:listPeople` | admin | no |  |
+| `organizations/libraryAccess:countPeople` | admin | no |  |
+| `admins/queries:listAdmins` | admin | no |  |
+| `admins/queries:countAdmins` | admin | no |  |
+| `admins/queries:listCandidates` | admin | no |  |
+| `models/admin:listModels` | admin | no |  |
+| `models/admin:summary` | admin | no |  |
+
+## 2. In the API today with no registry entry and no description (40)
+
+Each gets an entry and a description in phase 1. Names stay as they are.
+
+| Area | Actions | Needs |
+|---|---|---|
+| Screening | `screening/view:setup`, `screening/screenings:estimate`, `screening/screenings:models` | read |
+| Screening | `screening/screenings:sync`, `pause`, `finish`, `create`, `screening/voting:vote`, `voteMany`, `resolve`, `screening/discussion:say` | screen |
+| Screening | `screening/screenings:resume` | screen + spend |
+| Extraction | `extraction/queries/costs:estimateJob` | read |
+| Publishing | `reports/settings:forAuthors`, `reports/flow:agreement`, `reports/activation:quoteCode`, `reports/activation:estimate` | read |
+| Publishing | `reports/flow:sign` | prepare + sign |
+| Publishing | `reports/flow:mintAgain`, `startUpload`, `attachPdf`, `saveDetails`, `chooseLanding`, `setFileAccess`, `goTo`, `readAgain`, `addByline`, `backToChecks`, `reports/ownDoi:change`, `recheck`, `files/uploads:start`, `finish` | prepare |
+| Publishing | `reports/nextPdf:startNextUpload`, `attachNextPdf`, `reports/checks:run` | prepare + publish |
+| Publishing | `reports/flow:choosePayment`, `requestReview`, `typeChanges`, `requestChangesReview`, `reports/activation:activate` | publish (a card charge also needs the card permission) |
+
+## 3. Done only on pages today, to register for connections
+
+Phase 2 unless marked. The built-in assistant keeps its current rule for these
+(answer 3 in the plan).
+
+| Area | Actions | Needs | Why pages only until now |
+|---|---|---|---|
+| Screening | `screening/reviewers:add`, `remove`, `joinIn`, `move`, `remind`, `retry`, `candidates`, `movable` | screen (reads: read) | "The assistant reads screenings and changes nothing in them" (`plans/screening-reviewers`) |
+| Screening | `screening/screenings:reopen`, `rename`, `remove`, `screening/notices:setEmails`, `screening/living:checkNow`, `readSourceAgain` | screen | same |
+| Screening | `screening/settings:save`, `checkChange`, `saveToCommunity`, `screening/effects:preview` | screen (saving to a community also needs organize) | same |
+| Screening | `screening/held:keepDois`, `correctDoi`, `look`, `pdfLook`, `screening/files:add`, `drop`, `list`, `screening/sending:sendFiles` | screen | "The assistant adds no files to a screening" |
+| Extraction | `extraction/uploads:generateUploadUrl`, `recordUploadedFile`, through the helper's `upload` | extract | a file the person picks in their browser |
+| Library | `exports:start`, `progress`, as one export that returns a file | read | the browser downloads it in parts |
+| Publishing | `reports/flow:discard`, `discardChanges`, `reports/nextPdf:dropNextPdfFor`, `reports/abstract:write`, `reports/communityPdf:answer` | prepare | done on the Publish page |
+| Publishing | `reports/activation:cancelPayment`, `receipt`, `settle`, `terms` | publish | money, on the Publish page |
+| People | `organizations/manage:setLogo`, `billing/seats:counts` | people, read | an upload from the page; the billing page's count |
+| Community setup (phase 3) | `evidenceLibraries/mutations:retrySetup`, `activateConfiguration`, `evidenceLibraries/operations:queueOperation`, `evidenceLibraries/configurationDeployment:retryConfigurationDeployment` | communities | "where the person sees what goes public" |
+| Community setup (phase 3) | `evidenceLibraries/addressActions:checkAddress`, `reserveAddress`, `moveLibraryAddress`, `evidenceLibraries/domainActions:addDomain`, `checkDomains`, `removeDomain`, `evidenceLibraries/domains:chooseMainAddress`, `stageMainDomainRemoval` | communities | same |
+| Community setup (phase 3) | `evidenceLibraries/versions:startRuntimeUpdate`, `restoreRevision`, `setDomainPrimary`, `evidenceLibraries/digests/manualActions:send` | communities | same |
+| Community setup (phase 3) | `evidenceLibraries/organizationGrants:grant`, `changeRole`, `remove` | communities | "where its owner sees which organizations it reaches" |
+| Community setup | `evidenceLibraries/uploadActions:upload`, `remove`, `authors/photos:save`, through the helper's `upload` | communities | "The assistant has no file of its own to upload" |
+
+Uploads for all of these go through one upload action with a purpose, which
+`convex/files/uploads.ts` has today for report files only.
+
+## 4. Site administration (phase 4)
+
+Needs Administer Openscholar. Offered, found and listed only for an admin.
+
+| Admin page | Actions |
+|---|---|
+| Publishing | `reports/review:page`, `get`, `agreement`, `decide`, `decideChanges`, `setFileAccess`, `reports/checks:editDetails`, `reports/nextPdf:attachNextPdfAsReviewer`, `dropNextPdfAsReviewer`, `reports/registration:retry`, `reports/activation:codes`, `setCode` |
+| Publishing settings | `reports/settings:admin`, `update`, `follow`, `setMetadataModel`, `saveCheck`, `switchCheck`, `removeCheck`, `setAgreement`, `reports/intake:admin`, `save`, `reports/publicationActions:save` |
+| Workspace publishing | `reports/settings:workspace`, `organizations/libraryAccess:list`, `count`, `listPeople`, `countPeople`, `set`, `setPerson` |
+| Admins | `admins/queries:listAdmins`, `countAdmins`, `listCandidates`, `amI`, `links`. Adding and removing too (`admins/mutations:addUser`, `remove`, `admins/invitations:invite`, `resend`): answer 1 in the plan |
+| Models | `models/admin:listModels`, `summary`, `setOffered`, `aiModelConfig/queries:presetPicks`, `aiModelConfig/admin:setPresetPick` |
+| AI | `ai/freeQueries:settings`, `setPick`, `setLimits`, `featureFlags/admin:setEnabled` |
+| Community releases | `evidenceLibraries/releases:overview`, `setChannel`, `startRollout`, `steerRollout` |
+| Communities | the community actions in sections 1 and 3, for any community |
+
+## 5. Stays on Openscholar's own pages for every agent
+
+| What | Actions | Reason |
+|---|---|---|
+| Secrets and sign-ins | `apiKeys/*`, `userAiConfig/mutations:setCustom`, `evidenceLibraries/credentialActions:*`, `credentials:listCredentials`, `aiProviderKey:*`, `openAlexSourceKey:*`, `publicationProviderActions:verifyAndSave`, `publicationProviders:get`, `zotero/actions:startOAuth`, `zotero/libraryGroupActions:*`, `zotero/libraryGroups:*`, `zotero/mutations:disconnect`, `zenodo/connection*` | A secret typed to an agent is a secret in a chat |
+| Buying | `billing/actions:*` | A purchase is confirmed where the price and the card are shown |
+| Who may act for the person | `access/*`, `developerApps/*`, `wallet/actions:*`, `wallet/mutations:*` | A connection never widens itself or makes another |
+| No way back | `organizations/manage:deleteOrganization`, `evidenceLibraries/teardown:*` | Can't be undone |
+| The person's own settings | `users/mutations:updateProfile`, `i18n/locale:setLocale`, `userAiConfig/mutations:choose`, `organizations/manage:setAiPreset`, `assistant/spending:*` | Their name, language, which models their work runs on, and what the built-in assistant may spend |
+
+`organizations/manage:deleteOrganization` is registered today and the built-in
+assistant can run it after asking. A connection doesn't get it. Phase 1 also
+withholds a few registered actions that only make sense inside a chat or have
+no estimate to hold their spending to: `withheld` in
+`lib/access-operations.ts` lists each with its reason.
+
+The 161 entries under `plumbing` in `scripts/user-actions-exempt.json` are how
+pages load and stay live. None is something a person asks for, apart from the
+ones moved into section 3.

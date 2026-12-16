@@ -1,6 +1,7 @@
 // Files sent to R2 (#1695): the browser asks for an address here, sends the file straight to R2, and says when it is
 // done. What it uploaded is then a file only it may hand to something that takes files (a report, say), for a while
 // (`freshUpload`). The server keeps the files it makes the same way (`keepFile`), and reads any of them back (`keyOf`).
+import { forConnections } from "../lib/userActions";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -70,13 +71,20 @@ const startUpload = async (ctx: ActionCtx, args: typeof startInput.type, actingA
     return { fileId, partBytes: UPLOAD_PART_BYTES, parts: await partAddresses(key, uploadId, count) };
 };
 export const start = action({ args: startInput.fields, returns: uploadTargetValidator, handler: (ctx, args) => startUpload(ctx, args) });
-export const startForAccess = internalAction({
+export const startForAccess = forConnections(
+  {
+    path: "files/uploads:start",
+    description:
+      "Opens an upload of one file and returns where to send its bytes. `purpose` is what the file is: \"report-pdf\", \"report-cover\" (a picture of the PDF's first page) or \"report-supplement\". `name` is its file name, `contentType` its type (application/pdf for a PDF) and `bytes` its exact size. " +
+      "Returns `fileId` and either `url`, to PUT the whole file to with the same Content-Type, or for a large file `parts`, an ordered list of addresses, each taking the next `partBytes` bytes by PUT; keep each response's ETag header in order. Send the bytes to those addresses only, never with this connection's token. Then call files/uploads:finish. The helper's `upload` command does all of this from a file on disk.",
+  },
+  internalAction({
   args: { ...startInput.fields, userId: v.id("users"), workspaceId: v.id("workspaces") }, returns: uploadTargetValidator,
   handler: async (ctx, { userId, workspaceId, ...args }) => {
     await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
     return startUpload(ctx, args, userId);
   },
-});
+}));
 
 /** A file the signed-in person is sending, as `start` began it; null for any other. */
 export const sending = internalQuery({
@@ -132,14 +140,20 @@ const finishUpload = async (ctx: ActionCtx, { fileId, etags }: typeof finishInpu
     return null;
 };
 export const finish = action({ args: finishInput.fields, returns: v.null(), handler: (ctx, args) => finishUpload(ctx, args) });
-export const finishForAccess = internalAction({
+export const finishForAccess = forConnections(
+  {
+    path: "files/uploads:finish",
+    description:
+      "Says a file's bytes have all been sent, by the `fileId` files/uploads:start returned. A file sent in parts gives `etags`, the ETag of each part in order. The file can then be attached, as with reports/flow:attachPdf, for an hour after this call. One nothing took is deleted after a day.",
+  },
+  internalAction({
   args: { ...finishInput.fields, userId: v.id("users"), workspaceId: v.id("workspaces") }, returns: v.null(),
   handler: async (ctx, { userId, workspaceId, ...args }) => {
     await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
 
     return finishUpload(ctx, args, userId);
   },
-});
+}));
 
 /**
  * A file the person `userId` uploaded moments ago and nothing has taken yet, which they may now hand to something;

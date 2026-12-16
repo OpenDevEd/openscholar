@@ -1,4 +1,4 @@
-import { sharedQuery } from "../lib/userActions";
+import { sharedQuery, forConnections } from "../lib/userActions";
 // Activating a report (#1261): what makes its DOI live. Only an admin of the report's workspace activates. A report
 // costs its licence's price, in US dollars, set on Admin > Publications (`priceOf`). It is paid from the workspace's
 // publication balance, which Autumn keeps (lib/billing/plans.ts PUBLICATION_FEATURE): plans and balances given in
@@ -1395,7 +1395,16 @@ export const settleFor = internalAction({
 });
 
 
-export const activateForAccess = internalAction({
+export const activateForAccess = forConnections(
+  {
+    path: "reports/activation:activate",
+    description:
+      "Publishes a report that is ready: pays for it, puts it live at its DOI and sends it to its registrars and archive. It can't be taken back, and an admin of the workspace does it. Only on the author's say, with the amount they agreed. " +
+      "`payWith` \"balance\": the publication balance pays what it can and a card buys the rest. \"card\": a card pays the whole price. `code` is a promotion code. `price` is what the report costs and `expect` what is due from a card now, both as reports/activation:estimate gave them: a charge that would take more is refused, never made. With nothing due send `expect: 0`. " +
+      "A saved card is charged when something is due, which needs this connection's card permission. `otherCard: true` pays on Stripe's page instead, as a workspace with no saved card always does: the answer is then `url`, for the person to open and pay or confirm on, after which the report goes live by itself. Never ask for card details. The answer is otherwise `live`.",
+    outsideEffect: true,
+  },
+  internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), ...activateArgs, expect: v.number() },
   returns: v.union(v.object({ live: v.literal(true) }), v.object({ url: v.string() })),
   handler: async (ctx, { userId, workspaceId, ...args }): Promise<{ live: true } | { url: string }> => {
@@ -1403,16 +1412,28 @@ export const activateForAccess = internalAction({
     const actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
     return activateAs(ctx, actor, args);
   },
-});
-export const quoteCodeForAccess = internalAction({
+}));
+export const quoteCodeForAccess = forConnections(
+  {
+    path: "reports/activation:quoteCode",
+    description:
+      "Says what a promotion code takes off: `off`, the share of what a card would pay, from 0 to 1, quoted on `amount` US dollars. Charges nothing. Give the code and its `off` to reports/flow:choosePayment as the report's voucher, or the code to reports/activation:estimate.",
+  },
+  internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), code: v.string(), amount: v.number() },
   returns: v.object({ off: v.number() }),
   handler: async (ctx, args): Promise<{ off: number }> => ({ off: await offFor(ctx, args) }),
-});
+}));
 
 // Uses the page's balance, credit and minimum-charge calculation. Return only the
 // estimate. Access to receipts, card details and payment links stays separate.
-export const estimateForAccess = internalAction({
+export const estimateForAccess = forConnections(
+  {
+    path: "reports/activation:estimate",
+    description:
+      "Works out what activating a report would take, charging nothing: its `price` in US dollars, what the workspace's publication balance and its credit at Stripe would cover (`fromBalance`, `fromCredit`), the `discount` a code takes off, what is `due` from a card now, `spare`, what a card buys past the price where a minimum charge applies, which stays in the publication balance, and `checkout`, whether paying goes through Stripe's page because no card is saved. `payWith` and `code` are as on reports/activation:activate.",
+  },
+  internalAction({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string(), payWith: payWithValidator, code: v.optional(v.string()) },
   returns: v.object({ price: v.number(), fromBalance: v.number(), fromCredit: v.number(), discount: v.number(), due: v.number(), spare: v.number(), checkout: v.boolean() }),
   handler: async (ctx, { userId, workspaceId, key, payWith, code }): Promise<{ price: number; fromBalance: number; fromCredit: number; discount: number; due: number; spare: number; checkout: boolean }> => {
@@ -1426,4 +1447,4 @@ export const estimateForAccess = internalAction({
       : plain;
     return { price, fromBalance, fromCredit, discount, due, spare, checkout: !cardSaved && due > 0 };
   },
-});
+}));

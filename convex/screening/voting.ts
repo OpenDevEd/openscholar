@@ -82,6 +82,13 @@ async function cast(ctx: MutationCtx, { job, reviewer }: { job: Doc<"screeningJo
  * `decision: null` takes their vote back.
  */
 export const { browser: vote, delegated: voteForAccess } = sharedMutation({
+  connection: {
+    path: "screening/voting:vote",
+    description:
+      "Casts the person's own vote on one paper of a screening they review: `decision` \"include\", \"maybe\" or \"exclude\", with a `reason` on exclude (a criterion's key, \"duplicate\" or \"other\"), their `answers` to the criteria by key (\"yes\", \"no\" or \"unclear\") and a `note`. `decision: null` takes their vote back. " +
+      "It is recorded as that person's judgement, which the other reviewers and the rule that settles the paper read: vote only as they would, on their instruction. Returns when the vote was cast, which `onlyAt` on a later call names to take back exactly that vote.",
+    outsideEffect: true,
+  },
   args: voteArgs,
   // When the vote it cast was cast, for an Undo to name (`onlyAt`); null where it took a vote back or changed nothing.
   returns: v.union(v.number(), v.null()),
@@ -103,6 +110,12 @@ export const VOTE_MANY = 100;
  * moment its votes were cast.
  */
 export const { browser: voteMany, delegated: voteManyForAccess } = sharedMutation({
+  connection: {
+    path: "screening/voting:voteMany",
+    description:
+      "Casts the person's own vote on up to 100 of a screening's papers, the same vote on each, and only on papers that still wait for their vote: never over a vote cast since. `decision: null` with `onlyAt` takes back the votes a call cast at that moment, where each is still that vote. Returns the papers it changed and the moment its votes were cast.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), paperIds: v.array(v.id("screeningResults")), decision: v.union(decisionValidator, v.null()), reason: v.optional(v.string()), note: v.optional(v.string()), onlyAt: v.optional(v.number()) },
   returns: v.object({ changed: v.array(v.id("screeningResults")), at: v.number() }),
   handler: async (ctx, actor, { jobId, paperIds, decision, onlyAt, ...same }) => {
@@ -127,6 +140,12 @@ export const { browser: voteMany, delegated: voteManyForAccess } = sharedMutatio
  * where its votes put it.
  */
 export const { browser: resolve, delegated: resolveForAccess } = sharedMutation({
+  connection: {
+    path: "screening/voting:resolve",
+    description:
+      "Settles one paper of a screening, for the person its rule names to settle conflicts: their decision stands whatever the votes say, with a `reason` on exclude and a `note`. `decision: null` takes it back, and the paper stands where its votes put it. Returns when it was settled, which `onlyAt` names to take back exactly that settlement.",
+    outsideEffect: true,
+  },
   args: { jobId: v.id("screeningJobs"), paperId: v.id("screeningResults"), decision: v.union(decisionValidator, v.null()), reason: v.optional(v.string()), note: v.optional(v.string()), /** A settlement taken back by Undo: only while it is still the one made at that moment. */ onlyAt: v.optional(v.number()) },
   // When the settlement was made, for an Undo to name; null where nothing changed.
   returns: v.union(v.number(), v.null()),

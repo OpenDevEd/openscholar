@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import source from "../scripts/agent-client.mjs?raw";
 import { discovery } from "./site.mjs";
-import { agentLinks } from "../../../lib/agent-access";
+import { agentLinks, HELPER_VERSION } from "../../../lib/agent-access";
 
 export function renderHelper(app, site) {
-  return source + `\nrun(${JSON.stringify(app)}, ${JSON.stringify(site)}).catch(error => {
+  return source + `\nrun(${JSON.stringify(app)}, ${JSON.stringify(site)}, ${JSON.stringify(HELPER_VERSION)}).catch(error => {
   console.error(error instanceof SyntaxError ? "Invalid JSON input or connection file." : error.message);
   process.exitCode = 1;
 });\n`;

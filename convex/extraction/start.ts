@@ -113,17 +113,12 @@ export const figure = internalQuery({
 export const begin = internalMutation({
   // `workspaceId` is optional only for a call from an action already running when this deployed (#650), which starts the job in its person's own; required again in slice 8.
   // `author` is optional only for a call from an action already running when this deployed.
-  args: { userId: v.id("users"), workspaceId: v.optional(v.id("workspaces")), author: v.optional(v.union(v.literal("user"), v.literal("assistant"))), name: v.string(), sources: v.array(paperPickValidator), questions: v.array(questionInputValidator), usePdfs: v.boolean(), spend: v.optional(v.object({ hold: v.string(), cap: v.number() })), accessCall: v.optional(v.id("accessCalls")), chatStep: v.optional(v.id("assistantSteps")) },
+  args: { userId: v.id("users"), workspaceId: v.optional(v.id("workspaces")), author: v.optional(v.union(v.literal("user"), v.literal("assistant"))), name: v.string(), sources: v.array(paperPickValidator), questions: v.array(questionInputValidator), usePdfs: v.boolean(), spend: v.optional(v.object({ hold: v.string(), cap: v.number() })), chatStep: v.optional(v.id("assistantSteps")) },
   returns: v.object({ jobId: v.id("extractionJobs") }),
-  handler: async (ctx, { userId, workspaceId: given, author, spend, accessCall, chatStep, sources, ...args }) => {
+  handler: async (ctx, { userId, workspaceId: given, author, spend, chatStep, sources, ...args }) => {
     await checkPdfs(ctx, args.usePdfs);
     const workspaceId = given ?? (await personalWorkspaceOf(ctx, userId));
     const bucketItems = await sourcesFor(ctx, { userId, workspaceId }, sources);
-    if (accessCall && spend) {
-      const hold = await ctx.db.query("billingHolds").withIndex("by_charge", q => q.eq("chargeId", spend.hold)).unique();
-      if (!hold || hold.userId !== userId) throw createError("CONFLICT", "Missing extraction hold.");
-      await ctx.db.patch("billingHolds", hold._id, { accessCall });
-    }
     const started = await startJobFor(ctx, { userId, workspaceId }, { ...args, bucketItems }, spend, chatStep);
     await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, { kind: "extraction", id: started.jobId, happened: "created", detail: args.name });
     return started;
@@ -162,11 +157,11 @@ async function start(ctx: ActionCtx, { userId, workspaceId }: InWorkspace, autho
     if (!read.keys.length) throw invalid(range.first > 1 ? "There are no papers in that range" : "That search or collection holds no records.");
   }
   // A job the assistant started keeps the step it started from, so its chat hears when it ends.
-  const job = { userId, workspaceId, author, name, sources: [range], questions: questions.map((asked, at) => ({ ...asked, key: `q_${at}` })), usePdfs: usePdfs === true, ...(call?.accessCall && { accessCall: call.accessCall }), ...(call?.from ? { chatStep: call.from } : {}) };
+  const job = { userId, workspaceId, author, name, sources: [range], questions: questions.map((asked, at) => ({ ...asked, key: `q_${at}` })), usePdfs: usePdfs === true, ...(call?.from ? { chatStep: call.from } : {}) };
   if (cap === undefined) return await ctx.runMutation(internal.extraction.start.begin, job);
   // What was approved is what the job holds now, or more: the papers or the model may have changed since the person was asked, and a job that holds more than they said yes to is asked about again.
   if (now > cap) throw invalid(`This extraction now holds up to ${Math.ceil(now).toLocaleString("en")} credits, more than the ${cap.toLocaleString("en")} approved: its papers or the model it runs on changed since. Call it again, and the person is asked with the new figure.`);
-  return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction" }, (hold) => ctx.runMutation(internal.extraction.start.begin, { ...job, spend: { hold, cap } }));
+  return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction", accessCall: call?.accessCall }, (hold) => ctx.runMutation(internal.extraction.start.begin, { ...job, spend: { hold, cap } }));
 }
 
 export const extractAction = defineUserAction({
@@ -235,7 +230,7 @@ export const resumeAction = defineChangingAction({
     const resume = (spend?: { hold: string; cap: number }) => ctx.runMutation(internal.extraction.mutations.resume.resumeHeld, { userId, workspaceId, author, jobId, ...(spend ? { spend } : {}) });
     // Still under the approval it started with, it holds nothing new; from its page, it charges as it reads, as the page's own resume does.
     if (now === 0 || cap === undefined) return await resume();
-    return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction" }, (hold) => resume({ hold, cap }));
+    return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction", accessCall: call?.accessCall }, (hold) => resume({ hold, cap }));
   },
 });
 export const resume = userAction(resumeAction);
@@ -261,7 +256,7 @@ export const retryAction = defineChangingAction({
     const cap = approvedFor(now, call, author);
     // From its page, it charges as it reads, as the page's own retry does.
     if (cap === undefined) return await ctx.runMutation(internal.extraction.mutations.retry.retryPaged, { userId, workspaceId, jobId });
-    return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction" }, (hold) => ctx.runMutation(internal.extraction.mutations.retry.retryHeld, { userId, workspaceId, jobId, spend: { hold, cap } }));
+    return await startHeld(ctx, { userId, workspaceId, credits: cap, kind: "extraction", accessCall: call?.accessCall }, (hold) => ctx.runMutation(internal.extraction.mutations.retry.retryHeld, { userId, workspaceId, jobId, spend: { hold, cap } }));
   },
 });
 export const retry = userAction(retryAction);

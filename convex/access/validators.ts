@@ -18,6 +18,8 @@ export const grantFields = {
   expires: v.optional(v.number()),
   requests: v.number(),
   lastUsed: v.optional(v.number()),
+  /** The version of the setup helper its last call came from, where it said. */
+  helper: v.optional(v.string()),
   month: v.string(),
   used: v.number(),
 };

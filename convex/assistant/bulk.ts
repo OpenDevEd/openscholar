@@ -2,9 +2,8 @@
  * A bulk change the assistant makes (#341): one action run on many records as one step, with
  * one undo. The person said so on 2026-10-05, after 58 saves filled a chat with 58 cards.
  *
- * The changes go a chunk a transaction. Each is the action's own mutation, run inside the
- * chunk's, so it does exactly what one call of it does, fails alone, and leaves what reverses
- * it in the same transaction as the change. Undoing the step runs those back, newest first,
+ * The changes go a chunk a transaction (lib/bulkChanges.ts, which a connection's bulk change
+ * shares). Undoing the step runs back what reverses each, newest first,
  * one a transaction, each transaction scheduling the next as it commits: an undo the person
  * pressed is finished whatever else happens. Apart from ./batches.ts, which the registry
  * loads, because this loads the registry.
@@ -13,23 +12,12 @@ import { makeFunctionReference } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { createError } from "../lib/errors";
+import { CHUNK, chunkOutcome, makeEach, outOfRoom } from "../lib/bulkChanges";
 import { internalMutation } from "../lib/functions";
 import { USER_ACTIONS } from "../lib/userActionRegistry";
 import { assistantPath } from "../lib/userActions";
 import { messageOf } from "./failures";
-import { UNDO_BULK, undoOf } from "./steps";
-
-/**
- * Changes one transaction makes at most. Most read and write a handful of rows. One that
- * reads a lot (a removal looks in each of the person's collections) can fill a transaction
- * with fewer, so a chunk that doesn't fit is tried again at half the size.
- */
-export const CHUNK = 25;
-
-/** Convex's words for a transaction that has read or written all it may. */
-const FULL = /too many|limit:|too large/i;
-/** Whether a change failed for want of room in its transaction: the changes before it used the room. Alone, in a fresh one, it may fit. */
-const outOfRoom = (error: unknown) => FULL.test(error instanceof Error ? error.message : String(error));
+import { UNDO_BULK } from "./steps";
 
 const mutationAt = (path: string) => {
   const entry = USER_ACTIONS.find((candidate) => candidate.path === path);
@@ -54,31 +42,19 @@ const workspaceArg = { workspaceId: v.id("workspaces") };
 
 export const apply = internalMutation({
   args: { userId: v.id("users"), ...workspaceArg, stepId: v.id("assistantSteps"), path: v.string(), items: v.string(), approved: v.boolean(), key: v.string() },
-  returns: v.object({ took: v.number(), made: v.number(), reversible: v.number(), failed: v.number(), why: v.optional(v.string()) }),
+  returns: chunkOutcome,
   handler: async (ctx, { userId, workspaceId, stepId, path, items, approved, key }) => {
     const step = await ctx.db.get("assistantSteps", stepId);
     const action = mutationAt(path);
     const each = (JSON.parse(items) as Record<string, unknown>[]).slice(0, CHUNK);
     // Its chat was deleted while it ran, or the step has ended since: nothing more is changed.
     if (!step || step.status !== "running" || step.undone || !action) return { took: each.length, made: 0, reversible: 0, failed: each.length, why: "This couldn't be run any more." };
-    let [took, made, failed, reversible] = [0, 0, 0, 0];
-    let why: string | undefined;
-    for (const [at, item] of each.entries()) {
-      try {
-        const result: unknown = await ctx.runMutation(action.ref, { ...item, ...(action.entry.retryKey ? { [action.entry.retryKey]: `${key}:${at}` } : {}), userId, workspaceId, ...(approved ? { approved } : {}) });
-        made += 1;
-        const undo = undoOf(result);
-        if (undo) reversible += 1;
-        await ctx.db.insert("assistantStepUndos", { threadId: step.threadId, stepId, ...(undo ?? { path: "", args: "{}" }) });
-      } catch (error) {
-        // The changes before it left it no room: it starts the next chunk. Alone in this one, it can't be made at all.
-        if (at > 0 && outOfRoom(error)) break;
-        // Its own writes were rolled back with it; the rest of the chunk goes on.
-        failed += 1;
-        why ??= messageOf(error);
-      }
-      took += 1;
-    }
+    const { took, made, reversible, failed, why } = await makeEach(
+      each,
+      (item, at) => ctx.runMutation(action.ref, { ...item, ...(action.entry.retryKey ? { [action.entry.retryKey]: `${key}:${at}` } : {}), userId, workspaceId, ...(approved ? { approved } : {}) }),
+      (undo) => ctx.db.insert("assistantStepUndos", { threadId: step.threadId, stepId, ...(undo ?? { path: "", args: "{}" }) }),
+      messageOf,
+    );
     // Undo is offered once there's a change it can take back.
     if (made) await ctx.db.patch("assistantSteps", stepId, { count: (step.count ?? 0) + made, ...(reversible || step.undo ? { undo: { path: UNDO_BULK, args: JSON.stringify({ change: stepId }) } } : {}) });
     return { took, made, reversible, failed, ...(why ? { why } : {}) };

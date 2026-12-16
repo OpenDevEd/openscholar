@@ -16,7 +16,7 @@ import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../lib/functions";
-import { DONE, STEP_TEXT_MAX, STEPS_SHOWN } from "../../lib/assistant/steps";
+import { DONE, STEP_TEXT_MAX, STEPS_SHOWN, undoOf } from "../../lib/assistant/steps";
 import { toPaperKey } from "../../lib/papers/paper-ref";
 import { ABORT_ERROR_STRING } from "../../lib/ai/abort-signal";
 import { assistant } from "./agent";
@@ -30,7 +30,7 @@ import { sentTitle } from "../evidenceLibraries/submissions";
 /** Characters of an action's result that are kept, well inside one document. */
 export const STEP_RESULT_MAX = 200_000;
 // Defined where modules outside the assistant read them without loading this one, which holds the agent (scripts/check-module-weight.mjs).
-export { DONE, STEP_TEXT_MAX, STEPS_SHOWN };
+export { DONE, STEP_TEXT_MAX, STEPS_SHOWN, undoOf };
 
 /** Calls one reply may ask the person about before it carries on. More than a person would read, so the rest are refused. */
 export const MAX_ASKS = 10;
@@ -96,14 +96,6 @@ const shallow = (value: unknown, levels: number): unknown =>
 export function forModel(value: unknown) {
   const text = JSON.stringify(value ?? null);
   return text.length <= MODEL_READS ? shallow(value ?? null, RESULT_LEVELS) : `${text.slice(0, MODEL_READS)}… (cut: ${(text.length - MODEL_READS).toLocaleString("en")} more characters. Ask for less at a time.)`;
-}
-
-/** The command that reverses a change, when its result carries one (#342) short enough to keep. */
-export function undoOf(result: unknown, { action = false } = {}) {
-  const undo = result && typeof result === "object" && "undo" in result ? (result as { undo?: { path?: unknown; args?: unknown } }).undo : undefined;
-  if (!undo || typeof undo.path !== "string") return undefined;
-  const args = JSON.stringify(undo.args ?? {});
-  return args.length <= STEP_TEXT_MAX ? { path: undo.path, args, ...(action ? { action: true as const } : {}) } : undefined;
 }
 
 /** What a result is, for its step's card: the title or the name of the one thing it returns. */

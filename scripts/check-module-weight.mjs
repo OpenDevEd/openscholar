@@ -43,6 +43,8 @@ const HEAVY = [
       /^convex\/maintenance\/mutations\.ts$/,
       // Reads a paper's PDF into a chat.
       /^convex\/research\/papers\.ts$/,
+      // Tells a connection the actions it can run, from the registry: only `find`, an estimate and a refused call read it, never an ordinary call.
+      /^convex\/access\/catalogue\.ts$/,
     ],
     instead: "Call the assistant through an `internal.assistant.*` reference (ctx.runMutation, ctx.runQuery or the scheduler), and move a shared constant or type to lib/assistant/.",
   },
@@ -64,6 +66,8 @@ const HEAVY = [
       /^convex\/assistant\//,
       /^convex\/lib\/userActionRegistry\.ts$/,
       /^convex\/maintenance\/mutations\.ts$/,
+      // Tells a connection the actions it can run, from the registry (see above).
+      /^convex\/access\/catalogue\.ts$/,
       // Validate, migrate or publish a configuration, or read one migrated to the current version.
       /^convex\/evidenceLibraries\/(addressRecovery|applicationSetup|applications|assistant|configurationDeployment|configurationMigration|configurationSnapshot|databaseSetup|deploymentSetup|directory|mutations|operations|queries|readinessSetup|releases|revisionConfiguration|setupNaming|setupOperation|storageSetup|versions)\.ts$/,
       /^convex\/migrations\/(communityDirectory|versionChangedSections)\.ts$/,
