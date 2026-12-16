@@ -112,7 +112,7 @@ function translateBody(scale, id) {
   const [place, box] = scale === "full" ? ["translate(2 2) scale(.76)", { x: 64, y: 64, size: 60, glyph: 34 }] : ["scale(.74)", { x: 58, y: 58, size: 68, glyph: 40 }];
   const { masks, tile } = letterTile(box, id);
   const meridians = [20, 80, 140, 200, 260, 320].map((at) => `<use class="part meridian" href="#${id}-meridian" style="--at:${at}deg"/>`).join("");
-  return `<defs><path id="${id}-meridian" d="${drawing.meridian}"/>${masks}</defs><g mask="url(#${id}-gap)"><g transform="${place}"><path class="part equator" d="${drawing.equator}"/>${meridians}<path class="part ring ring-top" d="${outline.top.shape}"/><path class="part ring ring-bottom" d="${outline.bottom.shape}"/><path class="part star" d="${drawing.star}"/></g></g>${tile}`;
+  return `<defs><path id="${id}-meridian" d="${drawing.meridian}"/>${masks}</defs><g mask="url(#${id}-gap)"><g transform="${place}"><path class="part equator" d="${drawing.equator}"/><g class="meridians">${meridians}</g><path class="part ring ring-top" d="${outline.top.shape}"/><path class="part ring ring-bottom" d="${outline.bottom.shape}"/><path class="part star" d="${drawing.star}"/></g></g>${tile}`;
 }
 
 function searchLanguageBody(scale, id) {
