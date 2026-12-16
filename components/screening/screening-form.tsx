@@ -68,7 +68,8 @@ import { useScreeningsCrumb, overviewHref, papersHref, reviewerHref, newHref, so
 import { workspaceHref } from "@/lib/workspaces/paths";
 import { CommunityTab, DoiTab, OfferRow, PdfFacts, PdfFiles, UploadTab, ZoteroTab } from "./sources";
 import { SENTENCE_CHIP, settleMeans, settleSays, Faces, youFirst, EmptyNote, ActionBar, BELOW_HEADER, Help, kindIcon, LinkChip, Named, Panel, ReviewerMark, ReviewerName, Section, StateChip, StickyColumn, RuleExamples, TONE, MODELS_SAY, INLINE_LINK, SEARCH_PILL, FilterMenu } from "./pieces";
-import { paperCredits, pdfsMissed, pdfsOf, pdfReadingCredits, perPaper, readableBy, readingCredits, takesFiles, unreadPdfs, useOpenScreening } from "./store";
+import { paperCredits, pdfReadingCredits, perPaper, readableBy, readingCredits, unreadPdfs, useOpenScreening } from "./store";
+import { pdfsMissed, pdfsOf, takesFiles } from "@/lib/screening/view";
 import { AddModel, AddPerson, ConfirmChange } from "./team";
 import { useFrame } from "./workspace";
 import { searchHistory, leaveBehind, useOpenInAddress } from "./address";

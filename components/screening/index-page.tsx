@@ -43,7 +43,8 @@ import { askedHref, newHref, overviewHref, papersHref, reviewerHref, screenHref 
 import { draftOf, useKept } from "./drafts";
 import { OVERS, ScreeningMenuItems, useScreeningOverlays, type Over } from "./overlays";
 import { Faces, FilterMenu, Help, LinkChip, votesBy, RESULT_ICON, ResultBar, TabCount, tinted, MODELS_READING, MODELS_SAY, FIGURE_LINK } from "./pieces";
-import { toReviewers, useOpenScreening, type Summary } from "./store";
+import { useOpenScreening } from "./store";
+import { toReviewers, type Summary } from "@/lib/screening/view";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWords } from "./words";
 import { listedNames } from "./workspace";

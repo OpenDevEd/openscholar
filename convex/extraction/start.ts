@@ -44,9 +44,13 @@ const SETTLE_AFTER_MS = 30_000;
 
 const invalid = (message: string) => createError("VALIDATION_ERROR", message);
 
-/** Full texts are read only where they're turned on: a job asked for them otherwise would be approved at their price and read abstracts. */
-async function checkPdfs(ctx: QueryCtx, usePdfs: boolean | undefined) {
-  if (usePdfs && (await getFlag(ctx, "extraction.pdf"))?.enabled === false) throw invalid("Full texts are turned off here. Start it without `usePdfs`, from abstracts.");
+/**
+ * Full texts are read only where they're turned on: a job asked for them otherwise would be approved at their price and read abstracts.
+ * One of PDFs sent to it ("files") has nothing else to read, and no `usePdfs` to leave out.
+ */
+async function checkPdfs(ctx: QueryCtx, usePdfs: boolean | "files" | undefined) {
+  if (!usePdfs || (await getFlag(ctx, "extraction.pdf"))?.enabled !== false) return;
+  throw invalid(usePdfs === "files" ? "Full texts are turned off here, so an extraction can't read PDFs sent to it. extraction/start:extract reads the abstracts of a search's or a collection's papers." : "Full texts are turned off here. Start it without `usePdfs`, from abstracts.");
 }
 
 /** The questions a job takes: at least one, at most MAX_QUESTIONS_PER_JOB, none too long to keep. */
@@ -57,7 +61,7 @@ function checkQuestions(questions: Array<{ question: string }>) {
 }
 
 /** What any start refuses whatever it reads: its switches, how many this account has started, and its questions. */
-async function checkStart(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, questions: Array<{ question: string }>, usePdfs: boolean | undefined) {
+async function checkStart(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, questions: Array<{ question: string }>, usePdfs: boolean | "files" | undefined) {
   await requireFeature(ctx, "extraction.enabled", userId);
   await requireFeature(ctx, "extraction.start", userId, workspaceId);
   // Read, not spent: the start spends it (./mutations/jobs.ts).
@@ -206,7 +210,7 @@ type FilesAsked = { files: Array<{ file: Id<"_storage">; title: string }>; quest
  * and is no larger than a PDF may be.
  */
 async function filesHold(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { files, questions }: FilesAsked) {
-  await checkStart(ctx, { userId, workspaceId }, questions, true);
+  await checkStart(ctx, { userId, workspaceId }, questions, "files");
   if (!files.length) throw invalid("Give at least one PDF to read.");
   if (new Set(files.map(({ file }) => file)).size !== files.length) throw invalid("The same file is named twice.");
   for (const { file, title } of files) {

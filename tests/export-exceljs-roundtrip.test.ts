@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
-import { exportToExcel } from "../lib/extraction/export";
+import { exportToExcel } from "../lib/extraction/export-excel";
 import { exportJob, exportPapers, exportQuestions } from "./fixtures/extraction-export";
 
 let downloaded: Blob;

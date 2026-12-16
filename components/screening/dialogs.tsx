@@ -35,7 +35,8 @@ import { blindOf, modelKey, inOrder, invitedReviewer, lookOf, modelReviewer, mod
 import { gotThrough, theirsOf } from "@/lib/screening/rules";
 import { papersHref, reviewerHref, bringPartIntoView } from "./links";
 import { blindSays, Help, ReviewerMark, ReviewerName, ShutNote } from "./pieces";
-import { pdfsOf, perPaper, type Open } from "./store";
+import { perPaper, type Open } from "./store";
+import { pdfsOf } from "@/lib/screening/view";
 import { AddModel } from "./team";
 import { useWords } from "./words";
 import { isEmail } from "@/lib/emails/address";
