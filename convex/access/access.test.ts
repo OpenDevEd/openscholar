@@ -637,7 +637,9 @@ it("keeps site administration to Openscholar's admins, and to anyone else its ac
     expect(ofSite(found.result)).toEqual([]);
   }
   expect((await send(w, "", { operation: "find", args: { names: ["reports/review:decide"] } }, token)).result).toEqual({ actions: [], unknown: ["reports/review:decide"] });
-  expect((await send(w, "", { operation: "brief" }, token)).result.brief).not.toContain("Administering Openscholar");
+  const told = (await send(w, "", { operation: "brief" }, token)).result.brief;
+  expect(told).not.toContain("Administering Openscholar");
+  expect(told).not.toContain(permissions.admin);
   // Naming one is answered as naming nothing is, word for word, whatever else the call holds: its answer never says the action exists.
   const answered = async (name: string, body: (name: string) => object) => {
     const { status, message } = await send(w, "", body(name), token);
@@ -670,10 +672,16 @@ it("keeps site administration to Openscholar's admins, and to anyone else its ac
   const plain = await connect("Plain", ["read"]);
   expect(await page(plain)).toMatchObject({ status: 403, message: expect.stringMatching(/\/settings\/connections\?connection=\w+&allow=admin/) });
   expect((await send(w, "", { operation: "find", args: { names: ["reports/review:decide"] } }, plain)).result.actions[0]).toMatchObject({ name: "reports/review:decide", missing: [permissions.admin] });
-  expect((await send(w, "", { operation: "brief" }, plain)).result.brief).not.toContain("Administering Openscholar");
+  // Its brief says the permission is theirs to switch on, with the same link, and holds nothing of what it would open.
+  const offer = (await send(w, "", { operation: "brief" }, plain)).result.brief;
+  expect(offer).not.toContain("Administering Openscholar");
+  expect(offer).toContain(permissions.admin);
+  expect(offer).toMatch(/\/settings\/connections\?connection=\w+&allow=admin/);
   // With it, the connection reviews every workspace's reports, whichever workspaces it was given.
   const reviewing = await connect("Reviewing", ["read", "admin"]);
-  expect((await send(w, "", { operation: "brief" }, reviewing)).result.brief).toContain("Administering Openscholar");
+  const brief = (await send(w, "", { operation: "brief" }, reviewing)).result.brief;
+  expect(brief).toContain("Administering Openscholar");
+  expect(brief).not.toMatch(/allow=admin/);
   expect(ofSite((await send(w, "", { operation: "find" }, reviewing)).result).sort()).toEqual([...site].sort());
   expect((await page(reviewing)).result.rows.map((one: { key: string }) => one.key)).toEqual([report.key]);
   // A reviewer sends a report's file under this permission, with no Prepare reports: the admin without it can't, and a file for anything else takes its own permission still.

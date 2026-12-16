@@ -57,7 +57,7 @@ async function organizationRow(ctx: QueryCtx, organization: Doc<"organizations">
 export const listAction = defineUserQuery({
   path: "organizations/libraryAccess:list",
   description:
-    "Lists organizations by name, a page at a time, with whether Evidence Communities are on for each, how many communities it has, and what publishing settings of its own it has. Admins only. `show` narrows it to those switched on or off, or with `publishing` to those with publishing settings of their own; given `search`, those whose name best matches its words, best first.",
+    "Lists organizations by name, a page at a time, with whether Evidence Communities are on for each, how many communities it has, and what publishing settings of its own it has. Admins only. `show` narrows it to those switched on or off, or with `publishing` to those with publishing settings of their own; given `search`, those whose name best matches its words, best first: names that share only a word follow, so read a row's name before you act on it.",
   args: { paginationOpts: paginationOptsValidator, show: v.optional(showValidator), search: v.optional(v.string()) },
   returns: paginationResultValidator(rowValidator),
   run: async (ctx, { userId }, { paginationOpts, show = "all", search }) => {
@@ -117,7 +117,7 @@ export const { browser: set, delegated: setForAccess } = sessionMutation({
   connection: {
     path: "organizations/libraryAccess:set",
     description:
-      "Switches Evidence Communities on or off for an organization, named by its `_id` as organizations/libraryAccess:list gives it: whether that organization's admins can create communities. Off takes nothing away from the communities it already has, and its plan stays as it is.",
+      "Switches Evidence Communities on or off for an organization, named by its `_id` as organizations/libraryAccess:list gives it: whether that organization's admins can create communities. Off takes nothing away from the communities it already has, and its plan stays as it is. The answer holds nothing: the list shows the organization's row as it is now.",
     outsideEffect: true,
   },
   args: { organizationId: v.id("organizations"), on: v.boolean() },

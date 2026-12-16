@@ -614,7 +614,7 @@ export const reportFileFields = { file: fileRefValidator, reportId: v.id("report
 export const runFromValidator = v.union(v.object({ pdfAt: v.number() }), v.object({ changesSince: v.number() }));
 
 /** A report as the reviewers' list shows it: a list row without whether it is the reader's, with its DOI and whether its author asked for a person. */
-export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Approving it makes it live at once: there is nothing to pay for it (lib/reports/report.ts `nothingToPay`). */ free: v.optional(v.boolean()), /** The promotion code it is paid with. */ code: v.optional(v.string()), /** What is left to pay when it is activated, in US dollars, after the balance, its voucher and Stripe credit; none when nothing is. */ due: v.optional(v.number()), /** Where it stands, by its own workspace's rule on review. */ stage: stageValidator, doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
+export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Approving it makes it live at once: there is nothing to pay for it (lib/reports/report.ts `nothingToPay`). */ free: v.optional(v.boolean()), /** The promotion code it is paid with. */ code: v.optional(v.string()), /** What is left to pay when it is activated, in US dollars, after the balance, its voucher and Stripe credit; none when nothing is. */ due: v.optional(v.number()), /** Where it stands, by its own workspace's rule on review. */ stage: stageValidator, doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()), /** The organisation whose workspace it is; null for its owner's own. */ workspace: v.union(v.string(), v.null()) });
 /** The reviewers' list holds 8 to a page (convex/reports/review.ts `REVIEW_PER_PAGE`). */
 export const adminRowsValidator = capped(v.array(adminRowValidator), 8);
 /** One report as a reviewer reads it. */
@@ -633,8 +633,6 @@ export const adminReportValidator = v.object({
   pdfUntil: v.optional(v.number()),
   /** Who started it, with the address only a reviewer sees. */
   owner: v.object({ name: v.string(), email: v.string() }),
-  /** The organisation whose workspace it is; null for its owner's own. */
-  workspace: v.union(v.string(), v.null()),
   /** The series it was signed in, empty where it has none, and who publishes it: what it goes out under, whatever its workspace has now. */
   series: v.object({ name: v.string(), publisher: v.string() }),
   signedAt: v.number(),
