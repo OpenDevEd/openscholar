@@ -1,4 +1,5 @@
 type PdfJsModule = {
+  version: string;
   OPS: Record<string, number>;
   getDocument: (options: Record<string, unknown>) => {
     promise: Promise<{
@@ -8,12 +9,28 @@ type PdfJsModule = {
           items: Array<{ str?: string; hasEOL?: boolean }>;
         }>;
         getOperatorList: () => Promise<{ fnArray: number[]; argsArray: unknown[][] }>;
+        getViewport: (options: { scale: number }) => { width: number; height: number };
+        render: (options: Record<string, unknown>) => { promise: Promise<void> };
         cleanup: () => boolean;
       }>;
       destroy?: () => Promise<void> | void;
     }>;
+    destroy?: () => Promise<void> | void;
   };
 };
+
+/** pdf.js as a Convex action loads it. */
+export async function loadPdfJs(): Promise<PdfJsModule> {
+  // pdf.js builds a DOMMatrix as it loads, for drawing pages, and takes the class from a canvas package it can't
+  // load from inside a Convex action's bundle. Reading text draws nothing, so an empty stand-in is enough to let it
+  // load. What draws a page hands it the real one first (../reports/cover.ts).
+  (globalThis as { DOMMatrix?: unknown }).DOMMatrix ??= class DOMMatrix {};
+  // Bundled into a Convex action, pdf.js can't find its worker's file beside it, so the worker is loaded here and
+  // handed over the way pdf.js looks for it first.
+  // @ts-expect-error pdf.js ships no types for its worker's file.
+  (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker ??= await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  return (await import("pdfjs-dist/legacy/build/pdf.mjs")) as unknown as PdfJsModule;
+}
 
 type PdfJsTextItem = {
   str: string;
@@ -34,14 +51,7 @@ export async function extractPdfJsTextPages(
   pdfBuffer: ArrayBuffer,
   { from = 1, scans = 0 }: { from?: number; scans?: number } = {}
 ): Promise<{ pages: PdfPageText[]; totalPages: number; scans: number[] }> {
-  // pdf.js builds a DOMMatrix as it loads, for drawing pages, and takes the class from a canvas package a Convex
-  // action doesn't have. Reading text draws nothing, so an empty stand-in is enough to let it load.
-  (globalThis as { DOMMatrix?: unknown }).DOMMatrix ??= class DOMMatrix {};
-  // Bundled into a Convex action, pdf.js can't find its worker's file beside it, so the worker is loaded here and
-  // handed over the way pdf.js looks for it first.
-  // @ts-expect-error pdf.js ships no types for its worker's file.
-  (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker ??= await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
-  const pdfjs = (await import("pdfjs-dist/legacy/build/pdf.mjs")) as PdfJsModule;
+  const pdfjs = await loadPdfJs();
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(pdfBuffer),
     disableWorker: true,

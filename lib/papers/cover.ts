@@ -33,6 +33,11 @@ export const COMMUNITY_FILE_PATTERNS = COMMUNITY_FILES.map((files) => new URL(`$
 /** Whether a cover is one Openscholar's server resizes: next.config.ts allows these addresses with no query. */
 export const resizable = (src: string) => !src.includes("?") && COMMUNITY_FILES.some((files) => src.startsWith(files));
 
+/** How wide the picture of a report's first page is drawn: the cover at twice its largest size on a page (200 px), and more. */
+export const COVER_WIDTH = 800;
+/** The JPEG quality that picture is kept at, of 1. */
+export const COVER_QUALITY = 0.92;
+
 /** A width over height a cover can have: a page or slide, not a sliver either way. */
 export const isCoverShape = (shape: number) => Number.isFinite(shape) && shape >= 0.2 && shape <= 5;
 
