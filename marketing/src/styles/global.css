@@ -98,14 +98,15 @@ p { text-wrap: pretty; }
 /* Text rolls up to a copy of itself. The copy has empty alt text, so a screen reader reads the label once. */
 .roll { position: relative; display: inline-block; overflow: hidden; vertical-align: top; line-height: 1.35; } .roll > span { display: block; transition: transform .32s var(--ease); } .roll::after { content: attr(data-t); content: attr(data-t) / ""; position: absolute; left: 0; top: 100%; white-space: nowrap; transition: transform .32s var(--ease); } a:hover > .roll > span, a:hover > .roll::after { transform: translateY(-100%); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
-/* Documentation stays still, including shared menus, dialogs and the footer. */
-html[data-docs], html[data-docs] *, html[data-docs] *::before, html[data-docs] *::after, html[data-docs] *::backdrop {
+/* A documentation page holds still below its heading, which comes in as every page's does. The header, the footer, shared
+   dialogs and the move between pages are the same as on every page. */
+html[data-docs] { scroll-behavior: auto !important; }
+html[data-docs] main :not(.intro, .intro *), html[data-docs] main :not(.intro, .intro *)::before, html[data-docs] main :not(.intro, .intro *)::after, html[data-docs] main :not(.intro, .intro *)::backdrop {
   animation: none !important;
   transition: none !important;
-  scroll-behavior: auto !important;
 }
-html[data-docs] .btn:hover i svg, html[data-docs] .btn:active { transform: none; }
-html[data-docs]:not(.cold) .svc:hover { translate: none; }
+html[data-docs] main .btn:hover i svg, html[data-docs] main .btn:active { transform: none; }
+html[data-docs]:not(.cold) main .svc:hover { translate: none; }
 @media (max-width: 900px) { .panel > .art img, .hero > .art img { opacity: .24; } .art.dim::after { background: rgb(var(--sc, 6 36 54) / .74); } }
 @media (max-width: 700px) { :root { --gap: 10px; --r: 22px; } }
 @media (max-width: 400px) { .btn { height: auto; min-height: 52px; padding-block: 8px; white-space: normal; line-height: 1.2; } }

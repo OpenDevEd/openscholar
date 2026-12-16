@@ -1,6 +1,6 @@
 // The header, its menus and the pointer effects. Everything here is an extra: every link works without it.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const top = $(".top"), mega = $("[data-mega]"), nav = $(".nav"), pill = $(".pill"), staticDocs = document.documentElement.hasAttribute("data-docs"), fine = !staticDocs && matchMedia("(hover: hover) and (pointer: fine)").matches, still = matchMedia("(prefers-reduced-motion: reduce)");
+const top = $(".top"), mega = $("[data-mega]"), nav = $(".nav"), pill = $(".pill"), fine = matchMedia("(hover: hover) and (pointer: fine)").matches, still = matchMedia("(prefers-reduced-motion: reduce)");
 
 // The bar turns to glass once the page has moved under it.
 const mark = () => top.classList.toggle("stuck", scrollY > 24);
@@ -94,10 +94,10 @@ new IntersectionObserver(([e]) => { foot.classList.toggle("away", !e.isIntersect
 // Safari tints its bars from the body's colour, so at the end of the page they take the footer's.
 { const top = document.body.style.backgroundColor, meta = $('meta[name="theme-color"]'), metaTop = meta.content; new IntersectionObserver(([e]) => { document.body.style.backgroundColor = e.isIntersecting ? "#070b1a" : top; meta.content = e.isIntersecting ? "#070b1a" : metaTop; }, { rootMargin: "0px 0px -40% 0px" }).observe(foot); }
 // The belt is a moving strip, so a keyboard focus stops it and slides the focused name into view.
-if (!staticDocs) { const belt = $(".belt", foot); belt.addEventListener("focusin", (e) => { const x = new DOMMatrix(getComputedStyle(belt).transform).m41, left = e.target.getBoundingClientRect().left; belt.style.animation = "none"; belt.style.transform = `translateX(${x - left + 40}px)`; }); belt.addEventListener("focusout", (e) => { if (!belt.contains(e.relatedTarget)) { belt.style.animation = ""; belt.style.transform = ""; } }); }
+const belt = $(".belt", foot); belt.addEventListener("focusin", (e) => { const x = new DOMMatrix(getComputedStyle(belt).transform).m41, left = e.target.getBoundingClientRect().left; belt.style.animation = "none"; belt.style.transform = `translateX(${x - left + 40}px)`; }); belt.addEventListener("focusout", (e) => { if (!belt.contains(e.relatedTarget)) { belt.style.animation = ""; belt.style.transform = ""; } });
 const stand = $(".stand", foot); new IntersectionObserver(([e], o) => { if (e.isIntersecting) { stand.classList.add("up"); o.disconnect(); } }, { threshold: .15 }).observe(stand);
 // A lifted letter's reflection moves with it, so both copies take the class.
-const copies = [...stand.querySelectorAll(".word")].map((w) => [...w.children]); const lift = (n) => copies.forEach((c) => c.forEach((s, i) => { s.classList.toggle("lift", i === n); s.classList.toggle("lift2", n >= 0 && Math.abs(i - n) === 1); })); if (!staticDocs) { copies[0].forEach((s, i) => s.addEventListener("pointerenter", () => lift(i))); copies[0][0].parentElement.addEventListener("pointerleave", () => lift(-1)); }
+const copies = [...stand.querySelectorAll(".word")].map((w) => [...w.children]); const lift = (n) => copies.forEach((c) => c.forEach((s, i) => { s.classList.toggle("lift", i === n); s.classList.toggle("lift2", n >= 0 && Math.abs(i - n) === 1); })); copies[0].forEach((s, i) => s.addEventListener("pointerenter", () => lift(i))); copies[0][0].parentElement.addEventListener("pointerleave", () => lift(-1));
 const veil = $(".veil", foot);
 // With a mouse the bright window follows the pointer across the name. The sweep pauses where it is and the window is offset
 // from there, so it glides to the pointer and back again without a jump.
