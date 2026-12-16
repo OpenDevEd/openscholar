@@ -882,7 +882,7 @@ describe("custom domains", () => {
 
     await expect(addDomain(fixture, "unregistered.co.uk")).resolves.toEqual({
       status: "refused",
-      reason: "check-failed",
+      reason: "no-zone",
     });
     const listed = await fixture.admin.query(
       api.evidenceLibraries.domains.listDomains,

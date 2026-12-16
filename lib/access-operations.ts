@@ -137,6 +137,7 @@ include("evidenceLibraries/assistant", "libraries invitations submissions", "que
 include("evidenceLibraries/assistant", "draft revision team sources screeningRequest", "query", ["communities"]);
 include("evidenceLibraries/assistant", "editDraft addMember setVisibility changeRole removeMember changeInvitation gradeSource connectCollection putLive", "mutation", ["communities"]);
 include("evidenceLibraries/assistant", "invite answerInvitation startLibrary syncSource trySourceSubject addPapers removeAddedPaper setAddedPapersSettings", "action", ["communities"]);
+include("evidenceLibraries/assistant", "shape", "query", ["communities"], "ForAccess");
 include("evidenceLibraries/assistant", "runningCollections runningInstitutions runningPublications runningPublication previewPapers addedPapers", "action", ["communities"], "ForAssistant", false);
 include("evidenceLibraries/uploads", "place clear", "action", ["communities"], "ForAccess");
 // Launching a community, its addresses, domains and versions, and sharing it with an organization: the pages' own functions, run for the person.

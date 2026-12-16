@@ -67,6 +67,7 @@
   "evidenceLibraries/assistant:screeningRequest",
   "evidenceLibraries/assistant:setAddedPapersSettings",
   "evidenceLibraries/assistant:setVisibility",
+  "evidenceLibraries/assistant:shape",
   "evidenceLibraries/assistant:sources",
   "evidenceLibraries/assistant:startLibrary",
   "evidenceLibraries/assistant:submissions",

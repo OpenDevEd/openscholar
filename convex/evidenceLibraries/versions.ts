@@ -31,6 +31,7 @@ import {
   evidenceLibraryAddressCandidateValidator,
   moveIdentityBaseUrl,
   requireFreeEvidenceLibraryAddress,
+  requireStoppedAddress,
 } from "./addressRecovery";
 import {
   claimAndScheduleConfigurationDeployment,
@@ -523,6 +524,8 @@ export async function startEvidenceLibraryAddressMove(
   },
 ) {
   const running = await requireRunningLibrary(ctx, args.libraryId);
+  // The last look, in the transaction that writes the move: a check may have found the address answering again.
+  requireStoppedAddress(running.binding);
   await requireNoActiveConfigurationDeployment(ctx, args.libraryId);
   const draft = await ctx.db
     .query("evidenceLibraryConfigDrafts")
@@ -595,17 +598,23 @@ export async function restoreEvidenceLibraryRevision(
   if (!draft) {
     throw createError("NOT_FOUND", "Evidence Community draft not found");
   }
-  const sourceSnapshot = await loadRevisionConfigurationSnapshot(
+  const loaded = await loadRevisionConfigurationSnapshot(
     ctx,
     source._id,
     {
       requireComplete: true,
     },
   );
-  requireValidCurrentSnapshot(
-    sourceSnapshot.migration.snapshot,
-    running.binding.canonicalBaseUrl ?? running.binding.targetBaseUrl,
+  // A version keeps the address it answered on. Where the community answers is
+  // the platform's to say, and may have moved since: the settings come back,
+  // at the address it has now.
+  const address =
+    running.binding.canonicalBaseUrl ?? running.binding.targetBaseUrl;
+  const restored = snapshotWithIdentityAddress(
+    loaded.migration.snapshot,
+    address,
   );
+  requireValidCurrentSnapshot(restored, address);
   const idempotencyKey =
     `restore:${running.activeRevisionId}:` +
     `${source._id}:v${CURRENT_OWNER_CONFIGURATION_VERSION}`;
@@ -618,7 +627,7 @@ export async function restoreEvidenceLibraryRevision(
     assertExistingCandidateOperation(existing, {
       libraryId: args.libraryId,
       sourceRevisionId: running.activeRevisionId,
-      snapshot: sourceSnapshot.migration.snapshot,
+      snapshot: restored,
       idempotencyKey,
       forceCandidate: true,
       rollbackOfRevisionId: source._id,
@@ -659,7 +668,7 @@ export async function restoreEvidenceLibraryRevision(
   const candidate = await createCurrentCandidateRevision(ctx, {
     libraryId: args.libraryId,
     sourceRevisionId: running.activeRevisionId,
-    snapshot: sourceSnapshot.migration.snapshot,
+    snapshot: restored,
     rollbackOfRevisionId: source._id,
     createdByClerkUserId: running.clerkUserId,
   });
@@ -674,7 +683,7 @@ export async function restoreEvidenceLibraryRevision(
     throw new Error(`The draft has more than ${DRAFT_ROWS_REPLACED} section rows; it can't be restored over until the extra rows are removed.`);
   }
   for (const row of draftRows) await ctx.db.delete(row._id);
-  for (const section of sourceSnapshot.migration.snapshot.sections) {
+  for (const section of restored.sections) {
     await ctx.db.insert("evidenceLibraryConfigSections", {
       kind: "draft",
       libraryId: args.libraryId,

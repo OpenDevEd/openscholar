@@ -62,6 +62,8 @@ export const authorize = internalMutation({
     /** The call of the bulk change an undo puts back. */
     undoes: v.optional(v.id("accessCalls")),
     name: v.string(), person: v.string(), permissions: scope.fields.permissions, monthlyCredits: v.optional(v.number()), used: v.number(), expires: v.optional(v.number()),
+    /** Given some of the person's workspaces, not every one they are in. */
+    limited: v.optional(v.boolean()),
   }),
   handler: async (ctx, { digest, operation, workspaceId, requestId, fingerprint, maximum, screening, report, organize, charge, readsModels, sends, of, change, named, destinations, helper }) => {
     const grant = await ctx.db.query("accessGrants").withIndex("by_digest", q => q.eq("digest", digest)).unique();
@@ -125,7 +127,7 @@ export const authorize = internalMutation({
     }
     const info = {
       userId: user._id, grant: grant._id, name: grant.name, person: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
-      permissions: grant.permissions, monthlyCredits: grant.monthlyCredits, used: usedThisMonth(grant, new Date(Date.now())), ...(grant.expires ? { expires: grant.expires } : {}), ...(undoes ? { undoes } : {}),
+      permissions: grant.permissions, monthlyCredits: grant.monthlyCredits, used: usedThisMonth(grant, new Date(Date.now())), ...(grant.expires ? { expires: grant.expires } : {}), ...(undoes ? { undoes } : {}), ...(grant.workspaces ? { limited: true } : {}),
     };
     const changes = entry?.write || bulk;
     if (changes) {

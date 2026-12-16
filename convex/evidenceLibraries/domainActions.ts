@@ -108,6 +108,7 @@ type AddDomainResult =
         | "platform-host"
         | "host-taken"
         | "too-many"
+        | "no-zone"
         | "check-failed";
     };
 
@@ -183,8 +184,12 @@ function coolify() {
   });
 }
 
-/** Finds the closest DNS zone that owns a host, without following its CNAME. */
-async function readVerificationHost(host: string): Promise<string> {
+/**
+ * Finds the closest DNS zone that owns a host, without following its CNAME.
+ * Null when every lookup ran and no zone holds the name: the domain it is
+ * under isn't registered, or was misspelt. A lookup that could not run throws.
+ */
+async function readVerificationHost(host: string): Promise<string | null> {
   for (const candidate of caaScanNames(host)) {
     // A public suffix such as `co.uk` is a DNS zone, but no customer can add
     // an ownership record there.
@@ -193,7 +198,7 @@ async function readVerificationHost(host: string): Promise<string> {
       return candidate;
     }
   }
-  throw new DnsLookupError("The domain could not be checked");
+  return null;
 }
 
 /**
@@ -216,6 +221,7 @@ export const { browser: addDomain, delegated: addDomainForAccess } = sessionActi
         v.literal("platform-host"),
         v.literal("host-taken"),
         v.literal("too-many"),
+        v.literal("no-zone"),
         v.literal("check-failed"),
       ),
     }),
@@ -254,7 +260,12 @@ export const { browser: addDomain, delegated: addDomainForAccess } = sessionActi
     let isApex: boolean;
     let verificationHost: string;
     try {
-      verificationHost = await readVerificationHost(host);
+      const zone = await readVerificationHost(host);
+      // Nothing to try again: no record can be set under a name no zone holds.
+      if (zone === null) {
+        return { status: "refused" as const, reason: "no-zone" as const };
+      }
+      verificationHost = zone;
       isApex = verificationHost === host;
       if (isApex) readCustomDomainApexIpv4();
     } catch {

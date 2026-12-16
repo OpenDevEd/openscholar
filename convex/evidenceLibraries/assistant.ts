@@ -18,11 +18,12 @@ import { paperOfLink, type PaperIds } from "./paperLinks";
 import { spender } from "../paperSets/search";
 import { openalexWork } from "../../lib/papers/paper-ref";
 import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
-import { asSignedIn, assistantAction, assistantMutation, assistantQuery, defineChangingAction, defineUserAction, defineUserMutation, defineUserQuery, userAction, userMutation, userQuery } from "../lib/userActions";
+import { asSignedIn, assistantAction, assistantMutation, assistantQuery, defineChangingAction, defineUserAction, defineUserMutation, defineUserQuery, forConnections, userAction, userMutation, userQuery } from "../lib/userActions";
 import { requireCommunityWorkspace } from "../organizationFeatures";
 import { STEP_TEXT_MAX } from "../../lib/assistant/steps";
 import { evidenceLibraryUploadPrefix } from "../../lib/evidence-libraries/configuration/uploads";
-import { PAGE_SECTION_KEYS, changedSectionRows, cloneDraft, readDraft, sectionProblems, staleUploads, withAiKey, type ConfigurationDraft } from "../../lib/evidence-libraries/configuration/rules";
+import { PAGE_SECTION_KEYS, changedSectionRows, cloneDraft, readDraft, sectionProblems, staleUploads, unsavedSectionRows, withAiKey, type ConfigurationDraft } from "../../lib/evidence-libraries/configuration/rules";
+import { validateSectionPayload } from "./sectionPayload";
 import { isHandEntered } from "../../lib/evidence-libraries/configuration/home-people";
 import { AI_PROVIDER_CREDENTIAL_KEY } from "../../lib/evidence-libraries/configuration/ai";
 import { readCredentialMetadata } from "./credentials";
@@ -45,7 +46,8 @@ import { readSent, sentPapersPageValidator } from "./submissions";
 import { collectionSourceEntry, readsOpenAlexWorks } from "../../lib/evidence-libraries/configuration/sources";
 import { libraryTeamValidator, readEvidenceLibraryDraft, readEvidenceLibraryRevision, readLibraries, readLibraryTeam, revisionReadValidator } from "./queries";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
-import { activationValidator, submissionStatusValidator } from "./validators";
+import { activationValidator, sectionKeyValidator, submissionStatusValidator } from "./validators";
+import { sectionShape } from "../../lib/evidence-libraries/configuration/section-registry";
 import { addedPapersPageValidator, addedPapersSettingsValidator, paperPreviewsValidator, papersAddedValidator, addressReservedValidator, assistantDraftValidator, assistantEditResultValidator, draftProblemsValidator, filePlaceValidator, assistantLibrariesValidator, pendingInvitationsValidator, DRAFT_CHANGES_MAX, DRAFT_PATH_DEPTH, draftChangesValidator, draftPathValidator, LIBRARIES_LISTED } from "./validators";
 
 const EDIT_PATH = "evidenceLibraries/assistant:editDraft" as const;
@@ -111,7 +113,7 @@ export const librariesForAssistant = assistantQuery(librariesAction);
 export const draftAction = defineUserQuery({
   path: "evidenceLibraries/assistant:draft",
   description:
-    "Reads an Evidence Community's draft settings, as its configuration page shows them: each section by its key (identity, home, features, ai, sources and the rest) with its settings, its `editVersion`, whether it has changes not yet live, where it answers, and whether the person can change it. " +
+    "Reads an Evidence Community's draft settings, as its configuration page shows them: each section by its key (identity, home, features, ai, sources and the rest) with its settings, its `editVersion`, whether it has changes not yet live, where it answers, and whether the person can change it. A section nobody has saved yet reads as the page shows it. " +
     "Give `sections` to read only those, and with one section named, `path` to read only the value there: for a section too long to read whole. Change values with evidenceLibraries/assistant:editDraft. " +
     "`problems` is what the page flags on its cards, the whole draft's, by the card and the page's name for each (nameMissing, linkUrl, badColour and the like): the draft can't be put live with any. For an owner, `failed` is the last check, attempt to put it live or restore of a version, when that failed: why, and what the full check found, each by where in the settings.",
   args: { libraryId: v.id("evidenceLibraries"), sections: v.optional(v.union(v.array(v.string()), v.null())), path: v.optional(draftPathValidator) },
@@ -120,7 +122,7 @@ export const draftAction = defineUserQuery({
     const signedIn = await signedInFor(ctx, actor, libraryId);
     const read = await draftOf(signedIn, libraryId);
     const asked = sections?.length ? new Set(sections) : null;
-    const shown = read.sections.filter((section) => !asked || asked.has(section.sectionKey));
+    const shown = sectionsOf(read).filter((section) => !asked || asked.has(section.sectionKey));
     if (path?.length && shown.length !== 1) throw createError("VALIDATION_ERROR", "Name the one section to read a path in.");
     return {
       libraryId,
@@ -140,6 +142,21 @@ export const draftAction = defineUserQuery({
 });
 export const draft = userQuery(draftAction);
 export const draftForAssistant = assistantQuery(draftAction);
+
+/** What a section takes, for a connection: it has no page whose controls show the fields, so it reads them here before it changes one. */
+export const shapeForAccess = forConnections(
+  {
+    path: "evidenceLibraries/assistant:shape",
+    description:
+      "Says what one section of an Evidence Community's settings takes, the same for every community: `shape` is its JSON Schema, each field with its type, the values it allows and its limits, so a change with evidenceLibraries/assistant:editDraft is written right the first time. " +
+      "A field evidenceLibraries/assistant:draft doesn't show is one that isn't set. `owner` false marks a section Openscholar fills in, which a change never writes, and so are the address in `identity.baseUrl` and the keys behind a service. Pictures go in with evidenceLibraries/uploads:place.",
+  },
+  internalQuery({
+    args: { userId: v.id("users"), workspaceId: v.id("workspaces"), sectionKey: sectionKeyValidator },
+    returns: v.object({ sectionKey: sectionKeyValidator, about: v.string(), owner: v.boolean(), shape: v.any() }),
+    handler: async (_ctx, { sectionKey }) => ({ sectionKey, ...sectionShape(sectionKey) }),
+  }),
+);
 
 export const revisionAction = defineUserQuery({
   path: "evidenceLibraries/assistant:revision",
@@ -195,6 +212,37 @@ async function draftOf(ctx: QueryCtx, libraryId: Id<"evidenceLibraries">) {
   if (!read) throw createError("NOT_FOUND", "Evidence Community not found");
   return read;
 }
+type DraftRead = Awaited<ReturnType<typeof draftOf>>;
+type Rows = Parameters<typeof readDraft>[0];
+
+/**
+ * A draft's sections as its page reads them. A new community's draft holds two rows, and the page shows every card
+ * from what it reads of the rest: a section never saved stands here as the page would first save it, so it is read
+ * and changed by path like one that was.
+ */
+function sectionsOf(read: DraftRead): DraftRead["sections"] {
+  const unsaved = unsavedSectionRows(read.sections as Rows).map(({ sectionKey, payload }) => ({
+    sectionKey, payload, payloadByteLength: validateSectionPayload(payload), contractProvenance: read.draft.contractProvenance, updatedAt: read.draft.updatedAt,
+  }));
+  return [...read.sections, ...unsaved];
+}
+
+/**
+ * The sections a draft goes without until something in them is changed (the homepage's answers). A row written for
+ * one stays, and the site then shows it in place of what is true of every community, so no undo takes it back out.
+ */
+const leftOut = (read: DraftRead): ReadonlySet<string> =>
+  new Set(unsavedSectionRows(read.sections as Rows).filter((row) => row.optional).map((row) => row.sectionKey));
+
+/**
+ * The rows the page's Save writes beside the ones that changed: each required section the draft has no row for, as
+ * the page reads it. A draft goes live only whole, so a change made off the page saves them as the page's first Save does.
+ */
+function firstRows(read: DraftRead) {
+  const rows = read.sections as Rows;
+  const saved = readDraft(rows);
+  return changedSectionRows(saved, rows, saved);
+}
 
 /** Keys that reach an object's prototype rather than its settings. */
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -224,25 +272,27 @@ const holdsUpload = (value: unknown, libraryId: Id<"evidenceLibraries">): boolea
 
 /**
  * The draft's sections the changes touch, with the changes made in order, and the changes that
- * put them back in the order to make them: none when one can't be put back, a section the draft
- * hadn't got. The draft's own values are copied, never changed in place.
+ * put them back in the order to make them: none when one can't be put back, a change in a section
+ * the draft went without (`leftOut`). The draft's own values are copied, never changed in place.
  */
-function changed(libraryId: Id<"evidenceLibraries">, draft: Awaited<ReturnType<typeof draftOf>>, changes: Change[]) {
+function changed(libraryId: Id<"evidenceLibraries">, read: DraftRead, changes: Change[]) {
+  const sections = sectionsOf(read);
+  const absent = leftOut(read);
   if (changes.length === 0 || changes.length > DRAFT_CHANGES_MAX) throw createError("VALIDATION_ERROR", `Make from 1 to ${DRAFT_CHANGES_MAX} changes at a time.`);
   const after = new Map<Change["sectionKey"], unknown>();
   const undo: Change[] = [];
   let lasting = false;
   for (const { sectionKey, path, value } of changes) {
     if (path.length > DRAFT_PATH_DEPTH) throw createError("VALIDATION_ERROR", `A path goes at most ${DRAFT_PATH_DEPTH} steps into a section.`);
-    if (!after.has(sectionKey)) after.set(sectionKey, copy(draft.sections.find((section) => section.sectionKey === sectionKey)?.payload));
+    if (!after.has(sectionKey)) after.set(sectionKey, copy(sections.find((section) => section.sectionKey === sectionKey)?.payload));
     const was = valueAt(after.get(sectionKey), path, sectionKey);
     // The library's uploaded files are changed on its page, which also deletes the one a file replaces.
     if (holdsUpload(was, libraryId) || holdsUpload(value, libraryId)) {
       throw createError("VALIDATION_ERROR", `A change can't replace a value holding an uploaded file (a logo, a photo) in the ${sectionKey} section, or write one in. Change the values around it instead.`);
     }
+    lasting ||= absent.has(sectionKey);
     if (path.length === 0) {
       if (value === undefined) throw createError("VALIDATION_ERROR", "A section stays in the draft. Set its settings instead.");
-      lasting ||= was === undefined;
       after.set(sectionKey, copy(value));
     } else {
       const last = path[path.length - 1];
@@ -331,7 +381,8 @@ export const editDraftAction = defineUserMutation({
   path: EDIT_PATH,
   description:
     "Changes an Evidence Community's draft settings, for an owner. Each change sets the value at a `path` inside one section (its keys and list places, as evidenceLibraries/assistant:draft shows the section), or with no `value` takes that key out; an empty path sets the section whole, and a list item is added or taken out by setting the list whole. " +
-    "The homepage's text is `home.intro`; `identity.tagline` and `identity.description` only feed page titles and search results. " +
+    "The homepage's text is `home.intro`, and the homepage shows once `features.homePage` is true: until then the community's address opens its list of publications. `identity.tagline` and `identity.description` only feed page titles and search results. " +
+    "A second language in `localization.locales` gives visitors no way to pick it by itself: `features.languageSwitcher` does, once there are two. " +
     "Give the draft's `expectedEditVersion` from that read (`unchanged` is Undo's own). The result is checked as the configuration page checks it, and a refusal says what's wrong. " +
     "Uploaded files (logos, photos, documents) are changed on the page: a change can't replace a value holding one or write one in. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. Undo puts the values back. " +
     "Returns `problems`, what the page flags on the draft after the change: fix any it made.",
@@ -340,7 +391,7 @@ export const editDraftAction = defineUserMutation({
   spendsCredits: false,
   outsideEffect: false,
   undoable: true,
-  // An edit that can't be put back, a new section or one too large for an undo, asks first.
+  // An edit that can't be put back, one in a section the draft went without or one too large for an undo, asks first.
   asksFirst: async (ctx, actor, { libraryId, changes }) => {
     const { undo } = changed(libraryId, await draftOf(await signedInFor(ctx, actor, libraryId), libraryId), changes);
     return !undo || !undoFits(libraryId, undo);
@@ -351,14 +402,17 @@ export const editDraftAction = defineUserMutation({
     const draft = await draftOf(signedIn, libraryId);
     // An undo checks the places it puts back, not the draft's version: other edits undone before it, newest first, moved that on.
     if (unchanged !== undefined) {
-      const held = await heldAt((key) => draft.sections.find((section) => section.sectionKey === key)?.payload, changes).catch(() => null);
+      const sections = sectionsOf(draft);
+      const held = await heldAt((key) => sections.find((section) => section.sectionKey === key)?.payload, changes).catch(() => null);
       if (held !== unchanged) throw createError("CONFLICT", "The community's draft has changed there since, so this can't be undone. Change it on its configuration page.");
     }
-    const { rows, after, undo } = changed(libraryId, draft, changes);
+    const { rows: touched, after, undo } = changed(libraryId, draft, changes);
+    const rows = [...touched, ...firstRows(draft).filter((row) => !after.has(row.sectionKey))];
     const { editVersion } = await saveEvidenceLibraryDraftSections(signedIn, { libraryId, sections: rows, expectedEditVersion: expectedEditVersion ?? draft.draft.editVersion });
     const kept = undo && undoFits(libraryId, undo) ? { libraryId, changes: undo, unchanged: await heldAt((key) => after.get(key), undo) } : null;
     // What the page now flags, so a change that leaves a card wanting is seen.
-    const problems = await problemsOf(signedIn, libraryId, [...draft.sections.filter((section) => !after.has(section.sectionKey)), ...rows]);
+    const saved = new Set<string>(rows.map((row) => row.sectionKey));
+    const problems = await problemsOf(signedIn, libraryId, [...draft.sections.filter((section) => !saved.has(section.sectionKey)), ...rows]);
     return { editVersion, problems, ...(kept ? { undo: { path: EDIT_PATH, args: kept } } : {}) };
   },
 });
@@ -943,9 +997,13 @@ export const putLiveAction = defineUserMutation({
     const launches = library?.state === "provisioning" && actor.accessCall !== undefined;
     if (library?.state !== "active" && !launches) throw createError("CONFLICT", "The community isn't live yet. Its first setup is done on its configuration page.");
     // The page's Activate is off while a card flags something.
-    const problems = await problemsOf(signedIn, libraryId, (await draftOf(signedIn, libraryId)).sections);
+    const read = await draftOf(signedIn, libraryId);
+    const problems = await problemsOf(signedIn, libraryId, read.sections);
     if (problems.length) throw createError("VALIDATION_ERROR", `The draft can't go live while its page flags ${problems.map(({ card, problem }) => `${problem} on ${card}`).join(", ")}. Fix those first.`);
-    return await activateEvidenceLibraryConfiguration(signedIn, { libraryId, expectedEditVersion });
+    // A draft nobody changed since it was started still lacks the rows the page's first Save writes, and launches only whole.
+    const first = launches ? firstRows(read) : [];
+    const saved = first.length ? await saveEvidenceLibraryDraftSections(signedIn, { libraryId, sections: first, expectedEditVersion }) : null;
+    return await activateEvidenceLibraryConfiguration(signedIn, { libraryId, expectedEditVersion: saved?.editVersion ?? expectedEditVersion });
   },
 });
 export const putLive = userMutation(putLiveAction);

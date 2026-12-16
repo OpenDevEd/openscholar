@@ -241,6 +241,30 @@ export function isPlatformSection(sectionKey: SectionKey): boolean {
   return getSectionAuthority(sectionKey) === "platformProvisioned";
 }
 
+/** A schema node with each reference to a shared definition replaced by the definition, so it reads without the rest of the schema. */
+function withoutReferences(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withoutReferences);
+  if (!node || typeof node !== "object") return node;
+  const { $ref: reference, ...rest } = node as Record<string, unknown>;
+  const name = typeof reference === "string" ? reference.replace(/^#\/\$defs\//, "") : undefined;
+  const definition = name === undefined ? {} : ((schema.$defs as Record<string, object>)[name] ?? {});
+  return Object.fromEntries(Object.entries({ ...definition, ...rest }).map(([key, value]) => [key, withoutReferences(value)]));
+}
+
+/**
+ * What a section takes, as the contract's schema says it: each field with its type, the values it allows and its
+ * limits. For whoever changes a draft without the page's own controls to read them off. `owner` is false for a
+ * section the platform fills in, which an owner's change never writes.
+ */
+export function sectionShape(sectionKey: SectionKey) {
+  const section = SECTION_REGISTRY.find((entry) => entry.key === sectionKey)!;
+  return {
+    about: section.description,
+    owner: !isPlatformSection(sectionKey),
+    shape: withoutReferences((schema.properties as Record<string, unknown>)[sectionKey]),
+  };
+}
+
 // Owner sections the runtime schema marks as required at the root. Read from
 // the schema so the list never needs a hand-written copy.
 export const REQUIRED_OWNER_SECTION_KEYS = schema.required.filter(

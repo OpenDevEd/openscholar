@@ -46,9 +46,9 @@ export const { browser: grant, delegated: grantForAccess } = sessionMutation({
   connection: {
     path: "evidenceLibraries/organizationGrants:grant",
     description:
-      "Shares an Evidence Community with a whole organization, for an owner of the community who is an admin of that organization: every active member of it, its admins included, gets `role` on the community, editor or creator, and loses it on leaving the organization. " +
+      "Shares an Evidence Community with a whole organization, for an owner of the community who is an admin of that organization: every active member of it, its admins included, gets `role` on the community and loses it on leaving the organization: editor (reviews and publishes its records and manages its content) or creator (adds and edits records and sends them for review). Neither changes its settings or its team, which are its owners'. " +
       `evidenceLibraries/organizationGrants:grantable lists the organizations it can be shared with this way. A community is shared with up to ${MAX_ORGANIZATION_GRANTS_PER_LIBRARY}. ` +
-      "An organization the person isn't an admin of is invited instead, by an email to one of its admins, with evidenceLibraries/invitationActions:inviteOrganization. evidenceLibraries/assistant:team shows the organizations a community is shared with.",
+      "An organization the person isn't an admin of is invited instead, by an email to one of its admins, with evidenceLibraries/invitationActions:inviteOrganization. It answers with nothing: evidenceLibraries/assistant:team shows the organizations a community is shared with.",
     outsideEffect: true,
   },
   args: grantArgs,

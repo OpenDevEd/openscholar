@@ -48,7 +48,7 @@ export const placeForAccess = forConnections(
       "{ place: \"logoLight\" } (the community's logo: SVG, PNG or WebP up to 1 MB) or \"logoDark\" (a different logo for dark pages, which otherwise show the first; placed with no first logo, it becomes the logo for both), \"favicon\" and \"faviconDark\" (its browser icon, the same way: SVG, PNG or ICO up to 1 MB), \"shareImage\" (the picture shown when a link to it is shared: PNG, JPEG or WebP up to 2 MB); " +
       "{ place: \"institution\", id } or { place: \"funder\", id } (that institution's or funder's logo, as the logo is, by the `id` of its row in the draft's institutions section or the footer's `funders`); " +
       "{ place: \"person\", id } (the photo of a person written into the homepage's team by hand, by the `id` of their row in the home section's `people`: a JPEG, PNG or WebP up to 10 MB, cut to a square around the upper middle and made small). " +
-      "Give the draft's `expectedEditVersion` from evidenceLibraries/assistant:draft. The file the place held is deleted. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. " +
+      "Give the draft's `expectedEditVersion` from evidenceLibraries/assistant:draft. An upload fills one place and is used up by it: for the same picture in a second place, send the file again. The file the place held is deleted. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. " +
       "Returns the file's `url`, the draft's new `editVersion` and `problems`, what the configuration page flags on the draft now. A legal page's text needs no upload: set it with evidenceLibraries/assistant:editDraft.",
   },
   internalAction({

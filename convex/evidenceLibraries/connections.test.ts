@@ -71,6 +71,31 @@ it("launches a draft community for a connection, and leaves the built-in assista
   expect(await run("evidenceLibraries/mutations:retrySetup", { libraryId })).toMatchObject({ status: 200, result: { operationId: fixture.created.setupOperationId, status: "running" } });
 });
 
+it("launches a community a connection started, whether it changed the draft by path or not at all", async () => {
+  // A draft as it is started: its name, its address and its languages, with none of the rows the page's first Save writes.
+  const untouched = await createDraftSetupFixture("connection-launch-untouched");
+  const first = await connect(untouched);
+  const asStarted = await first.run("evidenceLibraries/assistant:draft", { libraryId: first.libraryId, sections: ["identity"] });
+  expect(await first.run("evidenceLibraries/assistant:putLive", { libraryId: first.libraryId, expectedEditVersion: asStarted.result!.editVersion })).toMatchObject({ status: 200, result: { kind: "setup" } });
+
+  const edited = await createDraftSetupFixture("connection-launch-by-path");
+  const second = await connect(edited);
+  const read = await second.run("evidenceLibraries/assistant:draft", { libraryId: second.libraryId, sections: ["identity"] });
+  const change = await second.run("evidenceLibraries/assistant:editDraft", { libraryId: second.libraryId, expectedEditVersion: read.result!.editVersion, changes: [{ sectionKey: "identity", path: ["tagline"], value: "What works in tutoring" }] });
+  expect(change).toMatchObject({ status: 200, result: { problems: [] } });
+  expect(await second.run("evidenceLibraries/assistant:putLive", { libraryId: second.libraryId, expectedEditVersion: change.result!.editVersion })).toMatchObject({ status: 200, result: { kind: "setup" } });
+});
+
+it("moves a community's address for a connection only once it has stopped answering", async () => {
+  const fixture = await createReadySetupFixture("connection-address-move");
+  const { run, libraryId } = await connect(fixture);
+
+  // The address it leaves stops answering, so one that answers as the community's own is never moved.
+  const refused = await run("evidenceLibraries/addressActions:moveLibraryAddress", { libraryId });
+  expect(refused).toMatchObject({ status: 409, message: expect.stringMatching(/nothing to move/) });
+  expect((await fixture.t.run((ctx) => ctx.db.get(fixture.created.runtimeBindingId)))?.targetBaseUrl).toBe(essentialSetupSections.identity.baseUrl);
+});
+
 it("reads a running community's versions and addresses and restores a version for a connection", async () => {
   const fixture = await createReadySetupFixture("connection-versions");
   const { run, libraryId } = await connect(fixture);
