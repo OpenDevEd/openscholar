@@ -28,7 +28,7 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
   {/* The page's colour comes first, so the browser never shows white while the rest of the page arrives. */}
   {top !== "#ffffff" && <meta name="color-scheme" content="dark" />}
   <style is:inline set:html={`html{background:${top}}`} />
-  {!docs && <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>}
+  <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{title}</title>
   <meta name="description" content={description} />
@@ -67,7 +67,7 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
         : k === "span" ? `${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to ${new Date(el.dataset.end).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : el.textContent;
       el.dataset.ltDone = "";
     } }; }</script>
-  <script is:inline>document.documentElement.classList.add("has-js"); if (!document.documentElement.hasAttribute("data-docs") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
+  <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
   <script type="application/ld+json" set:html={JSON.stringify(ENTITY)} />
   {/* The first frame waits for the header, so a page move always has the arriving page's header to draw. */}
   <link rel="expect" href="#top" blocking="render" />
@@ -89,12 +89,6 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
     const bar = () => document.querySelector(".bar"), html = document.documentElement;
     addEventListener("pageswap", (e) => {
       html.cut = !!html.move;
-      // Documentation opts out of the transition even when the outgoing page opted in.
-      if (e.viewTransition && e.activation && new URL(e.activation.entry.url).pathname.startsWith("/docs/")) {
-        e.viewTransition.ready.catch(error => { if (error.name !== "AbortError") throw error; });
-        e.viewTransition.skipTransition();
-        return;
-      }
       if (html.held) e.viewTransition?.skipTransition();
       try { sessionStorage.setItem("bar", Math.round(bar()?.getBoundingClientRect().width || 0)); } catch {}
     });
@@ -170,7 +164,7 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
   /* A dark glass capsule that tightens once the page moves under it. */
   .top { position: sticky; top: max(10px, env(safe-area-inset-top)); z-index: 50; max-width: 1280px; height: 64px; margin: max(10px, env(safe-area-inset-top)) auto calc(-64px - max(10px, env(safe-area-inset-top))); padding-inline: var(--gap); color: #fff; }
   .bar { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 64px; margin-inline: auto; padding: 0 10px 0 16px; border-radius: 20px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 18px 40px -20px rgb(4 7 16 / .7); transition: width .4s var(--ease); }
-  :global(html:not([data-docs])) .stuck .bar { width: min(100%, 1180px); }
+  .stuck .bar { width: min(100%, 1180px); }
   /* Light from the pointer catches the capsule's edge. */
   .bar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: radial-gradient(180px circle at var(--bx, 50%) 50%, rgb(255 222 186 / .9), transparent 70%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; } .bar:hover::before { opacity: 1; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 18px; letter-spacing: -.02em; flex: none; }
@@ -238,12 +232,6 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
   .veil { position: absolute; left: 0; top: 0; bottom: 0; width: 300vw; background: linear-gradient(90deg, rgb(7 11 26 / .93) 42%, rgb(7 11 26 / .3) 44.5%, transparent 45% 55%, rgb(7 11 26 / .3) 55.5%, rgb(7 11 26 / .93) 58%); transform: translateX(-150vw); animation: sweep 11s ease-in-out infinite alternate; pointer-events: none; transition: translate .35s var(--ease); }
   .foot.away .veil, .foot.held .veil { animation-play-state: paused; } @keyframes sweep { to { transform: translateX(-50vw); } }
   @media (prefers-reduced-motion: reduce) { .veil { transform: translateX(-100vw); } }
-  :global(html[data-docs]) .veil { transform: translateX(-100vw); }
-  :global(html[data-docs]) .belt { width: 100%; overflow-x: auto; }
-  :global(html[data-docs]) .belt ul[aria-hidden] { display: none; }
-  :global(html[data-docs]) .brand:hover .mark { rotate: none; scale: none; }
-  :global(html[data-docs]) .belt a:hover img, :global(html[data-docs]) .lv a:is(:hover, :focus-visible) img { transform: none; }
-  :global(html[data-docs]) .credit .meet:hover :global(i) { translate: none; }
   /* Five links, the two on the right and the button need 1024 px between them; below that the links go into the menu. */
   @media (max-width: 1023px) { .nav, .signin, .mega { display: none; } .menu { display: block; } }
   @media (max-width: 1180px) { .slot { display: none; } } @media (max-width: 380px) { .name { display: none; } }
