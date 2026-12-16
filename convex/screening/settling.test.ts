@@ -548,6 +548,20 @@ describe("another screening's included papers as a source", () => {
     const read = await made.t.query(internal.paperSets.held.page, { userId: made.ids.ann!, workspaceId: made.workspaceId, set: { kind: "screening", jobId }, cursor: null, numItems: 10 });
     expect(read.page).toMatchObject([{ file, pages: 3 }]);
   });
+
+  it("reads the papers that stand another way when asked for them, and the included ones otherwise", async () => {
+    const made = await team(["ann"]);
+    const { jobId, papers } = await started(made, ["ann"], 3);
+    await made.t.run(async (ctx) => {
+      await ctx.db.patch("screeningResults", papers[0]!._id, { result: "include" });
+      await ctx.db.patch("screeningResults", papers[1]!._id, { result: "maybe" });
+      await ctx.db.patch("screeningResults", papers[2]!._id, { result: "exclude" });
+    });
+    const read = async (result?: "maybe" | "exclude") => (await made.t.query(internal.paperSets.held.page, { userId: made.ids.ann!, workspaceId: made.workspaceId, set: { kind: "screening", jobId }, cursor: null, numItems: 10, ...(result && { result }) })).page.map((paper) => paper.paper);
+    expect(await read()).toEqual([papers[0]!.paperKey]);
+    expect(await read("maybe")).toEqual([papers[1]!.paperKey]);
+    expect(await read("exclude")).toEqual([papers[2]!.paperKey]);
+  });
 });
 
 describe("a search through a reviewer's queue", () => {

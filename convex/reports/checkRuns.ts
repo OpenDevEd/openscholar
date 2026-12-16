@@ -2,18 +2,34 @@
 // latest run on the PDF it read counts: a run that a new PDF or a later run replaced saves nothing.
 import { v } from "convex/values";
 import { fileRefValidator } from "../files/validators";
-import { internalMutation } from "../lib/functions";
+import { internalMutation, internalQuery } from "../lib/functions";
 import { requireAuth, requireActiveUser } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { taskModels } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
-import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, requireLanding, touch } from "./flow";
+import { OWNERS_ONLY, changing, checkedDetails, detailsOf, mayChange, requireLanding, touch } from "./flow";
 import { RUN_STUCK_MS, changeStageOf, licenceOf, pdfChangeableUntil, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
 import { dropUnlisted, takeSupplements } from "./supplements";
 import { checkNames, checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
 import { changeStageValidator, checkResultValidator, checkResultsValidator, checkValidator, licenceValidator, metadataValidator, runFromValidator } from "./validators";
+
+/**
+ * The details a run reads when a connection sends none (./checks.ts `runForAccess`): the ones kept for the report, or
+ * for a live report the corrections typed so far.
+ */
+export const kept = internalQuery({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string(), changes: v.boolean() },
+  returns: metadataValidator,
+  handler: async (ctx, { userId, workspaceId, key, changes }) => {
+    const report = await changing(ctx, await actorFor(ctx, await requireActiveUser(ctx, userId), workspaceId), key);
+    const details = await detailsOf(ctx, report._id);
+    const metadata = changes ? details.trying : details.metadata;
+    if (!metadata) throw createError("CONFLICT", changes ? "No corrections are kept for this report. Keep them with reports/flow:typeChanges, or give the details as `metadata`." : "This report's details haven't been read from its PDF yet.");
+    return metadata;
+  },
+});
 
 /**
  * Starts a run: the author's corrections are saved before anything runs, so a run that fails keeps them, and the
