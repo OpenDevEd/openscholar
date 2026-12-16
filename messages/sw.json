@@ -8535,6 +8535,7 @@
         "removedCriteria": "{count, plural, =1 {Umeondoa {names}} =2 {Umeondoa {names}} other {Umeondoa vigezo #}}",
         "changedCriteria": "{count, plural, =1 {Umebadilisha {names}} =2 {Umebadilisha {names}} other {Umebadilisha vigezo #}}",
         "guidance": "{count, plural, =1 {Umebadilisha mwongozo wa {names}} =2 {Umebadilisha mwongozo wa {names}} other {Umebadilisha mwongozo wa vigezo #}}",
+        "markedWords": "{count, plural, =1 {Umebadilisha maneno yaliyowekwa alama ya {names}} =2 {Umebadilisha maneno yaliyowekwa alama ya {names}} other {Umebadilisha maneno yaliyowekwa alama ya vigezo #}}",
         "renamedOne": "{was} kuwa {is}",
         "renamedCriteria": "{count, plural, =1 {Umebadilisha jina la {names}} =2 {Umebadilisha majina ya {names}} other {Umebadilisha majina ya vigezo #}}",
         "scoring": "Umebadilisha upimaji",

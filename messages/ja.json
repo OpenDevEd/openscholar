@@ -8534,6 +8534,7 @@
         "removedCriteria": "{count, plural, =1 {{names} を削除} =2 {{names} を削除} other {基準 # 件を削除}}",
         "changedCriteria": "{count, plural, =1 {{names} を変更} =2 {{names} を変更} other {基準 # 件を変更}}",
         "guidance": "{count, plural, =1 {{names} の目安を変更} =2 {{names} の目安を変更} other {基準 # 件の目安を変更}}",
+        "markedWords": "{count, plural, =1 {{names} のマークする語を変更} =2 {{names} のマークする語を変更} other {基準 # 件のマークする語を変更}}",
         "renamedOne": "{was} → {is}",
         "renamedCriteria": "{count, plural, =1 {{names} の名前を変更} =2 {{names} の名前を変更} other {基準 # 件の名前を変更}}",
         "scoring": "採点を変更",

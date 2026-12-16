@@ -63,7 +63,8 @@ import { inWorkspace, useWorkspace as usePageWorkspace, useWorkspaceAction, useW
 import { bringsPdfs, hidingReaders, keptOf, leftOf, leftTotal, personIn, foundTotal, grown, hash, readersOf, eachOf, splitsIn, GROWS, SHORT_NAME_LENGTH, baseTaken, baseTotal, growing, activeReviewers, defaultRule, modelsVoting, defaultScoring, invitedReviewer, modelKey, modelReviewer, modelsOf, paperTotal, peopleOf, personReviewer, shortOf, taken, type Criterion, type Person, type Reviewer, type Screening, type Source, lookOf, inOrder, withTwins, isNamed } from "./data";
 import { useSharing } from "./dialogs";
 import { draftOf, useKept } from "./drafts";
-import { EffectList, JumpLink, NO_PREVIEW, criterionName, effectItems, movesText, pdfsPromised, promisedBy, scoringChanged, widenedBy, type EffectLine, type EffectSection, type EffectsSay, type Move, type Preview } from "./effects";
+import { differencesOf, rangedIn, type Difference, type Field } from "./differences";
+import { EffectList, JumpLink, NO_PREVIEW, criterionName, effectItems, movesText, pdfsPromised, promisedBy, widenedBy, type EffectLine, type EffectSection, type EffectsSay, type Move, type Preview } from "./effects";
 import { useScreeningsCrumb, overviewHref, papersHref, reviewerHref, newHref, sourceLink } from "./links";
 import { workspaceHref } from "@/lib/workspaces/paths";
 import { CommunityTab, DoiTab, OfferRow, PdfFacts, PdfFiles, UploadTab, ZoteroTab } from "./sources";
@@ -117,21 +118,6 @@ const criterionFrom = (question: string, more: { short?: string; terms?: string[
 type Pager = { page: number; canPrevious: boolean; canNext: boolean; hasPages: boolean; previous: () => void; next: () => void; offset: number; items: unknown[]; isStale: boolean };
 
 /** What a screening is set up as: a change here is a change to its settings, which a vote is not. */
-/** The papers of a source a screening asks for: all of it, or a range of it. */
-const scopeOf = (source: Source) => (source.scope === "range" ? source.range.join("-") : "all");
-/** The sources a change asks for other papers of. The draft that is kept, the list of unsaved changes and the save all go by this one test. */
-const rangedIn = (before: Screening, after: Screening) => after.sources.filter((source) => { const was = before.sources.find((one) => one.id === source.id); return was !== undefined && scopeOf(was) !== scopeOf(source); });
-const SETTINGS = ["name", "question", "sources", "criteria", "reviewers", "rule", "scoring", "destination", "living"] as const;
-const settingOf = (screening: Screening, field: (typeof SETTINGS)[number]) =>
-  JSON.stringify(
-    field === "living" ? screening.living?.every
-    : field === "reviewers" ? activeReviewers(screening).map((one) => [one.kind === "model" && one.model ? modelKey(one.model) : one.id, one.discarded ?? null])
-    : field === "sources" ? screening.sources.map((source) => [source.id, scopeOf(source)])
-    : screening[field],
-  );
-// Invitations taken back on Save are a change too: a draft that differs only by them is kept.
-const settingsOf = (screening: Screening) => [...SETTINGS.map((field) => settingOf(screening, field)), JSON.stringify([...(screening.uninviting ?? [])].sort())].join();
-
 /** A criterion as the server takes it: one the form made has no key there yet. */
 const criterionOf = (screening: Screening) => (criterion: Criterion) => {
   const [yes, no, unclear] = screening.scoring.points[criterion.key] ?? [1, 0, 0];
@@ -199,8 +185,8 @@ function setupOf(say: Say, draft: Screening) {
  * What a save changes on a running screening, as the server takes it: only the parts the form changed. The preview
  * of what it does and the save itself are given the same one, so they never differ.
  */
-function changeOf(say: Say, saved: Screening, draft: Screening, recheck: boolean) {
-  const differs = (field: (typeof SETTINGS)[number]) => settingOf(saved, field) !== settingOf(draft, field);
+function changeOf(say: Say, saved: Screening, draft: Screening, differences: Difference[], recheck: boolean) {
+  const differs = (field: Field) => differences.some((one) => one.field === field);
   const [was, is] = [activeReviewers(saved), activeReviewers(draft)];
   const on = (list: Reviewer[], one: Reviewer) => list.some((other) => other.id === one.id);
   const joining = is.filter((one) => !on(was, one));
@@ -271,48 +257,31 @@ function blank(me: Person): Screening {
 
 /** Each change between the saved screening and the form, named, with the part of the form it is in. */
 type Edit = { text: string; section: EffectSection };
-function changesOf({ words, t, effects }: Say, before: Screening, after: Screening): Edit[] {
-  const parts: Edit[] = [];
-  const push = (text: string, section: EffectSection) => parts.push({ text, section });
+const CRITERIA_EDIT = { added: "edit.addedCriteria", removed: "edit.removedCriteria", reworded: "edit.changedCriteria", guided: "edit.guidance", marked: "edit.markedWords" } as const;
+/** The differences (./differences.ts) as the list of changes says them, each with the part of the settings it is in. */
+function changesOf({ words, t, effects }: Say, before: Screening, after: Screening, differences: Difference[]): Edit[] {
   // One or two by name, more as a count.
   const named = (list: string[]) => ({ count: list.length, names: words.listed(list.slice(0, 2)) });
-  const gone = <T extends { id?: string; key?: string }>(a: T[], b: T[]) => a.filter((x) => !b.some((y) => (y.id ?? y.key) === (x.id ?? x.key)));
-  if (before.name !== after.name) push(t("edit.renamed", { name: words.quoted(after.name.trim() || t("untitled")) }), "name");
-  if (before.question !== after.question) push(t("edit.question"), "name");
-  const [newSources, oldSources] = [gone(after.sources, before.sources), gone(before.sources, after.sources)];
-  if (newSources.length) push(t("edit.addedSources", named(newSources.map((source) => source.name))), "papers");
-  if (oldSources.length) push(t("edit.removedSources", named(oldSources.map((source) => source.name))), "papers");
-  const ranged = rangedIn(before, after);
-  if (ranged.length) push(t("edit.rangedSources", named(ranged.map((source) => source.name))), "papers");
-  if (Boolean(before.living) !== Boolean(after.living)) push(after.living ? t("edit.madeLiving") : t("edit.stoppedLiving"), "new-papers");
-  else if (before.living?.every !== after.living?.every) push(t("edit.livingEvery"), "new-papers");
-  const quoted = (list: Criterion[]) => list.map((criterion) => criterionName(effects, criterion));
-  const [newCriteria, oldCriteria] = [gone(after.criteria, before.criteria), gone(before.criteria, after.criteria)];
-  if (newCriteria.length) push(t("edit.addedCriteria", named(quoted(newCriteria))), "criteria");
-  if (oldCriteria.length) push(t("edit.removedCriteria", named(quoted(oldCriteria))), "criteria");
-  const reworded = after.criteria.filter((criterion) => { const was = before.criteria.find((one) => one.key === criterion.key); return was && (was.must !== criterion.must || was.text !== criterion.text); });
-  if (reworded.length) push(t("edit.changedCriteria", named(quoted(reworded))), "criteria");
-  const guided = after.criteria.filter((criterion) => { const was = before.criteria.find((one) => one.key === criterion.key); return was && (was.note ?? "") !== (criterion.note ?? ""); });
-  if (guided.length) push(t("edit.guidance", named(quoted(guided))), "criteria");
-  // A short name that only followed its reworded question is part of that change, not one of its own.
-  const own = (criterion: Criterion) => !isNamed(criterion);
-  const renamed = after.criteria.flatMap((criterion) => { const was = before.criteria.find((one) => one.key === criterion.key); return was && was.short !== criterion.short && !(own(was) && own(criterion)) ? [t("edit.renamedOne", { was: words.quoted(was.short), is: words.quoted(criterion.short) })] : []; });
-  if (renamed.length) push(t("edit.renamedCriteria", named(renamed)), "criteria");
-  if (scoringChanged(before, after)) push(t("edit.scoring"), "criteria");
-  const [was, is] = [activeReviewers(before), activeReviewers(after)];
-  if (gone(is, was).length) push(t("edit.addedReviewers", named(gone(is, was).map((reviewer) => reviewer.name))), "reviewers");
-  if (gone(was, is).length) push(t("edit.removedReviewers", named(gone(was, is).map((reviewer) => reviewer.name))), "reviewers");
-  // When the votes are seen is a change of its own: it settles no paper differently.
-  const { blind: blindBefore, ...ruleBefore } = before.rule;
-  const { blind: blindAfter, ...ruleAfter } = after.rule;
-  if (JSON.stringify(ruleBefore) !== JSON.stringify(ruleAfter)) push(t("edit.rule"), "decided");
-  if (blindBefore !== blindAfter) push(t("edit.seeing"), "decided");
-  if (JSON.stringify(before.destination) !== JSON.stringify(after.destination)) {
-    const renamed = before.destination.kind === "new" && after.destination.kind === "new" && !after.destination.collection;
-    const to = words.collectionName(after);
-    push(words.collectionName(before) === to ? t("edit.destination") : renamed ? t("edit.collectionRenamed", { name: words.quoted(to ?? "") }) : to !== null ? t("edit.goesTo", { name: to }) : t("edit.goesNowhere"), "goes-to");
-  }
-  return parts;
+  const quoted = (list: Criterion[]) => named(list.map((criterion) => criterionName(effects, criterion)));
+  return differences.map((one): Edit => {
+    switch (one.field) {
+      case "name": return { text: t("edit.renamed", { name: words.quoted(after.name.trim() || t("untitled")) }), section: "name" };
+      case "question": return { text: t("edit.question"), section: "name" };
+      case "sources": return { text: t(one.kind === "added" ? "edit.addedSources" : one.kind === "removed" ? "edit.removedSources" : "edit.rangedSources", named(one.sources.map((source) => source.name))), section: "papers" };
+      case "living": return { text: one.kind === "started" ? t("edit.madeLiving") : one.kind === "stopped" ? t("edit.stoppedLiving") : t("edit.livingEvery"), section: "new-papers" };
+      case "criteria":
+        if (one.kind === "renamed") return { text: t("edit.renamedCriteria", named(one.renamed.map(({ was, is }) => t("edit.renamedOne", { was: words.quoted(was.short), is: words.quoted(is.short) })))), section: "criteria" };
+        return { text: t(CRITERIA_EDIT[one.kind], quoted(one.criteria)), section: "criteria" };
+      case "scoring": return { text: t("edit.scoring"), section: "criteria" };
+      case "reviewers": return { text: t(one.kind === "added" ? "edit.addedReviewers" : "edit.removedReviewers", one.kind === "uninvited" ? named(one.emails) : named(one.reviewers.map((reviewer) => reviewer.name))), section: "reviewers" };
+      case "rule": return { text: one.kind === "settling" ? t("edit.rule") : t("edit.seeing"), section: "decided" };
+      case "destination": {
+        const renamed = before.destination.kind === "new" && after.destination.kind === "new" && !after.destination.collection;
+        const to = words.collectionName(after);
+        return { text: words.collectionName(before) === to ? t("edit.destination") : renamed ? t("edit.collectionRenamed", { name: words.quoted(to ?? "") }) : to !== null ? t("edit.goesTo", { name: to }) : t("edit.goesNowhere"), section: "goes-to" };
+      }
+    }
+  });
 }
 /** A list with one item put back where it was. */
 const insertAt = <T,>(list: T[], at: number, item: T) => [...list.slice(0, at), item, ...list.slice(at)];
@@ -527,7 +496,7 @@ export function ScreeningForm({ id }: { id?: string }) {
     // An edit taken back leaves nothing unsaved: a draft that says what is saved, or a new form back to blank, is no draft.
     keep(key, (now) => {
       const made = typeof next === "function" ? next(now ?? origin) : next;
-      return settingsOf(origin) === settingsOf(made) ? undefined : made;
+      return differencesOf(origin, made).length ? made : undefined;
     });
   };
   // Where papers are added from is a tab in the address: each one picked is a step, so Back returns to the tab before.
@@ -574,7 +543,9 @@ export function ScreeningForm({ id }: { id?: string }) {
   const lookCredits = useProtectedQuery(api.screening.held.pdfLook, inWorkspace(workspaceId, {})).data;
 
   // What a save would do to a running screening, counted by the server for the change as it stands: the lines and the moves both read it.
-  const change = saved && draft ? changeOf(say, saved, draft, recheck) : null;
+  // The one test of what is unsaved (./differences.ts): the kept draft, the Settings tab's mark, the bar, the list of changes and the save all go by it.
+  const differences = saved && draft ? differencesOf(saved, draft) : [];
+  const change = saved && draft ? changeOf(say, saved, draft, differences, recheck) : null;
   const changing = change && Object.keys(change).length > 0 ? JSON.stringify(change) : null;
   const moving = saved && change ? movingOf(saved, change) : null;
   const toCount = moving && Object.keys(moving).length > 0 ? JSON.stringify(moving) : null;
@@ -684,7 +655,7 @@ export function ScreeningForm({ id }: { id?: string }) {
   // Kept in the draft, with the other unsaved changes: leaving Settings or undoing Discard keeps them too.
   const uninviting = draft.uninviting ?? [];
   const setUninviting = (next: (now: string[]) => string[]) => setDraft((now) => ({ ...now, uninviting: next(now.uninviting ?? []) }));
-  const edits = saved ? [...changesOf(say, saved, draft), ...(uninviting.length ? [{ text: t("edit.removedReviewers", { count: uninviting.length, names: words.listed(uninviting.slice(0, 2)) }), section: "reviewers" as EffectSection }] : [])] : [];
+  const edits = saved ? changesOf(say, saved, draft, differences) : [];
   const dirty = edits.length > 0;
   // Paused models read nothing until someone resumes them: their rows and the cost say so.
   const paused = Boolean(saved?.paused && !saved.finishedAt && models.length);
