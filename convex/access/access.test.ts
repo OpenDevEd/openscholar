@@ -350,6 +350,25 @@ it("changes every paper of a set in one call and puts the change back", async ()
   expect(await send(w, "", { operation: "change_papers", workspaceId: w.own, requestId: "rate-2", args: { papers: "saved", do: "rate" } }, token)).toMatchObject({ status: 400, action: { name: "change_papers", arguments: found.arguments } });
 });
 
+it("changes the papers of a screening that stand one way, the included ones unless it says", async () => {
+  const w = await setup();
+  setupScreeningWorkpool(w.t);
+  const token = await issue(w, ["read", "organize"]);
+  const { jobId } = await w.t.mutation(internal.screening.screenings.open, { userId: w.authorId, workspaceId: w.own, author: "user", name: "Tutoring", criteria: [{ text: "Is it a trial?", must: true }],
+    rule: { each: 1, settle: "one", blind: "after" }, sources: [{ set: { kind: "saved" }, name: "Saved papers" }], people: [w.authorId], models: [], saveTo: { kind: "none" } });
+  const { papers } = await give(w.t, jobId, 0, [paper(1), paper(2), paper(3)]);
+  await w.t.run(async (ctx) => {
+    await ctx.db.patch("screeningResults", papers[0]!._id, { result: "include" });
+    await ctx.db.patch("screeningResults", papers[1]!._id, { result: "maybe" });
+  });
+  const saved = async () => (await w.t.run((ctx) => ctx.db.query("libraryItems").collect())).map((item) => item.paperKey).sort();
+  const save = (set: object, requestId: string) => send(w, "", { operation: "change_papers", workspaceId: w.own, requestId, args: { papers: { kind: "screening", jobId, ...set }, do: "save" } }, token);
+  expect(await save({ result: "maybe" }, "unsure")).toMatchObject({ status: 200, result: { papers: 1, made: 1 } });
+  expect(await saved()).toEqual(["openalex:W2"]);
+  expect(await save({}, "included")).toMatchObject({ status: 200, result: { papers: 1, made: 1 } });
+  expect(await saved()).toEqual(["openalex:W1", "openalex:W2"]);
+});
+
 it("keeps a connection limited to some workspaces out of communities and workspaces it wasn't given", async () => {
   const w = await setup();
   const token = await issue(w, ["read", "screen", "people", "communities"]);

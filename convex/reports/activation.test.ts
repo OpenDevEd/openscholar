@@ -505,6 +505,8 @@ describe("activating a report", () => {
     expect(await world.t.action(internal.reports.activation.activateForAccess, { ...acting, key, payWith: "card", price: 10, expect: 10, otherCard: true })).toEqual({ url: CHECKOUT });
     // A later conversation finds the page the person was given, and why the report won't change.
     expect(await world.t.query(internal.reports.activation.termsForAccess, { ...acting, key })).toMatchObject({ paying: { until: null }, pending: { url: CHECKOUT, checkout: true } });
+    // Reading the report says so too, before anything is tried on it.
+    expect((await world.author.query(api.reports.flow.get, { workspaceId: world.own, key }))).toMatchObject({ report: { stage: "ready", paying: { until: null } } });
     await expect(world.t.mutation(internal.reports.flow.goToForAccess, { ...acting, key, step: "details" })).rejects.toMatchObject(refused("CONFLICT"));
     await world.t.action(internal.reports.activation.cancelPaymentForAccess, { ...acting, key });
     vi.unstubAllGlobals();
@@ -512,6 +514,7 @@ describe("activating a report", () => {
     expect(await world.t.query(internal.reports.activation.termsForAccess, { ...acting, key })).toMatchObject({ paying: null, pending: null });
     await world.t.mutation(internal.reports.flow.goToForAccess, { ...acting, key, step: "details" });
     expect(await row(world.t, key)).toMatchObject({ step: "details" });
+    expect((await world.author.query(api.reports.flow.get, { workspaceId: world.own, key }))).not.toHaveProperty("report.paying");
   });
 
   it("opens one payment at a time: a second report waits while the workspace's first is unpaid, and neither is given up while it is being settled", async () => {

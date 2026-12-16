@@ -49,7 +49,7 @@ export const ASSISTANT_ONLY = /\basks? the person\b|\bperson is (?:asked|shown)\
 
 /** What a connection reads after a registered action's description: where the actions only it runs pick up from it. */
 const ALSO: Record<string, string> = {
-  "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. reports/activation:terms says how its payment stands: whether one is under way, and the page it waits on.",
+  "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. With `paying`, reports/activation:terms gives the page that payment waits on, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again.",
 };
 
 type Listed = { path: string; description: string; operation: Pick<Operation, "needs" | "write" | "policy">; args: () => string; spends: boolean; othersSee: boolean; undo: boolean; condition?: string };

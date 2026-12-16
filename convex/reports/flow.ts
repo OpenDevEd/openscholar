@@ -574,7 +574,8 @@ export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedM
     path: "reports/flow:saveDetails",
     description:
       "Saves corrections to the details read from a report's PDF (title, authors, abstract, dates, references and the rest), while its details are open. `changes` holds only the fields to change; the rest stay as they are. `pdfAt` is `pdf.at` from reports/flow:get: details typed over another PDF's are dropped. " +
-      "Saves nothing, without an error, once the checks have started or the PDF was replaced: read the report again. A title may be saved empty; the checks are what need one. " +
+      "Answers whether it saved: false, with nothing changed, once the checks have started or the PDF was replaced, when the report is to be read again. One at its checks, or past them and not yet live, opens its details again with reports/flow:goTo. " +
+      "A title may be saved empty; the checks are what need one. The PDF itself is never changed by this: what it prints stays as it was uploaded. " +
       LISTED_DETAILS,
   },
   args: {
@@ -584,22 +585,23 @@ export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedM
     /** The PDF the details were read from, by when it was uploaded. */
     pdfAt: v.number(),
   },
-  returns: v.null(),
+  /** Whether it saved: a page's save that arrives too late is dropped without a word, and a connection is told. */
+  returns: v.boolean(),
   handler: async (ctx, actor, { key, changes, pdfAt }) => {
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     // Until the checks start: a save that arrives after them changes nothing, while one that arrives just after its
     // author stepped back to the PDF or the DOI is still theirs to keep. Nor does one typed over another PDF's details
     // change anything, as a tab left open across a new upload would send.
-    if (report.step === "done" || report.run || report.pdf?.at !== pdfAt) return null;
+    if (report.step === "done" || report.run || report.pdf?.at !== pdfAt) return false;
     const details = await detailsOf(ctx, report._id);
-    if (!details.metadata) return null;
+    if (!details.metadata) return false;
     const metadata = await takeSupplements(ctx, report, actor.userId, keptDetails(withFoundDois({ ...details.metadata, ...changes }, details.metadata), licenceOf(report)));
     await ctx.db.patch("reportDetails", details._id, { metadata });
     await dropUnlisted(ctx, report._id, metadata);
     // Changed, its checks run again before it goes on.
     await touch(ctx, report, { title: metadata.title.trim() || undefined, reopened: undefined });
-    return null;
+    return true;
   },
 });
 
@@ -1175,6 +1177,8 @@ const reportValidator = v.object({
   correction: v.optional(v.object({ metadata: metadataValidator, results: plainResults, at: v.number(), request: v.optional(v.object({ comment: v.string(), at: v.number() })), declined: v.optional(v.object({ at: v.number(), note: v.optional(v.string()) })) })),
   activatedAt: v.optional(v.number()),
   correctedAt: v.optional(v.number()),
+  /** A payment for it is under way (`paymentOf`), and it can't change until that is answered. */
+  paying: v.optional(v.object({ until: v.union(v.number(), v.null()) })),
 });
 
 const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ model: _model, ...result }) => result);
@@ -1188,7 +1192,8 @@ export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
     "One of the workspace's reports on Openscholar, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved; `reservedDoi` where its author chose another, and `doiEdit` for what of it they may change), its details as they are now, " +
-    "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
+    "what each check said, and a reviewer's note. `step` is the step it is at: doi, upload, details, or done once its checks have run. One taken back from its checks keeps its stage until something in it changes (`reopened`). `paying` is there while a payment for it is under way, and it can't change until that is answered: `until` null waits on the person to pay, and a time is when the bank's answer is due at the latest. " +
+    "`registration` says which registrars take it (Crossref, Zenodo), `deposit` how far its record at Crossref has got and `archive` its copy at Zenodo, each none until it is live; `archiveIn` is whose Zenodo account holds that copy. `lookup` is how far the search for its references' DOIs has got, `doiBack` whether it can go back to the DOI it was reserved, and `canSignAgain` whether its agreement can be signed again with other choices. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),
   run: async (ctx, actor, { key }) => {
@@ -1204,6 +1209,8 @@ export const getAction = defineUserQuery({
     const details = await detailsOf(ctx, report._id);
     const { correction } = details;
     const settings = await reportSettings(ctx, report.workspaceId);
+    // Only one not yet live is paid for.
+    const paying = report.activatedAt === undefined ? await paymentOf(ctx, report._id) : null;
     return {
       report: {
         ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
@@ -1211,6 +1218,7 @@ export const getAction = defineUserQuery({
         ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
         ...(report.landing && { landing: report.landing }),
         canSignAgain: report.ownerId === actor.userId && canSignAgain(report),
+        ...(paying && { paying }),
         doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
         doiBack: mayChange(actor, report) && doiBackOf(report),
         doiTaken: !!report.doiTaken && report.doiTaken === report.doi,

@@ -161,7 +161,7 @@ Each replaces a line of the draft below, which is kept as written.
 | `find` | Actions by a few words, each with what it does, its arguments, the permission it needs, and whether it spends credits, is seen by others or can be undone. Returns only what this connection can run. | `found()` in `convex/assistant/tools.ts` |
 | `run` | One action by name. `{"operation": …}` as today stays valid, so old installations keep working. | `runAction()` in `convex/lib/assistantTools.ts` |
 | `run_many` | The same change to many records, as one change with one undo. | `convex/assistant/bulk.ts` |
-| `change_papers` | One change to a whole set of papers (a query's results, a saved search, a collection, a screening's included papers) without reading them first. | `convex/assistant/bulkPapers.ts` |
+| `change_papers` | One change to a whole set of papers (a query's results, a saved search, a collection, a screening's papers that stand one way, the included ones unless it says) without reading them first. | `convex/assistant/bulkPapers.ts` |
 
 ### The helper
 

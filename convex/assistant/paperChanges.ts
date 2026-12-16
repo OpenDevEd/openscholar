@@ -15,6 +15,7 @@ import { readSearchRun, readSearchWorks, type SearchSnapshot } from "../paperSet
 import { PAPERS_A_READ, SCREENING_FIELDS, keptByRating, searchPapers, spender, toPaper, type SavedSearchRequest, type SearchPaper, type Work } from "../paperSets/search";
 import { parsePaperKey, toPaperKey } from "../../lib/papers/paper-ref";
 import { isOwnId } from "../../lib/search/source";
+import { RESULTS, type Result } from "../../lib/screening/rules";
 
 /**
  * Papers one bulk change takes at most, whatever the person's plan allows (`bulk_papers`):
@@ -41,7 +42,7 @@ export const changePapersSchema = () =>
       z.object({ kind: z.literal("search"), searchId: z.string() }),
       z.object({ kind: z.literal("collection"), collectionId: z.string() }),
       z.object({ kind: z.literal("saved") }),
-      z.object({ kind: z.literal("screening"), jobId: z.string() }),
+      z.object({ kind: z.literal("screening"), jobId: z.string(), result: z.enum(RESULTS).nullish() }),
       z.object({ kind: z.literal("ids"), ids: z.array(z.string()) }),
     ]),
     first: z.number().nullish(),
@@ -57,12 +58,13 @@ export const changePapersSchema = () =>
  */
 export const changePapersTakes = (search: string) =>
   `\`papers\` is the set: what a query finds ({kind: "query", query, filters}, where filters are the settings ${search} takes, such as {minCitations: 11}), a saved search's results ({kind: "search", searchId}), ` +
-  'a collection ({kind: "collection", collectionId}), every saved paper ({kind: "saved"}), a screening\'s included papers ({kind: "screening", jobId}), or papers you name ({kind: "ids", ids}). ' +
+  'a collection ({kind: "collection", collectionId}), every saved paper ({kind: "saved"}), a screening\'s papers ({kind: "screening", jobId}: the included ones, or with `result` the ones that stand as "maybe", "exclude", "conflict" or "waiting"), ' +
+  'or papers you name ({kind: "ids", ids}: each a paper\'s key as a list gives it, such as openalex:W2741809807, or its OpenAlex ID). ' +
   "`first` and `last` say which of the set, counting from 1. Left out, it is the whole set. One change takes as many papers as the person's plan allows; a set or range past that is refused, with the number. " +
   '`do` is what happens to each paper: "save" to the library (with `collectionId`, into that collection too), "collect" into `collectionId`, "uncollect" out of `collectionId`, "remove" from the library, or "rate" with `rating`.';
 /** The schema above written as a type, which is how a connection reads an action's arguments (lib/actionSchema.ts). */
 export const CHANGE_PAPERS_ARGUMENTS =
-  '{ papers: { kind: "query", query?: string, filters?: Record<string, any> } | { kind: "search", searchId: string } | { kind: "collection", collectionId: string } | { kind: "saved" } | { kind: "screening", jobId: string } | { kind: "ids", ids: string[] }, ' +
+  '{ papers: { kind: "query", query?: string, filters?: Record<string, any> } | { kind: "search", searchId: string } | { kind: "collection", collectionId: string } | { kind: "saved" } | { kind: "screening", jobId: string, result?: "include" | "maybe" | "exclude" | "conflict" | "waiting" } | { kind: "ids", ids: string[] }, ' +
   'first?: number, last?: number, do: "save" | "collect" | "uncollect" | "remove" | "rate", collectionId?: string, rating?: number }';
 /** A set of papers, as change_papers names it. A query comes with the filters research/papers:search takes. */
 export type PaperSet =
@@ -70,7 +72,7 @@ export type PaperSet =
   | { kind: "search"; searchId: string }
   | { kind: "collection"; collectionId: string }
   | { kind: "saved" }
-  | { kind: "screening"; jobId: string }
+  | { kind: "screening"; jobId: string; result?: Result | null }
   | { kind: "ids"; ids: string[] };
 export type ChangePapers = { papers: PaperSet; first?: number | null; last?: number | null; do: "save" | "collect" | "uncollect" | "remove" | "rate"; collectionId?: string | null; rating?: number | null };
 
@@ -101,7 +103,7 @@ async function readPieces(first: number, last: number, enough: number, piece: (f
 /**
  * The set's papers `first` to `last` (from 1), in its own order: a query's and a saved
  * search's as their results list them, a collection's and the library's newest saved first, a
- * screening's included papers in the order it took them. Left out, they are the whole set.
+ * screening's papers that stand one way, the included ones unless it says, in the order it took them. Left out, they are the whole set.
  * Either way no more than the person's plan changes in one go (`bulk_papers`): a range or set
  * past it is refused, read no further than one paper past it. Papers named by ID or key come as
  * OpenAlex has them, or from elsewhere as the library holds them. Each page read from OpenAlex
@@ -166,7 +168,7 @@ export async function papersOf(ctx: ActionCtx, { userId, workspaceId }: InWorksp
   } else {
     const held = set.kind === "collection" ? { kind: set.kind, collectionId: set.collectionId as Id<"collections"> } : set.kind === "screening" ? { kind: set.kind, jobId: set.jobId as Id<"screeningJobs"> } : { kind: "saved" as const };
     papers = await readPieces(first, last, enough, async (from, to, resume) => {
-      const read = await heldPapers(ctx, { userId, workspaceId }, held, { first: from, last: to }, resume);
+      const read = await heldPapers(ctx, { userId, workspaceId }, held, { first: from, last: to }, resume, undefined, set.kind === "screening" ? (set.result ?? undefined) : undefined);
       return { papers: read.papers, taken: to - from + 1, ended: !read.resume, ...(read.resume ? { resume: read.resume } : {}) };
     });
   }

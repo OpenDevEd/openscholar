@@ -149,7 +149,10 @@ it("publishes via the device connection from agreement through upload, checks an
     const { _id: reportId, pdf } = await row(w.t, key);
     await w.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 12, metadata: details() });
     const report = await read();
-    await call("reports/checks:run", { key, from: { pdfAt: report.pdf.at }, metadata: report.metadata, locale: "en-US" });
+    // Given no details, the checks read the ones kept: a connection that changed one field needn't send every other back.
+    expect(await call("reports/flow:saveDetails", { key, pdfAt: report.pdf.at, changes: { keywords: ["Dagbani"] } })).toBe(true);
+    await call("reports/checks:run", { key, from: { pdfAt: report.pdf.at }, locale: "en-US" });
+    expect((await read()).metadata).toMatchObject({ title: report.metadata.title, keywords: ["Dagbani"] });
     expect(await call("reports/activation:estimate", { key, payWith: "balance" })).toMatchObject({ price: 0, due: 0, checkout: false });
     expect((await read()).stage).toBe("ready");
     vi.stubEnv("AUTUMN_URL", "https://autumn.test");
