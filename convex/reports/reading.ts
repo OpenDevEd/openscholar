@@ -72,6 +72,20 @@ export const read = internalAction({
       await ctx.runMutation(next ? internal.reports.nextPdf.finish : internal.reports.readingState.finish, { reportId, at });
       return null;
     }
+    // A PDF that came without a picture of its first page, as a connection's does, gets one drawn here, before the
+    // reading that takes a while, so its card shows it soon. One that can't be drawn or kept leaves the report its
+    // title page, and the reading goes on.
+    if (!job.pictured) {
+      try {
+        const drawn = await (await import("./cover")).firstPage(await bytes());
+        if (drawn) {
+          const file = await keepFile(ctx, drawn.picture, { name: `${job.name.replace(/\.pdf$/i, "")}-page-1.jpg`, contentType: "image/jpeg", purpose: "report-cover" });
+          await ctx.runMutation(internal.reports.readingState.pictured, { reportId, at, file, shape: drawn.shape, ...(next && { next }) });
+        }
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-cover-unkept", reportId, error: String(error).slice(0, 300) }));
+      }
+    }
     // Built from its pieces as the extraction does, so a line break in the PDF is a break, not two words run together.
     // A page Openscholar added before is its own text, not the report's: the reader and the checks are given the rest.
     const texts = opened.pages.map((page) => buildPageTextFromItems(page.items).text);

@@ -191,7 +191,7 @@ export const reviewerPage = internalQuery({
 /** The new PDF to read, as ./readingState.ts `begin` gives one; null once another replaced it or it was given up. */
 export const begin = internalQuery({
   args: { reportId: v.id("reports"), at: v.number() },
-  returns: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), doi: v.string(), signer: v.string(), line: v.string(), added: v.boolean(), stamped: v.boolean(), original: v.optional(fileRefValidator), series: v.string(), publisher: v.string(), held: v.optional(metadataValidator), byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), kept: v.boolean() })),
+  returns: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), doi: v.string(), signer: v.string(), line: v.string(), added: v.boolean(), stamped: v.boolean(), original: v.optional(fileRefValidator), series: v.string(), publisher: v.string(), held: v.optional(metadataValidator), byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), kept: v.boolean() , pictured: v.boolean() })),
   handler: async (ctx, { reportId, at }) => {
     const report = await ctx.db.get("reports", reportId);
     const pdf = report?.nextPdf;
@@ -201,7 +201,7 @@ export const begin = internalQuery({
     const series = await seriesFor(ctx, report);
     // The page Openscholar adds prints the details the report has; the ones read from the new PDF are only offered.
     const held = (await detailsOf(ctx, reportId)).metadata;
-    return { file: pdf.file, name: pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: !report.bylineOff && pdf.bylineBy === "added", stamped: false, series: series.name, publisher: series.publisher, ...(held && { held }), byline: !report.bylineOff && settings.checks.some((check) => check.id === BYLINE_CHECK && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept: false };
+    return { file: pdf.file, name: pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: !report.bylineOff && pdf.bylineBy === "added", stamped: false, series: series.name, publisher: series.publisher, ...(held && { held }), byline: !report.bylineOff && settings.checks.some((check) => check.id === BYLINE_CHECK && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept: false, pictured: !!report.nextCover };
   },
 });
 

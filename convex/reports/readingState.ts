@@ -20,11 +20,12 @@ import { bylineTroubleValidator, mismatchValidator, licenceValidator, lookupTitl
 import type { Doc, Id } from "../_generated/dataModel";
 import type { FileRef } from "../files/validators";
 import { licenceOf, pdfChangeableUntil, type Licence, type Metadata } from "../../lib/reports/report";
+import { isCoverShape } from "../../lib/papers/cover";
 
 /** The PDF to read and the model that reads it; null when a newer PDF replaced it or the report is past its details. */
 export const begin = internalQuery({
   args: { reportId: v.id("reports"), at: v.number() },
-  returns: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), doi: v.string(), signer: v.string(), /** The report's byline, and whether its author has Openscholar add it to the PDF on a last page. */ line: v.string(), added: v.boolean(), /** Its last page is one Openscholar added before. */ stamped: v.boolean(), /** The PDF as its author uploaded it, kept beside a stamped one. */ original: v.optional(fileRefValidator), /** The series the report is published in, who publishes it, and the details it keeps, which that page prints. */ series: v.string(), publisher: v.string(), held: v.optional(metadataValidator), /** The line the byline check looks for in the PDF; null while that check is switched off. */ byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), /** The report has details already, from the PDF this one replaces: they are kept, and this one's aren't read. */ kept: v.boolean() })),
+  returns: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), doi: v.string(), signer: v.string(), /** The report's byline, and whether its author has Openscholar add it to the PDF on a last page. */ line: v.string(), added: v.boolean(), /** Its last page is one Openscholar added before. */ stamped: v.boolean(), /** The PDF as its author uploaded it, kept beside a stamped one. */ original: v.optional(fileRefValidator), /** The series the report is published in, who publishes it, and the details it keeps, which that page prints. */ series: v.string(), publisher: v.string(), held: v.optional(metadataValidator), /** The line the byline check looks for in the PDF; null while that check is switched off. */ byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), /** The report has details already, from the PDF this one replaces: they are kept, and this one's aren't read. */ kept: v.boolean() , /** A picture of its first page came with it, drawn by the browser that uploaded it: one that came with none is drawn by the reading (./cover.ts). */ pictured: v.boolean() })),
   handler: async (ctx, { reportId, at }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.pdf || report.pdf.at !== at || report.step === "done") return null;
@@ -33,7 +34,7 @@ export const begin = internalQuery({
     const held = (await detailsOf(ctx, reportId)).metadata;
     const series = await seriesFor(ctx, report);
     const kept = held !== undefined;
-    return { file: report.pdf.file, name: report.pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: !report.bylineOff && report.pdf.bylineBy === "added", stamped: !!report.pdf.stamped, ...(report.pdf.original && { original: report.pdf.original }), series: series.name, publisher: series.publisher, ...(held && { held }), byline: !report.bylineOff && settings.checks.some((check) => check.id === BYLINE_CHECK && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept };
+    return { file: report.pdf.file, name: report.pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: !report.bylineOff && report.pdf.bylineBy === "added", stamped: !!report.pdf.stamped, ...(report.pdf.original && { original: report.pdf.original }), series: series.name, publisher: series.publisher, ...(held && { held }), byline: !report.bylineOff && settings.checks.some((check) => check.id === BYLINE_CHECK && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept, pictured: !!report.cover };
   },
 });
 
@@ -127,6 +128,25 @@ export const finish = internalMutation({
     // Whoever uploaded it hears its details are ready if they have left: asked once a page closed without a word has
     // dropped out of the report's room.
     if (pdf.by) await ctx.scheduler.runAfter(AWAY_MS, internal.reports.readingState.mailIfAway, { reportId, at, ...(unread && { unread }) });
+    return null;
+  },
+});
+
+/**
+ * Keeps the picture a reading drew of a PDF's first page (./cover.ts), for the PDF it was drawn from: the report's own,
+ * or with `next` a live report's new one. A PDF replaced meanwhile, or a report that has a picture, gives it up: a
+ * PDF read again keeps the picture it had (./flow.ts `readPdfAgain`).
+ */
+export const pictured = internalMutation({
+  args: { reportId: v.id("reports"), at: v.number(), next: v.optional(v.boolean()), file: v.id("storedFiles"), shape: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { reportId, at, next, file, shape }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const [pdf, has] = next ? [report?.nextPdf, report?.nextCover] : [report?.pdf, report?.cover];
+    if (!report || pdf?.at !== at || has) return void (await forget(ctx, file));
+    const cover = { file, at, ...(isCoverShape(shape) && { shape }) };
+    await keepFor(ctx, reportId, file);
+    await ctx.db.patch("reports", reportId, next ? { nextCover: cover } : { cover });
     return null;
   },
 });

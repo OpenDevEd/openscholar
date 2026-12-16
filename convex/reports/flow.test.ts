@@ -513,6 +513,24 @@ describe("a report's PDF", () => {
     expect((await read(world.author, world.own, key)).coverUrl).toEqual(expect.any(String));
   });
 
+  it("wears the picture its reading drew when none came with it, and gives up one drawn of an older PDF or after another picture", async () => {
+    const world = await setup();
+    const { key, reportId, pdfAt } = await atDetails(world);
+    const drawn = async (at: number) => {
+      const file = await uploaded(world, { bytes: 9, purpose: "report-cover" });
+      await world.t.mutation(internal.reports.readingState.pictured, { reportId, at, file, shape: 0.7 });
+      return file;
+    };
+    const cover = async () => (await row(world.t, key)).cover?.file;
+    expect(await fileRow(world, await drawn(pdfAt - 1))).toBeNull();
+    expect(await cover()).toBeUndefined();
+    const kept = await drawn(pdfAt);
+    expect(await cover()).toBe(kept);
+    expect((await read(world.author, world.own, key)).coverUrl).toEqual(expect.any(String));
+    expect(await fileRow(world, await drawn(pdfAt))).toBeNull();
+    expect(await cover()).toBe(kept);
+  });
+
   it("says when it couldn't be opened, and when its details couldn't be read", async () => {
     const world = await setup();
     const { key, reportId, pdfAt } = await atDetails(world);

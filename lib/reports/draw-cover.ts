@@ -1,10 +1,9 @@
-// A picture of a report's first page, drawn by the browser that uploads its PDF and kept beside it. A community
-// draws its covers the same way on its server (new-el's src/lib/admin/pdf-read.mjs): pdf.js renders page 1 on a canvas.
+// A picture of a report's first page, drawn by the browser that uploads its PDF and kept beside it. A PDF that comes
+// without one, as a connection's does, gets the same picture from the server that reads it (convex/reports/cover.ts).
+// A community draws its covers the same way on its server (new-el's src/lib/admin/pdf-read.mjs): pdf.js renders page 1 on a canvas.
 
+import { COVER_QUALITY, COVER_WIDTH } from "@/lib/papers/cover";
 import { pdfAssets } from "@/lib/pdf-assets";
-
-/** Wide enough for the cover at twice its largest size on a page (200 px). */
-const COVER_WIDTH = 800;
 
 /** The PDF's first page as a JPEG with its shape (width over height), or null when it can't be drawn: the report then keeps its title page. */
 export async function drawCover(file: File): Promise<{ picture: Blob; shape: number } | null> {
@@ -20,7 +19,7 @@ export async function drawCover(file: File): Promise<{ picture: Blob; shape: num
       canvas.width = COVER_WIDTH;
       canvas.height = Math.max(1, Math.round(viewport.height));
       await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport }).promise;
-      const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", COVER_QUALITY));
       return picture ? { picture, shape: canvas.width / canvas.height } : null;
     } finally {
       await task.destroy();
