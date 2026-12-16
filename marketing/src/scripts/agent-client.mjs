@@ -69,13 +69,11 @@ function openBrowser(link) {
 }
 
 // Never overwrite an unrelated guide or edits made since our last installation.
-// The guide's commands are written with this connection's own agent ID, so they run as they stand.
-async function syncSkills(site, state, persist, agent) {
+async function syncSkills(site, state, persist) {
   const { status, data } = await request(site + "/skills/current.json");
   if (status !== 200 || !Array.isArray(data?.skills)) fail("Could not download skills.");
-  for (const { slug, text: served, previous } of data.skills) {
-    if (!/^openscholar(-[a-z-]+)?$/.test(slug) || typeof served !== "string") fail("Invalid skill.");
-    const text = served.replaceAll("YOUR_ID", agent);
+  for (const { slug, text, previous } of data.skills) {
+    if (!/^openscholar(-[a-z-]+)?$/.test(slug) || typeof text !== "string") fail("Invalid skill.");
     const dir = join(state.skills, slug);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const file = join(dir, "SKILL.md");
@@ -412,7 +410,7 @@ async function run(app, site, release) {
     if (!uses || due(state)) {
       try {
         const known = state.latest;
-        if (state.skills) await syncSkills(site, state, persist, agent);
+        if (state.skills) await syncSkills(site, state, persist);
         if (!uses) console.log(JSON.stringify({ skills: state.skills, next: "node " + process.argv[1] + " brief --agent " + agent }));
         const notice = behind(state, site);
         if (notice && (!uses || state.latest !== known)) console.error(notice);

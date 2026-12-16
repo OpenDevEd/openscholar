@@ -46,7 +46,7 @@ include("extraction/queries", "listJobs countJobs getJobDetails listJobResults c
 include("extraction/queries/costs", "estimateJob", "query", ["read"], "ForAccess");
 include("extraction/queries/costs", "getJobCost", "query", ["read"]);
 include("extraction/start", "extract", "action", ["extract", "spend"], "ForAssistant", true, "spend");
-include("reports/settings", "forAuthors", "query", ["read"], "ForAccess");
+include("reports/settings", "forAuthors", "action", ["read"], "ForAccess", false);
 include("reports/flow", "page get starts counts", "query", ["read"]);
 include("reports/flow", "agreement", "query", ["read"], "ForAccess");
 include("reports/flow", "sign", "mutation", ["prepare", "sign"], "ForAccess");

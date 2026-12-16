@@ -9,8 +9,9 @@ import { internalQuery as accessQuery } from "../lib/functions";
 import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, type Identifiers } from "../../lib/reports/identifiers";
 import { agreementProblem } from "../../lib/reports/agreement";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
+import { internalAction } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
@@ -497,6 +498,14 @@ const forAuthorsDefinition = {
   },
 };
 export const forAuthors = query({ args: forAuthorsArgs.fields, returns: forAuthorsDefinition.returns, handler: forAuthorsDefinition.handler });
+const forAuthorsAsArgs = { ...forAuthorsArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") };
+const forAuthorsOut = v.object({ ...forAuthorsDefinition.returns.fields, taking: takingValidator });
+/** That, as the person a connection acts for. */
+export const forAuthorsAs = accessQuery({
+  args: forAuthorsAsArgs,
+  returns: forAuthorsDefinition.returns,
+  handler: async (ctx, { userId, ...args }) => forAuthorsDefinition.handler(await accessContext(ctx, userId), args),
+});
 export const forAuthorsForAccess = forConnections(
   {
     path: "reports/settings:forAuthors",
@@ -505,12 +514,13 @@ export const forAuthorsForAccess = forConnections(
       "`taking` is that rule read now: whether a new report can be started, and a draft carried on. It is `open`, with `until` when that next ends (the day's hours or the closing date, null with no end), or not, with `why`: off, notYet (it opens `at`), ended (`at`), between (outside the day's hours, which next start `at`) or full (a place opens again at `reopensAt`, null for never). Its times are milliseconds since 1970. " +
       "`agreement` is what the author signs: its `text`, which they read first, and its `version`, which reports/flow:sign takes.",
   },
-  accessQuery({
-  args: { ...forAuthorsArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
-  returns: v.object({ ...forAuthorsDefinition.returns.fields, taking: takingValidator }),
-  handler: async (ctx, { userId, ...args }) => {
-    const settings = await forAuthorsDefinition.handler(await accessContext(ctx, userId), args);
-    // The page reads the rule with its own clock. A connection's call is answered once, so it is read here.
+  internalAction({
+  args: forAuthorsAsArgs,
+  returns: forAuthorsOut,
+  handler: async (ctx, args): Promise<Infer<typeof forAuthorsOut>> => {
+    const settings: Infer<typeof forAuthorsDefinition.returns> = await ctx.runQuery(internal.reports.settings.forAuthorsAs, args);
+    // The page reads the rule with its own clock. A connection's call is answered once, so the clock is read here, in
+    // an action: a query's answer is kept until its records change, and would go on saying what was true then.
     return { ...settings, taking: takingOf(settings.intake, settings.nths, Date.now()) };
   },
 }));

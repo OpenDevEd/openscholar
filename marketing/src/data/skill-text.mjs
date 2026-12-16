@@ -22,7 +22,8 @@ this connection reaches, what it may do, how Openscholar is laid out, and how to
 
     ${run} brief --agent YOUR_ID
 
-\`--agent YOUR_ID\` names your connection, by the agent ID it was set up with. The same helper does the rest:
+YOUR_ID is the agent ID your connection was set up with. A command without \`--agent\` names the
+IDs set up on this machine. The same helper does the rest:
 
 - \`find <a few words>\` returns the actions that match, each with what it does, its arguments and
   what its choices mean. With no words it lists every action this connection can run.

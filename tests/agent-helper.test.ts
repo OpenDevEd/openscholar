@@ -80,10 +80,9 @@ it("resumes one device, saves the exchange before verification, updates only its
     };
     expect(await Promise.all([call(), call()])).toEqual([200, 200]);
     await rm(lock);
-    // The guide's commands are written with this connection's own agent ID.
-    version = "2 --agent YOUR_ID";
+    version = "2";
     await run("connect", "--skills-dir", skills + "/");
-    expect(await readFile(guide, "utf8")).toBe("2 --agent codex");
+    expect(await readFile(guide, "utf8")).toBe("2");
     await writeFile(guide, "local edit");
     version = "3";
     await run("connect");
