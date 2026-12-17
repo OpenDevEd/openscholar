@@ -9,6 +9,7 @@
 // is one of two real ones (samples.ts). Every screen is drawn with the flow's own parts.
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -57,6 +58,7 @@ import { CHECK_SAID, DEFAULT_LICENCE, SIGNER_NAME_MAX, fileAccessOf, fullTitle, 
 import { bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
+import { useCurrentWorkspace, useWorkspaces } from "@/components/workspaces/parts";
 import { OFFER, type Mode, type Offer } from "./place";
 import { SAMPLES, SAMPLE_IDS, type Sample, type SampleId } from "./samples";
 
@@ -112,7 +114,15 @@ export function PublishMock() {
   const basics = useQuery(api.reports.settings.forAuthors, useWorkspaceScope());
   const [place, setPlace] = useQueryStates(PLACE, { history: "push" });
   const t = useTranslations("publishReports.flow");
-  if (!basics) {
+  // All a first screen shows is read before it is shown, as the flow's own page waits: the workspaces someone may
+  // publish for and what their balance pays, so neither arrives in a screen already up.
+  const { isLoaded, isSignedIn } = useUser();
+  const workspaceId = useWorkspace();
+  const [now] = useState(() => Math.floor(Date.now() / 60_000) * 60_000);
+  const { data: starts } = useProtectedQuery(api.reports.flow.starts, inWorkspace(workspaceId, { now }));
+  const workspaces = useWorkspaces();
+  const current = useCurrentWorkspace();
+  if (!basics || !isLoaded || (isSignedIn && (starts === undefined || workspaces.list === undefined || current === undefined))) {
     return (
       <LibraryPageShell icon={null} title="">
         <ListLoading label={t("publish")} />
@@ -120,19 +130,18 @@ export function PublishMock() {
     );
   }
   // Another report is another walk: everything chosen for the last one goes.
-  return <Flow key={place.report} basics={basics} place={place} setPlace={(next) => void setPlace(next)} />;
+  return <Flow key={place.report} basics={basics} funds={starts ?? NO_FUNDS} place={place} setPlace={(next) => void setPlace(next)} />;
 }
 
-function Flow({ basics, place: { step, report: sampleId, review, later, ...offer }, setPlace }: { basics: Basics; place: Place; setPlace: (next: Partial<Place>) => void }) {
+function Flow({ basics, funds, place: { step, report: sampleId, review, later, ...offer }, setPlace }: { basics: Basics; funds: Funds; place: Place; setPlace: (next: Partial<Place>) => void }) {
   const t = useTranslations("publishReports.flow");
   const format = useFormatter();
   const reduce = useReducedMotion();
   const { user } = useUser();
   const sample: Sample = SAMPLES[sampleId];
   const workspaceId = useWorkspace();
-  const [now] = useState(() => Math.floor(Date.now() / 60_000) * 60_000);
-  const { data: starts } = useProtectedQuery(api.reports.flow.starts, inWorkspace(workspaceId, { now }));
-  const funds: Funds = starts ?? NO_FUNDS;
+  // The day the agreement is dated.
+  const [now] = useState(Date.now);
   const [into, setInto] = useState<Id<"workspaces"> | null>(null);
   const offered = useOffered(into, workspaceId);
 
@@ -275,6 +284,8 @@ function Flow({ basics, place: { step, report: sampleId, review, later, ...offer
                   registrars={{ crossref: true, zenodo: true, docid: sample.heritage !== null }}
                   words={{ title: "Check the details", intro: "Filled in from your PDF. Correct anything that's wrong and add what's missing. The report's page shows all of it." }}
                   onward="Choose how it's shared"
+                  // The files that go with the report, as the flow's own form has them.
+                  supplements={{ key: sample.key }}
                   onBack={() => go("upload")}
                   onRun={async (next) => {
                     setM(next);
@@ -1057,7 +1068,9 @@ const SAMPLE_NAME: Record<SampleId, string> = { heritage: "A report on storytell
 
 /** The mock's own bar, at the foot of the window: what it holds isn't part of the product. */
 export function MockPill({ children, raised = false }: { children: ReactNode; /** Stands above the site's footer, on a page that has one. */ raised?: boolean }) {
-  return (
+  // Drawn on the page itself: inside the card it would ride the card's rise at load, then jump to the window's foot.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     // In the page's own margin under the card, so a step's Back and Next keep the card's foot.
     <div className={cn("pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4", raised ? "bottom-14" : "bottom-1")}>
       <div className="pointer-events-auto flex max-w-full items-center gap-3 overflow-x-auto rounded-full border border-border bg-popover py-1.5 ps-4 pe-1.5 text-sm shadow-lg">
@@ -1066,7 +1079,8 @@ export function MockPill({ children, raised = false }: { children: ReactNode; /*
         </span>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

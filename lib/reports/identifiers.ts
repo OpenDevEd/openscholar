@@ -4,10 +4,11 @@
 import { docidResourceType, type DocidOption } from "@opendeved/doi-sync-core/docid";
 import type { PublicationSecrets, PublicationSettings } from "../../convex/evidenceLibraries/publicationValidators";
 
+// `shape` is each logo's width and height as drawn, so its place is kept before the picture arrives.
 export const SERVICES = {
-  crossref: { name: "Crossref", identifier: "DOI", logo: "/brands/crossref.svg", printable: true },
-  zenodo: { name: "Zenodo", identifier: "DOI", logo: "/brands/zenodo.svg", printable: false },
-  docid: { name: "DOCiD", identifier: "Handle", logo: "/brands/docid.png", printable: "atSigning" },
+  crossref: { name: "Crossref", identifier: "DOI", logo: "/brands/crossref.svg", shape: [200, 68], printable: true },
+  zenodo: { name: "Zenodo", identifier: "DOI", logo: "/brands/zenodo.svg", shape: [220, 80], printable: false },
+  docid: { name: "DOCiD", identifier: "Handle", logo: "/brands/docid.png", shape: [420, 115], printable: "atSigning" },
 } as const;
 export type ServiceId = keyof typeof SERVICES;
 export const SERVICE_IDS = Object.keys(SERVICES) as ServiceId[];

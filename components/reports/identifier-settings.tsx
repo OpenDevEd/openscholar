@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
 import { DIVIDED_ROW, LIST, LOCKED_LOOK, Locked, Segmented, Shut, Zone, useWithinLocked } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
+import { FadeImage } from "@/components/ui/fade-image";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -30,8 +31,14 @@ const CONTROLS = "flex shrink-0 items-center gap-3 max-sm:min-w-0 max-sm:shrink 
 
 /** A service's mark, at the height its row's text needs. */
 export function ServiceMark({ id, className }: { id: ServiceId; className?: string }) {
-  // Crossref's mark is dark letters: on a dark page it gets a white tile. On a light one it needs none, and on a grey row the tile showed as a box.
-  return <img src={SERVICES[id].logo} alt={SERVICES[id].name} className={cn("h-5 w-auto shrink-0", id === "crossref" && "dark:rounded dark:bg-white dark:p-px", className)} />;
+  const [width, height] = SERVICES[id].shape;
+  return (
+    // The frame has the logo's shape from first paint and the picture fades into it, so what follows doesn't slide over when it arrives.
+    <span role="img" aria-label={SERVICES[id].name} className={cn("inline-block h-5 shrink-0", className)} style={{ aspectRatio: `${width} / ${height}` }}>
+      {/* Crossref's mark is dark letters: on a dark page it gets a white tile. On a light one it needs none, and on a grey row the tile showed as a box. */}
+      <FadeImage src={SERVICES[id].logo} className={cn("block size-full", id === "crossref" && "dark:rounded dark:bg-white dark:p-px")} />
+    </span>
+  );
 }
 
 /** What a service adds to a report's price, in a box that works as the Prices boxes above it do. */

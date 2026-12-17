@@ -211,15 +211,26 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
         </ul>
       ) : null}
       {trouble ? <FieldMessage id={`${id}-trouble`} className="pt-0">{trouble}</FieldMessage> : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => input.current?.click()}>
-          <Upload /> {t("upload")}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => commit([...latest.current, { id: crypto.randomUUID(), title: "", description: "", url: "" }])}>
-          <Plus /> {t("addLink")}
-        </Button>
-        {room <= 0 ? <span className="text-xs text-muted-foreground">{t("full", { max: SUPPLEMENTS_MAX })}</span> : null}
-      </div>
+      {/* Where files are dropped or chosen, said at rest: a file dropped anywhere on the section goes up too. Full, it keeps its height and says so. */}
+      <button
+        type="button"
+        disabled={room <= 0}
+        onClick={() => input.current?.click()}
+        className={cn("flex min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed px-4 py-4 text-center transition-colors", room <= 0 ? "border-border" : over ? "border-primary bg-primary/5" : "border-border hover:border-primary/60 hover:bg-muted/50")}
+      >
+        {room <= 0 ? (
+          <span className="text-sm text-muted-foreground">{t("full", { max: SUPPLEMENTS_MAX })}</span>
+        ) : (
+          <>
+            <Upload className="size-5 text-primary" />
+            <span className="text-sm font-medium">{t("drop")}</span>
+            <span className="text-xs text-muted-foreground">{t("dropHint", { max: bytes(UPLOAD_MAX_BYTES["report-supplement"]) })}</span>
+          </>
+        )}
+      </button>
+      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => commit([...latest.current, { id: crypto.randomUUID(), title: "", description: "", url: "" }])}>
+        <Plus /> {t("addLink")}
+      </Button>
       <input
         ref={input}
         type="file"
