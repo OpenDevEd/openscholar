@@ -115,7 +115,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
   });
 
   it("writes into the homepage's team only someone it would show: one written in by hand, or someone on the community's team", async () => {
-    const { t, as, libraryId } = await setup();
+    const { t, as, libraryId , admin } = await setup();
     const people = async () => (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["home"], path: ["people"] })).sections[0].payload;
     const write = async (value: unknown[]) =>
       t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, { ...as, libraryId, approved: true, changes: [{ sectionKey: "home", path: ["people"], value }], expectedEditVersion: (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["home"] })).editVersion });
@@ -126,6 +126,14 @@ describe("an Evidence Library's draft, for the assistant", () => {
     expect(await people()).toEqual([]);
     await write([{ id: "custom_1", name: "Ada Obi" }, { id: owner, name: "The owner" }]);
     expect(await people()).toEqual([{ id: "custom_1", name: "Ada Obi" }, { id: owner, name: "The owner" }]);
+
+    // Someone saved on the page who has since left the team stays in the list, and taking them out can be undone.
+    const home = await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["home"] });
+    const left = [{ id: "custom_1", name: "Ada Obi" }, { id: "user_left", name: "Gone Away" }];
+    await admin.mutation(api.evidenceLibraries.mutations.saveDraftSections, { libraryId, sections: [{ sectionKey: "home", payload: { ...(home.sections[0].payload as object), people: left } }], expectedEditVersion: home.editVersion });
+    const removed = await write([{ id: "custom_1", name: "Ada Obi" }]);
+    await t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, { ...as, libraryId, approved: true, changes: removed.undo!.args.changes as never, unchanged: removed.undo!.args.unchanged });
+    expect(await people()).toEqual(left);
   });
 
   it("puts a picture a connection sent in its place in the draft, deletes the one it replaced, and takes it out again", async () => {

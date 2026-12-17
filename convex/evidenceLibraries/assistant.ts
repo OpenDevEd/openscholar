@@ -432,7 +432,8 @@ export const editDraftAction = defineUserMutation({
       if (held !== unchanged) throw createError("CONFLICT", "The community's draft has changed there since, so this can't be undone. Change it on its configuration page.");
     }
     const { rows: touched, after, undo } = changed(libraryId, draft, changes);
-    if (after.has("home")) await refuseStrangers(signedIn, libraryId, sectionsOf(draft).find((section) => section.sectionKey === "home")?.payload, after.get("home"));
+    // An undo puts back what the draft held, its digest says nothing changed since, and a member who has left is put back as they were.
+    if (unchanged === undefined && after.has("home")) await refuseStrangers(signedIn, libraryId, sectionsOf(draft).find((section) => section.sectionKey === "home")?.payload, after.get("home"));
     const rows = [...touched, ...firstRows(draft).filter((row) => !after.has(row.sectionKey))];
     const { editVersion } = await saveEvidenceLibraryDraftSections(signedIn, { libraryId, sections: rows, expectedEditVersion: expectedEditVersion ?? draft.draft.editVersion });
     const kept = undo && undoFits(libraryId, undo) ? { libraryId, changes: undo, unchanged: await heldAt((key) => after.get(key), undo) } : null;
