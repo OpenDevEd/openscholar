@@ -97,12 +97,12 @@ import { cn, finePointer } from "@/lib/utils";
 
 type Basics = FunctionReturnType<typeof api.reports.settings.forAuthors>;
 type Found = NonNullable<FunctionReturnType<typeof api.reports.flow.get>>;
-type Report = Extract<Found, { report: unknown }>["report"];
-type Starts = FunctionReturnType<typeof api.reports.flow.starts>;
-type Terms = NonNullable<FunctionReturnType<typeof api.reports.activation.terms>>;
+export type Report = Extract<Found, { report: unknown }>["report"];
+export type Starts = FunctionReturnType<typeof api.reports.flow.starts>;
+export type Terms = NonNullable<FunctionReturnType<typeof api.reports.activation.terms>>;
 /** What an activation costs with a promotion code, in US dollars, as Autumn quotes it. */
 /** A promotion code applied, with the share of what a card pays that Autumn quoted it takes off, 0 to 1. */
-type Quote = { code: string; off: number };
+export type Quote = { code: string; off: number };
 
 /** How long a reading or a run may go on before the page offers the step again: either can die with its server. */
 const STUCK_MS = RUN_STUCK_MS;
@@ -340,7 +340,7 @@ const useLinkedCode = () => {
 };
 
 /** What a report's screens call its identifier: a DOCiD where no registrar gives it a DOI (`identifierName`). */
-const IdName = createContext<ReturnType<typeof identifierName>>("doi");
+export const IdName = createContext<ReturnType<typeof identifierName>>("doi");
 const useIdName = () => useContext(IdName);
 /** The identifiers picked for a new report, kept in the address (`?ids=`). */
 const PICKED_IDS = parseAsArrayOf(parseAsStringLiteral(SERVICE_IDS));
@@ -781,7 +781,7 @@ export function PublishFlow() {
  * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
  * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number; only?: string }>; className?: string }) {
+export function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number; only?: string }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
   if (!waiting.length) return null;
   return (
@@ -1287,7 +1287,7 @@ export function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"wor
  * read as it opened and showed the page's own terms meanwhile, another series' agreement and prices under the name
  * of the workspace picked. `now` is the minute both ask a workspace's day at, kept while the page is open.
  */
-function usePicked(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
+export function usePicked(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
   const { chosen } = useOffered(into, pageWorkspace);
   const [now] = useState(thisMinute);
   const theirs = useQuery(api.reports.settings.forAuthors, chosen ? { workspaceId: chosen.workspaceId } : "skip");
@@ -1305,7 +1305,7 @@ type Picked = ReturnType<typeof usePicked>;
  * `shut` is a few words that never wrap, `blocked` the same as a sentence, `way` where to go about it: the plans, and
  * nowhere for a workspace that is closed, which its admins or Openscholar's open. Null while a report can start.
  */
-function useStartShut({ theirs, day, plans }: { theirs: Basics | null; day: Starts | null; /** The picked workspace's plans page. */ plans: string }): { shut: string; blocked: string; way?: WayOn } | null {
+export function useStartShut({ theirs, day, plans }: { theirs: Basics | null; day: Starts | null; /** The picked workspace's plans page. */ plans: string }): { shut: string; blocked: string; way?: WayOn } | null {
   const t = useTranslations("publishReports.flow");
   // The ticking clock, as the page reads its own workspace: one that opens or closes while the page is up says so.
   const now = useNow();
@@ -1924,7 +1924,7 @@ function DoiStep({ report, fresh, onNext, landings }: { report: Report; fresh: b
  * the author change is a field: the end after the namespace, or all after the prefix. Use checks it is free, here and on
  * doi.org, before the report takes it, and says why at the field when it isn't.
  */
-function DoiEditor({ id, nudged, reportKey, doi, reserved, edit, onDone }: { /** Next goes here while a typed DOI isn't used (`useStepForm`), and counts each time it did. */ id: string; nudged: number; reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
+export function DoiEditor({ id, nudged, reportKey, doi, reserved, edit, onDone, check }: { /** Answers whether the DOI typed can be the report's, in place of the server: null when it can, and the report then has it. */ check?: (rest: string, doi: string) => Promise<DoiRefusal | null>; /** Next goes here while a typed DOI isn't used (`useStepForm`), and counts each time it did. */ id: string; nudged: number; reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
   const t = useTranslations("publishReports.flow");
   const workspaceId = useWorkspace();
   const change = useAction(api.reports.ownDoi.change);
@@ -1943,11 +1943,11 @@ function DoiEditor({ id, nudged, reportKey, doi, reserved, edit, onDone }: { /**
     // What is typed wrong is said at once; the rest is the server's to say.
     const asked = typedDoi(reserved, edit, typed);
     if ("problem" in asked) return setProblem(said(asked));
-    if (asked.doi === doi || !workspaceId) return onDone();
+    if (asked.doi === doi || (!workspaceId && !check)) return onDone();
     setChecking(true);
     setProblem(null);
     try {
-      const refused = await change({ workspaceId, key: reportKey, rest: typed });
+      const refused = check ? await check(typed, asked.doi) : await change({ workspaceId: workspaceId!, key: reportKey, rest: typed });
       if (refused) setProblem(said(refused));
       else onDone();
     } catch (error) {
@@ -2060,7 +2060,7 @@ function DoiSigns() {
 }
 
 /** Why a typed DOI wasn't taken: as typed (lib/reports/settings.ts `typedDoi`), or as the server found (convex/reports/ownDoi.ts). */
-type DoiRefusal = { problem: DoiProblem } | NonNullable<FunctionReturnType<typeof api.reports.ownDoi.change>>;
+export type DoiRefusal = { problem: DoiProblem } | NonNullable<FunctionReturnType<typeof api.reports.ownDoi.change>>;
 
 /** The line a report's PDF carries on its cover, to copy. Its DOI is one long word: it breaks anywhere, so on a phone it wraps inside the box and the copy button stays in reach. */
 function BylineBox({ byline, className }: { byline: string; className?: string }) {
@@ -2116,6 +2116,26 @@ export function BylineChoice({ id, byline, by, onPick, error, disabled = false }
 }
 
 
+/**
+ * What publishing a report costs and who puts it live, in a sentence or two, said before anything is signed so it is no
+ * surprise at the last step. Each kind of licence that costs something, with its price: the licence's own and what the
+ * identifiers every report gets add to it (`added`). One that costs nothing isn't priced, and with none that does
+ * nothing is said of paying. One price for every licence is said once, never as the same amount under each kind.
+ */
+export function useCostWords() {
+  const t = useTranslations("publishReports.flow.overview");
+  const money = useMoney();
+  return ({ prices, added, spendable, payer }: { prices: Prices; /** What the identifiers every report gets add to each price, in US dollars. */ added: number; /** The balance has something to pay with. */ spendable: boolean; /** The workspace the report would belong to, for someone in more than one. */ payer?: Pick<WorkspaceRow, "kind" | "role" | "name"> | undefined }) => {
+    const priced = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0);
+    const same = priced.length === OFFERED_TIERS.length && priced.every((tier) => prices[tier] === prices[priced[0]!]);
+    const costs = same ? [t("activate.every", { price: money(prices[priced[0]!] + added) })] : priced.map((tier) => t(`activate.${tier}`, { price: money(prices[tier] + added) }));
+    const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
+    // A member of the organization picked doesn't do the last step: its admins activate, since a published DOI can't be
+    // undone. Said here, before anything is signed: a member learned it only once their checks had passed.
+    return { free: !costs.length, words: payer?.kind === "organization" && payer.role !== "admin" ? `${t("activate.byAdmin", { organization: payer.name })} ${activation}` : activation };
+  };
+}
+
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
 function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, balance, onStart, workspace, settling, signedOut }: { /** Start then signs the visitor in, and brings them back to the agreement. */ signedOut: boolean; /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now, and where to go about it. */ blocked: { why: string; way?: WayOn | undefined } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What of its DOI the series lets an author change (convex/reports/ownDoi.ts): with anything, a DOI already printed on the PDF can be used. */ doiEdit: DoiEdit; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
@@ -2130,35 +2150,26 @@ function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, b
     const agreement = back.pathname + back.search;
     void redirectToSignIn({ signInForceRedirectUrl: agreement, signUpForceRedirectUrl: agreement });
   };
-  const money = useMoney();
   // A DOI already printed on the PDF can be used where the series lets its author change the one reserved, which only a
   // Crossref DOI can be: said before signing, since the DOI is reserved the moment they sign.
   const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : id === "doi" && doiEdit !== "none" && route.crossref ? t("doi.bodyPrinted") : t(`${id}.body`, { id: called }));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
-  // Each kind of licence that costs something, with its price: the licence's own and what the identifiers every report
-  // gets add to it. One that costs nothing isn't priced, and with none that does the step says nothing of paying.
   const route = routeOf(identifiers, firstPick(identifiers), false);
   const added = routeAddOns(identifiers, route);
   // What its texts call the identifier a report gets here: a DOCiD where the workspace gives no DOI.
   const called = identifierName(route);
-  const priced = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0);
-  // One price for every licence is said once, never as the same amount under each kind.
-  const same = priced.length === OFFERED_TIERS.length && priced.every((tier) => prices[tier] === prices[priced[0]!]);
-  const costs = same ? [t("activate.every", { price: money(prices[priced[0]!] + added) })] : priced.map((tier) => t(`activate.${tier}`, { price: money(prices[tier] + added) }));
+  const picked = workspace?.list.find((listed) => listed.workspaceId === workspace.value);
+  const cost = useCostWords()({ prices, added, spendable, payer: picked });
   const items = [
     { id: "agreement", icon: PenLine },
     { id: "doi", icon: Hash },
     { id: "pdf", icon: FileUp },
     { id: "details", icon: FileText },
     { id: "checks", icon: ShieldCheck },
-    { id: "activate", icon: spendable || !costs.length ? BadgeCheck : CreditCard },
+    { id: "activate", icon: spendable || cost.free ? BadgeCheck : CreditCard },
   ] as const;
-  const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
-  // A member of the organization picked doesn't do the last step: its admins activate, since a published DOI can't be
-  // undone. Said here, before anything is signed: a member learned it only once their checks had passed.
-  const picked = workspace?.list.find((listed) => listed.workspaceId === workspace.value);
-  const activating = picked?.kind === "organization" && picked.role !== "admin" ? `${t("activate.byAdmin", { organization: picked.name })} ${activation}` : activation;
+  const activating = cost.words;
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
@@ -2199,7 +2210,7 @@ function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, b
  * Said over details kept from the PDF this one replaced: they may be the wrong file's, and the author can have them
  * read from this PDF instead, which replaces them.
  */
-function KeptNotice({ onReadAgain }: { onReadAgain: () => Promise<null> }) {
+export function KeptNotice({ onReadAgain }: { onReadAgain: () => Promise<null> }) {
   const t = useTranslations("publishReports.flow");
   const [reading, read] = useTransition();
   // Asked first: the details shown go, with whatever was typed into them.
@@ -2238,7 +2249,7 @@ function KeptNotice({ onReadAgain }: { onReadAgain: () => Promise<null> }) {
 }
 
 /** What a PDF's reading fell short of, said where the author fills in what it left. */
-function PdfNotice({ trouble, lineAdded, onUpload }: { trouble: NonNullable<Report["pdf"]>["trouble"]; /** Openscholar added the byline's page, so a scan has the line all the same. */ lineAdded: boolean; onUpload: () => void }) {
+export function PdfNotice({ trouble, lineAdded, onUpload }: { trouble: NonNullable<Report["pdf"]>["trouble"]; /** Openscholar added the byline's page, so a scan has the line all the same. */ lineAdded: boolean; onUpload: () => void }) {
   const t = useTranslations("publishReports.flow");
   if (trouble !== "textless" && trouble !== "unread") return null;
   return (
@@ -2571,7 +2582,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
 }
 
 /** The checks, running or answered, under a head that says where the report stands, and what to do next. */
-function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onChangeDoi, onRequestReview, onAnother }: { /** To the DOI step with its DOI being changed, when the one its author chose was registered elsewhere since. */ onChangeDoi?: () => void; /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
+export function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onBack, onChangeDoi, onRequestReview, onAnother }: { /** Back, where the step before the checks isn't the details; it is `onDetails` otherwise. */ onBack?: () => void; /** To the DOI step with its DOI being changed, when the one its author chose was registered elsewhere since. */ onChangeDoi?: () => void; /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
   const [asking, setAsking] = useAsking();
   const t = useTranslations("publishReports.flow");
   const called = useIdName();
@@ -2816,7 +2827,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
           // Back to the details, as every other step has a way back to the one before it: wherever the server lets a
           // checked report change (flow.ts `goTo`). Its ways on, at the foot of the step as every step's are.
           <StepNav
-            onBack={stage === "failed" || stage === "ready" || stage === "review" || reopens ? onDetails : undefined}
+            onBack={stage === "failed" || stage === "ready" || stage === "review" || reopens ? (onBack ?? onDetails) : undefined}
             backDisabled={activating || charging}
             between={
               stage === "failed" ? (
@@ -3454,7 +3465,7 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
  * Changes to a live report's details that haven't gone live: where they stand, what they change, what the checks said
  * of them, and what their author can do. The report itself stays live as it was all the while.
  */
-function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview }: { report: Report; correction: NonNullable<Report["correction"]>; onEdit: () => void; onDiscard: () => Promise<void>; onRequestReview: (comment: string) => Promise<void> }) {
+export function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview, pageHref }: { /** The report's page, where that isn't this site's own. */ pageHref?: string; report: Report; correction: NonNullable<Report["correction"]>; onEdit: () => void; onDiscard: () => Promise<void>; onRequestReview: (comment: string) => Promise<void> }) {
   const t = useTranslations("publishReports.flow");
   const { problem, say, failed } = useProblem();
   const changeLabel = useChangeLabel();
@@ -3507,7 +3518,7 @@ function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview
       </ul>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Button variant="outline" asChild>
-          <Link href={`/papers/${report.key}`}>
+          <Link href={pageHref ?? `/papers/${report.key}`} {...(pageHref && { target: "_blank", rel: "noopener noreferrer" })}>
             {t("openPage")} <ArrowUpRight />
           </Link>
         </Button>

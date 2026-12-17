@@ -50,6 +50,12 @@ export function LandingSettings({ landings, crossrefOn }: { landings: Landings; 
     const now = store.getQuery(api.reports.settings.admin, at);
     if (now && landing) store.setQuery(api.reports.settings.admin, at, { ...now, landing: { ...now.landing, ...landing } });
   });
+  return <LandingZone landings={landings} crossrefOn={crossrefOn} onChange={(place, on) => void update({ ...at, landing: { [place]: on } }).catch(failed)} />;
+}
+
+/** The places a DOI may lead, each switched on or off: the settings' own rows, told of each change. */
+export function LandingZone({ landings, crossrefOn, onChange }: { landings: Landings; crossrefOn: boolean; onChange: (place: LandingPlace, on: boolean) => void }) {
+  const t = useTranslations("publishReports.lead");
   const allowed = allowedPlaces(landings);
   return (
     <Zone
@@ -85,7 +91,7 @@ export function LandingSettings({ landings, crossrefOn }: { landings: Landings; 
                 </span>
                 {/* The one place left on can't go off: a DOI leads somewhere. */}
                 <Locked why={t("lastOn")} locked={last} className="shrink-0 gap-2">
-                  <Switch checked={on} disabled={last} onCheckedChange={(next) => void update({ ...at, landing: { [place]: next } }).catch(failed)} aria-label={t("offer", { choice: t(place) })} />
+                  <Switch checked={on} disabled={last} onCheckedChange={(next) => onChange(place, next)} aria-label={t("offer", { choice: t(place) })} />
                 </Locked>
               </Shut>
             </li>

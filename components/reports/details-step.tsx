@@ -463,6 +463,7 @@ export function DetailsStep({
   lookup,
   supplements: supplementsFor,
   landing,
+  licenceLater = false,
 }: {
   /** Where the report's DOI may lead, which the form offers where there is a choice or an official page to give. */
   landing?: LandingOptions;
@@ -471,7 +472,9 @@ export function DetailsStep({
   /** How far the lookup of the DOIs of the references read from the PDF has got (convex/reports/referenceLookup.ts): `running` until it's over. */
   lookup?: { total: number; checked: number; found: number; checking: string[]; running: boolean };
   /** The report an abstract is written from, and the workspace its author asks from; none for a reviewer. Without it the form offers none. */
-  writing?: { key: string; workspaceId?: Id<"workspaces"> };
+  writing?: { key: string; workspaceId?: Id<"workspaces"> } | { /** Writes it, in place of the server, in the report's language. */ write: (language: string) => Promise<string> };
+  /** The licence is chosen on a step after this one, which then says it: the form shows none. */
+  licenceLater?: boolean;
   /** The registrars the report is sent to, so each part's "?" leaves out one that isn't used, and DOCiD's funder types show where it is one. */
   registrars?: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined };
   initial: Metadata;
@@ -622,7 +625,7 @@ export function DetailsStep({
     if (!writingFor) return;
     setWriting(true);
     try {
-      const abstract = await write({ ...writingFor, language: m.language });
+      const abstract = "write" in writingFor ? await writingFor.write(m.language) : await write({ ...writingFor, language: m.language });
       if (!held.current.closed) set("abstract", abstract);
     } catch {
       toast.error(t("abstractFailed"));
@@ -714,7 +717,7 @@ export function DetailsStep({
             <Input id={`${id}-subtitle`} value={m.subtitle} maxLength={DETAIL_TEXT.subtitle} onChange={(e) => set("subtitle", e.target.value)} placeholder={t("none")} />
           </Field>
           {/* The date takes a little more of the row: a year, a month and a day side by side. */}
-          <div className="grid gap-3 sm:grid-cols-2 @3xl:grid-cols-[1fr_1fr_1.45fr_1fr]">
+          <div className={cn("grid gap-3 sm:grid-cols-2", licenceLater ? "@3xl:grid-cols-[1fr_1fr_1.45fr]" : "@3xl:grid-cols-[1fr_1fr_1.45fr_1fr]")}>
             <Field label={t("type")} help="type" id={`${id}-type`}>
               <Select value={m.type} onValueChange={(type) => set("type", type)}>
                 <SelectTrigger id={`${id}-type`} className="w-full" aria-label={t("type")}>
@@ -751,6 +754,7 @@ export function DetailsStep({
                 <FieldMessage id={`${id}-date-error`} className="pt-0">{t(typedYear === null && future ? "future" : "tooEarly")}</FieldMessage>
               ) : null}
             </DateField>
+            {licenceLater ? null : (
             <div className="space-y-1.5">
               <FieldLabel label={t("licence")} help="licence" />
               <div className="flex h-9 items-center rounded-md border border-border-subtle bg-inset px-3 text-sm">
@@ -760,6 +764,7 @@ export function DetailsStep({
                 </a>
               </div>
             </div>
+            )}
           </div>
           {/* A thesis's degree, which its registrars take; no other kind of work has one. */}
           {m.type === "dissertation" ? (

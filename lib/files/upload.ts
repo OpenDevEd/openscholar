@@ -3,7 +3,7 @@
 // Sends a file from the browser straight to R2 (convex/files/uploads.ts): one request, or parts of `partBytes` a few at
 // a time for a large file. A part that fails is sent again on its own. Progress is told as bytes sent.
 import { useAction } from "convex/react";
-import { useCallback } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -40,11 +40,23 @@ async function tried<T>(run: () => Promise<T>, signal?: AbortSignal) {
   }
 }
 
+export type Upload = (file: File | Blob, purpose: UploadPurpose, options?: { name?: string; onProgress?: (sent: number, total: number) => void; signal?: AbortSignal }) => Promise<Id<"storedFiles">>;
+
+/**
+ * A page that keeps nothing (the publish mock) gives its own uploader here, and the address a file it took opens at:
+ * its files stay in the browser.
+ */
+export const UploadsElsewhere = createContext<{ upload: Upload; addressOf: (file: string) => string | undefined } | null>(null);
+
+/** Where a file the page itself holds opens, on a page that keeps its own. */
+export const useHeldAddress = () => useContext(UploadsElsewhere)?.addressOf;
+
 /** The uploader: sends `file` as `purpose` and gives the id it is kept under, once R2 holds all of it. */
-export function useUpload() {
+export function useUpload(): Upload {
+  const elsewhere = useContext(UploadsElsewhere);
   const start = useAction(api.files.uploads.start);
   const finish = useAction(api.files.uploads.finish);
-  return useCallback(
+  const send: Upload = useCallback(
     async (file: File | Blob, purpose: UploadPurpose, { name, onProgress, signal }: { name?: string; onProgress?: (sent: number, total: number) => void; signal?: AbortSignal } = {}): Promise<Id<"storedFiles">> => {
       const contentType = file.type || "application/octet-stream";
       const filename = name ?? ("name" in file ? file.name : "file");
@@ -79,4 +91,5 @@ export function useUpload() {
     },
     [start, finish],
   );
+  return elsewhere?.upload ?? send;
 }

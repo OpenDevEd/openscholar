@@ -52,6 +52,38 @@ function AddOn({ id, price, onSave }: { id: ServiceId; price: number; onSave: (d
   );
 }
 
+/** How many of the services left to the author a report has to pick: any, at least one, or exactly one. A row of the list, which opens as the first service is left to them. */
+export function PickRuleRow({ ids, onChoose }: { ids: Identifiers; onChoose: (choose: Identifiers["choose"]) => void }) {
+  const t = useTranslations("publishReports.identifiers");
+  const optional = optionalOf(ids);
+  const rules = [
+    { id: "any", label: t("anyOf"), min: 0, max: optional.length },
+    { id: "one", label: t("atLeastOne"), min: 1, max: optional.length },
+    ...(optional.length > 1 ? [{ id: "exactly", label: t("exactlyOne"), min: 1, max: 1 }] : []),
+  ];
+  const rule = rules.find((r) => r.min === ids.choose.min && Math.min(ids.choose.max, optional.length) === r.max)?.id ?? "any";
+  return (
+    <motion.li initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
+        <span className="min-w-0">
+          <span className="block text-sm font-medium">{t("pick")}</span>
+          <span className="block text-xs text-muted-foreground">{t("pickHint", { services: optional.map((id) => SERVICES[id].name).join(" + ") })}</span>
+        </span>
+        <Segmented
+          wraps
+          label={t("pick")}
+          value={rule}
+          onChange={(picked) => {
+            const r = rules.find((x) => x.id === picked)!;
+            onChoose({ min: r.min, max: r.max });
+          }}
+          options={rules.map(({ id, label }) => ({ id, label }))}
+        />
+      </div>
+    </motion.li>
+  );
+}
+
 export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: { identifiers: Identifiers; /** The services whose accounts are set under Registration. */ connected: Record<ServiceId, boolean>; /** No byline is asked for, so no identifier is printed in one: the order it would go by is kept but not used. */ bylineOff: boolean }) {
   const t = useTranslations("publishReports.identifiers");
   const failed = useFailed();
@@ -75,12 +107,6 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
   // A mode moved keeps the pick rule possible: never more picks than there are services to pick from.
   const service = (id: ServiceId, patch: Partial<Identifiers["services"][ServiceId]>) => set(clampChoose({ ...ids, services: { ...ids.services, [id]: { ...ids.services[id], ...patch } } }, ids));
   const optional = optionalOf(ids);
-  const rules = [
-    { id: "any", label: t("anyOf"), min: 0, max: optional.length },
-    { id: "one", label: t("atLeastOne"), min: 1, max: optional.length },
-    ...(optional.length > 1 ? [{ id: "exactly", label: t("exactlyOne"), min: 1, max: 1 }] : []),
-  ];
-  const rule = rules.find((r) => r.min === ids.choose.min && Math.min(ids.choose.max, optional.length) === r.max)?.id ?? "any";
   const order = ids.citeFirst;
   const move = (id: ServiceId, by: -1 | 1) => {
     const at = order.indexOf(id);
@@ -109,26 +135,7 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
       <ul className={LIST}>
         <ServiceRows ids={ids} connected={connected} hint={hint} onService={service} />
         <AnimatePresence initial={false}>
-          {optional.length ? (
-            <motion.li key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{t("pick")}</span>
-                  <span className="block text-xs text-muted-foreground">{t("pickHint", { services: optional.map((id) => SERVICES[id].name).join(" + ") })}</span>
-                </span>
-                <Segmented
-                  wraps
-                  label={t("pick")}
-                  value={rule}
-                  onChange={(picked) => {
-                    const r = rules.find((x) => x.id === picked)!;
-                    void set({ ...ids, choose: { min: r.min, max: r.max } });
-                  }}
-                  options={rules.map(({ id, label }) => ({ id, label }))}
-                />
-              </div>
-            </motion.li>
-          ) : null}
+          {optional.length ? <PickRuleRow key="pick" ids={ids} onChoose={(choose) => void set({ ...ids, choose })} /> : null}
         </AnimatePresence>
         {/* With no byline asked for the order prints nothing, and is drawn paler for it, but it stays in use: it
             still picks a report's first identifier, and "Mint at signing" is what lets a DOCiD be that one. Not

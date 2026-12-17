@@ -4,6 +4,7 @@
 // workspace reads it; it can be saved or printed from here.
 
 import { useFormatter, useTranslations } from "next-intl";
+import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { PageFrameLoading } from "@/components/evidence-libraries/library-page-shell";
 import { ListEmpty } from "@/components/evidence-libraries/list-controls";
@@ -16,7 +17,6 @@ import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 
 export function SignedAgreement({ reportKey }: { reportKey: string }) {
   const t = useTranslations("publishReports.signedAgreement");
-  const format = useFormatter();
   const { data: mine, isAnonymous } = useProtectedQuery(api.reports.flow.agreement, inWorkspace(useWorkspace(), { key: reportKey }));
   // A reviewer reads any report's agreement; everyone else, their workspace's.
   const { data: admin } = useProtectedQuery(api.admins.queries.amI, {});
@@ -32,6 +32,14 @@ export function SignedAgreement({ reportKey }: { reportKey: string }) {
       </PageWrapper>
     );
   }
+  return <SignedPage signed={signed} reportKey={reportKey} />;
+}
+
+/** The agreement as it was signed, with who signed it, when, which version and for which report. */
+export type Signed = NonNullable<FunctionReturnType<typeof api.reports.flow.agreement>>;
+export function SignedPage({ signed, reportKey }: { signed: Signed; reportKey: string }) {
+  const t = useTranslations("publishReports.signedAgreement");
+  const format = useFormatter();
   return (
     <PageWrapper>
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

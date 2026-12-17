@@ -92,7 +92,7 @@ const DOI_EDITS = ["none", "number", "suffix"] as const satisfies readonly DoiEd
  * What an author may change of the DOI their report is given, so a paper with a DOI already printed on it can be
  * published under that DOI (convex/reports/ownDoi.ts). The sample shows the part they can type.
  */
-function DoiEditRow({ under, edit, onChange }: { /** prefix/namespace; null with Crossref off, where there is no DOI to change. */ under: string | null; edit: DoiEdit; onChange: (edit: DoiEdit) => void }) {
+export function DoiEditRow({ under, edit, onChange }: { /** prefix/namespace; null with Crossref off, where there is no DOI to change. */ under: string | null; edit: DoiEdit; onChange: (edit: DoiEdit) => void }) {
   const t = useTranslations("publishReports.settings");
   if (!under) return null;
   // A DOI as one printed on a PDF might be, ending with a number: a report key is never one an author may type.

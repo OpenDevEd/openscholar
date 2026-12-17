@@ -15,7 +15,7 @@ import { TooltipHint } from "@/components/ui/tooltip";
 import { FieldLabel } from "@/components/reports/field-help";
 import { FieldMessage } from "@/components/reports/form";
 import { UPLOAD_MAX_BYTES } from "@/lib/files/limits";
-import { useUpload } from "@/lib/files/upload";
+import { useHeldAddress, useUpload } from "@/lib/files/upload";
 import { removalDate } from "@/lib/reports/file-dates";
 import { useBytes } from "@/lib/files/use-bytes";
 import { DETAIL_TEXT, SUPPLEMENTS_MAX, keptSupplementAddress, linkHref, liveSupplements, type Supplement } from "@/lib/reports/report";
@@ -38,6 +38,7 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
   const format = useFormatter();
   const bytes = useBytes();
   const upload = useUpload();
+  const held = useHeldAddress();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState<Sending[]>([]);
@@ -114,7 +115,7 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
           {value.map((supplement) => {
             const gone = supplement.removedAt !== undefined;
             // An uploaded file opens from the report once saved with it; a form that saves only at the end has it there then.
-            const href = supplement.file ? (isSaved(supplement) ? keptSupplementAddress(reportKey, supplement.id) : null) : supplement.url ? linkHref(supplement.url) : null;
+            const href = supplement.file ? (held?.(supplement.file.id) ?? (isSaved(supplement) ? keptSupplementAddress(reportKey, supplement.id) : null)) : supplement.url ? linkHref(supplement.url) : null;
             const wrongLink = !supplement.file && !!supplement.url?.trim() && !linkHref(supplement.url);
             return (
               <li key={supplement.id} className={cn("flex items-start gap-3 px-3 py-3", gone && "bg-muted/40")}>

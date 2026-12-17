@@ -1,0 +1,437 @@
+{
+ "R100012": {
+  "abstract": "An effective, high-quality education system is of central societal importance. Educational institutions are embedded in society, and educational practice is shaped by various factors, including norms and values, government policy, the overall availability of resources (including content and technology), as well as research evidence for effective teaching and learning.\n\nFor several decades, advances in digital technology have led to an increased interest in considering its potential applications in the education sector. More recently, the increased affordability of low-cost mobile technology has sparked intense interest and experimentation in the classroom. This experimentation is often characterised by a specific narrow focus (for example, on the technology itself), rather than considering: (i) the wider connections between technology and pedagogy; (ii) what constitutes effective technology-enabled learning environments for children (in the classroom); (iii) corresponding teacher professional development opportunities.\n\nIn this report, we offer six wider perspectives on the interaction between technology, pedagogy, and educational resources. The implementation of technology in the classroom cannot be seen as a one-off process, and a pragmatic Design/Engineering-Based Research approach offers a means of iteratively developing robust designs that can be sustainably implemented in classrooms. Lessons for the successful introduction of technology in schools include technology management and appropriate infrastructure. Holistic strategies for integrating digital and nondigital resources are needed, and teacher professional development (TPD) needs to be aligned with a shared vision across all stakeholders. Indeed, pedagogical practice is not an outcome of technology use, and does not simply change as a result of introducing new technology. Pedagogic spaces must be opened up to promote student dialogue, collaboration and problem-solving activities. This can be supported by a broad range of hardware and software used in conjunction with nondigital tools and resources.\n\nThe teacher and teacher education are central for the successful integration of digital technology into the classroom. Pre-service and in-service education, including lifelong learning, needs to build in technology experiences, with a view to developing the knowledge and confidence of teachers. In relation to the use of mobile technology in international development, many ICT-based education projects still have a narrow focus on hardware and software. Educational research shows that resource-based interventions alone have limited impact on student learning, and that technology in itself does not add value to education. As with more developed educational systems, interventions that combine resource-based interventions and teacher development stand the best chance of success. In many low-resourced countries, teachers urgently need more effective opportunities for professional development in order to meet children’s need for better education. Children urgently need more effective teachers, not more gadgets in the classroom, particularly when funding and resources are limited.\n\nEducational content needs to be (culturally) appropriate for students and student learning, for instance with regard to the curriculum and teachers’ pedagogies. Content must also support teachers and, where needed, include content for teacher development programmes. To ensure sustainability and scalability, content should be freely available, as Creative Commons-licensed Open Educational Resources (OER).\n\nThe aim of this report is to build bridges between technology industries and recent educational research evidence, with a view to supporting the development of more effective, technology-enabled learning to which both educators and technologists can aspire. We consider the connections between technology and pedagogy, with a particular focus on what constitutes effective technology-enabled learning environments for children (in the classroom), and corresponding TPD opportunities.\n\nEach of the six perspectives outlined above draws on key messages from rigorous educational research, including landmark literature reviews, enriched with examples based on the authors’ personal experiences. We note that the overall evidence suggests that education outcomes are not about the technology itself, but instead, about how technology is used. Key messages emerging from the research literature provide a basis on which pedagogical innovation can inform future directions, and ultimately lead to higher quality learning outcomes. To future-proof the perspectives provided in this report, we conclude with a toolkit for discussion.",
+  "cited": [
+   {
+    "text": "Adam, T. (2015). Visions for the Sustainable Implementation of the One Laptop per Child Project. (Master of Philosophy). University of Cambridge."
+   },
+   {
+    "text": "Alexander, R. (2012). Improving Oracy And Classroom Talk In English Schools: Achievements And Challenges. Retrieved from http://www.robinalexander.org.uk/wp-content/uploads/2012/06/DfE-oracy-120220-Alexander-FINAL.pdf"
+   },
+   {
+    "doi": "10.18235/0010691",
+    "text": "Arias Ortiz, E., & Cristia, J. P. (2014). The IDB and Technology in Education: How to Promote Effective Programs? Inter-American Development Bank. Retrieved from https://publications.iadb.org/handle/11319/6550"
+   },
+   {
+    "text": "BBC News. (2015). US schools seek refund over $1.3bn iPad project. Retrieved April 5, 2016, from http://www.bbc.co.uk/news/technology-32347651"
+   },
+   {
+    "text": "Beauchamp, G., & Hillier, E. (2014). An Evaluation of iPad Implementation Across A Network of Primary Schools in Cardiff. Cardiff: Cardiff Metropolitan University. Retrieved from http://www.cardiffmet.ac.uk/education/research/Documents/iPadImplementation2014.pdf"
+   },
+   {
+    "doi": "10.12973/ejmste/75275",
+    "text": "Bingimlas, K. A. (2009). Barriers to the successful integration of ICT in teaching and learning environments: A review of the literature. Eurasia Journal of Mathematics, Science & Technology Education, 5(3), 235–245. Retrieved from http://ejmste.com/v5n3/EURASIA_v5n3.pdf#page=53"
+   },
+   {
+    "doi": "10.7249/rp1283",
+    "text": "Birman, B., Le Floch, K. C., Klekotka, A., Ludwig, M., Taylor, J., Walters, K., … Yoon, K.-S. (2007). State and local implementation of the No Child Left Behind Act: Vol. 2. Teacher quality under NCLB: Interim report. Washington, DC: US Department of Education; Office of Planning, Evaluation and Policy Development. Policy and Program Studies Service."
+   },
+   {
+    "text": "Booth, T., & Ainscow, M. (2011). Index for inclusion: developing learning and participation in schools (3rd ed.). Bristol: CSIE."
+   },
+   {
+    "doi": "10.1207/s15327809jls0202_2",
+    "text": "Brown, A. L. (1992). Design Experiments: Theoretical and Methodological Challenges in Creating Complex Interventions in Classroom Settings. Journal of the Learning Sciences, 2(2), 141–178. http://doi.org/10.1207/s15327809jls0202_2"
+   },
+   {
+    "doi": "10.3102/0013189x032009003",
+    "text": "Burkhardt, H., & Schoenfeld, A. H. (2003). Improving educational research: toward a more useful, more influential, and better-funded enterprise. Educational Researcher, 32(9), 3–14."
+   },
+   {
+    "text": "Carlson, S., & Gadio, C. T. (2002). Teacher professional development in the use of technology. In W. D. Haddad & A. Draxler (Eds.), Technologies for education: potential, parameters, and prospects. Paris and Washington, D.C: UNESCO and AED. Retrieved from http://www.schoolnetafrica.net/fileadmin/resources/Teacher_Professional_Development_In_the_use_of_Technology.pdf"
+   },
+   {
+    "doi": "10.28945/1725",
+    "text": "Carr, J. M. (2012). Does Math Achievement h’APP’en when iPads and Game-Based Learning are Incorporated into Fifth-Grade Mathematics Instruction? Journal of Information Technology Education, 11(1)."
+   },
+   {
+    "text": "Cazden, C. B. (2001). Classroom Discourse: The Language of Teaching and Learning (2nd Revised edition edition). Portsmouth, NH: Heinemann Educational Books,U.S."
+   },
+   {
+    "doi": "10.3102/0013189x032001009",
+    "text": "Cobb, P., Confrey, J., diSessa, A., Lehrer, R., & Schauble, L. (2003). Design experiments in educational research. Educational Researcher, 32(1), 9–13."
+   },
+   {
+    "doi": "10.3102/0013189x032001005",
+    "text": "Collective, T. D.-B. R. (2003). Design-Based Research: An Emerging Paradigm for Educational Inquiry. Educational Researcher, 32(1), 5–8. Retrieved from http://www.jstor.org/stable/3699927"
+   },
+   {
+    "text": "Cordingley, P., Bell, M., Rundell, B., & Evans, D. (2003). The impact of collaborative CPD on classroom teaching and learning: How does collaborative Continuing Professional Development (CPD) for teachers of the 5-16 age range affect teaching and learning? (Research Evidence in Education Library.). London: Evidence for Policy and Practice Information and Co-ordinating Centre (EPPI-Centre): Social Science Research Unit, Institute of Education, University of London. Retrieved from https://eppi.ioe.ac.uk/cms/Default.aspx?tabid=132"
+   },
+   {
+    "doi": "10.2139/ssrn.2032444",
+    "text": "Cristia, J., Ibarraran, P., Cueto, S., Santiago, A., & Severin, E. (2012). Technology and Child Development: Evidence from the One Laptop Per Child Program (SSRN Scholarly Paper No. ID 2032444). Rochester, NY: Social Science Research Network. Retrieved from http://papers.ssrn.com/abstract=2032444"
+   },
+   {
+    "text": "Cuban, L. (1993). How Teachers Taught: Constancy and Change in American Classrooms 1890-1990 (2 edition). New York: Teachers College Press."
+   },
+   {
+    "text": "Culén, A. L., & Gasparini, A. (2011). iPad: a new classroom technology? A report from two pilot studies. INFuture Proceedings, 199–208."
+   },
+   {
+    "doi": "10.1177/1476750314525480",
+    "text": "Cumming, T. M., Strnadová, I., & Singh, S. (2014). iPads as instructional tools to enhance learning opportunities for students with developmental disabilities: An action research project. Action Research, 12(2), 151–176."
+   },
+   {
+    "doi": "10.1007/978-0-387-09601-8_18",
+    "text": "Davis, B., Brown, L., Cedillo, T., Chiocca, C.-M., Dawson, S., Giménez, J., … Siemon, D. (2009). Development of teaching in and from practice. In R. Even & D. Loewenberg Ball (Eds.), The Professional Education and Development of Teachers of Mathematics: The 15th International Commission on Mathematical Instruction Study (Vol. 11, pp. 149–166). New York: Springer."
+   },
+   {
+    "doi": "10.3102/0013189x032001005",
+    "text": "Design-Based Research Collective. (2003). Design-based research: an emerging paradigm for educational enquiry. Educational Researcher, 32(1), 5–8."
+   },
+   {
+    "doi": "10.3102/0013189x08331140",
+    "text": "Desimone, L. M. (2009). Improving Impact Studies of Teachers’ Professional Development: Toward Better Conceptualizations and Measures. Educational Researcher, 38(3), 181–199. http://doi.org/10.3102/0013189X08331140"
+   },
+   {
+    "doi": "10.1111/jcal.12081",
+    "text": "Diaz, A., Nussbaum, M., & Varela, I. (2014). Orchestrating the XO computer with digital and conventional resources to teach mathematics. Journal of Computer Assisted Learning. http://doi.org/10.1111/jcal.12081"
+   },
+   {
+    "text": "Education Endowment Foundation. (2014). EEF Toolkit. Retrieved from http://educationendowmentfoundation.org.uk/uploads/toolkit/EEF_Toolkit_-21st_November_2014.pdf"
+   },
+   {
+    "text": "Fajebe, A. A., Best, M. L., & Smyth, T. N. (2013). Is the One Laptop Per Child Enough? Viewpoints from Classroom Teachers in Rwanda. Information Technologies & International Development, 9(3), pp–29. Retrieved from http://itidjournal.org/index.php/itid/article/view/1088"
+   },
+   {
+    "text": "Farivar, C. (2014). Why one New Jersey school district killed its student laptop program. Retrieved April 5, 2016, from http://arstechnica.com/tech-policy/2014/07/why-one-new-jersey-school-district-killed-its-student-laptop-program/"
+   },
+   {
+    "doi": "10.1080/19415257.2012.719288",
+    "text": "Flitton, L., & Warwick, P. (2012). From classroom analysis to whole school professional development: promoting talk as a tool for learning across school departments. Professional Development in Education, 1–23. Retrieved from http://dx.doi.org/10.1080/19415257.2012.719288"
+   },
+   {
+    "text": "Frost, D. (Ed.). (2014). Transforming education through teacher leadership. Leadership for Learning: The Cambridge Network."
+   },
+   {
+    "doi": "10.1016/j.compedu.2012.12.015",
+    "text": "Furió, D., González-Gancedo, S., Juan, M., Seguí, I., Costa, M., & others. (2013). The effects of the size and weight of a mobile device on an educational game. Computers & Education, 64, 24–41."
+   },
+   {
+    "doi": "10.1207/s15327795jra0103_5",
+    "text": "Gamoran, A., & Nystrand, M. (1991). Background and Instructional Effects on Achievement in Eighth-Grade English and Social Studies. Journal of Research on Adolescence, 1(3), 277–300. http://doi.org/10.1207/s15327795jra0103_5"
+   },
+   {
+    "doi": "10.1080/17439880701511099",
+    "text": "Gillen, J., Kleine Staarman, J., Littleton, K., Mercer, N., & Twiner, A. (2007). A “learning revolution”? Investigating pedagogic practice around interactive whiteboards in British primary schools. Learning, Media and Technology, 32(3), 243–256."
+   },
+   {
+    "text": "Girgis, R. (2015). A case study of the One Laptop per Child Project in Rwanda: Exploring the socio-cultural dimensions of delivery and implementation. (MPhil Dissertation). University of Cambridge, Cambridge, UK."
+   },
+   {
+    "doi": "10.1111/bjet.12381",
+    "text": "Geer, R., White, B., Zeegers, Y., Au, W., & Barnes, A. (2016). Emerging pedagogies for the use of iPads in schools: Emerging pedagogies for the use of iPads in schools. British Journal of Educational Technology, n/a–n/a. http://doi.org/10.1111/bjet.12381"
+   },
+   {
+    "text": "Goodwin, K. (2012). Use of tablet technology in the classroom. NSW Department of Education and Communities."
+   },
+   {
+    "doi": "10.1080/19415257.2014.938355",
+    "text": "Haßler, B., Hennessy, S., & Cross, A. (2014). School-based professional development in a developing context: Lessons learnt from a case study in Zambia. Professional Development in Education, 1–20. http://doi.org/10.1080/19415257.2014.938355"
+   },
+   {
+    "doi": "10.1109/tlt.2010.8",
+    "text": "Haßler, B., & Jackson, A. M. (2010). Bridging the Bandwidth Gap: Open Educational Resources and the Digital Divide. IEEE Transactions on Learning Technologies, 3(2), 110–115. Retrieved from http://bjohas.de/wiki/Bridging_the_Bandwidth_Gap_-_OER_and_the_Digital_Divide"
+   },
+   {
+    "doi": "10.1111/jcal.12123",
+    "text": "Haßler, B., Major, L., & Hennessy, S. (2015). Tablet use in schools: A critical review of the evidence for learning outcomes. Journal of Computer Assisted Learning. http://doi.org/10.1111/jcal.12123"
+   },
+   {
+    "text": "Haßler, B., & Mays, T. (2015). Open Content. In P. Hwa Ang & R. Mansell (Eds.), International Encyclopedia of Digital Communication and Society. Wiley-Blackwell. Retrieved from http://bjohas.de/Publications/Hassler_Mays_OpenContent"
+   },
+   {
+    "text": "Haßler, B., Neo, H., & Fraser, J. (2014). OER Guidance for Schools. Leicester City Council."
+   },
+   {
+    "doi": "10.13128/formare-13251",
+    "text": "Hattie, J. (2009). Visible learning: A synthesis of over 800 meta-analyses relating to achievement. Routledge."
+   },
+   {
+    "text": "Heinrich, P. (2012). The iPad as a Tool For Education - a case study (Naace Research Papers)."
+   },
+   {
+    "text": "Hennessy, S. (2011). The role of digital artefacts on the interactive whiteboard in mediating dialogic teaching and learning. Journal of Computer Assisted Learning, 27(6), 463–586. http://onlinelibrary.wiley.com/doi/10.1111/j.1365-2729.2011.00416.x/abstract;jsessionid=47174A84ECBB8F43017C5FC5A607AC65.f01t02"
+   },
+   {
+    "doi": "10.1080/1475939x.2015.1092466",
+    "text": "Hennessy, S., Haßler, B., & Hofmann, R. (2015). Challenges and opportunities for teacher professional development in interactive use of technology in African schools. Technology Pedagogy and Education: Special Issue “Capacity Building for 21st Century Learning in Africa: A Focus on ICT Integration in Education.” http://doi.org/10.1080/1475939X.2015.1092466"
+   },
+   {
+    "doi": "10.1080/02671522.2015.1073343",
+    "text": "Hennessy, S., Haßler, B., & Hofmann, R. (2015). Pedagogic change by Zambian primary school teachers participating in the OER4Schools professional development programme for one year. Research Papers in Education. http://doi.org/10.1080/02671522.2015.1073343"
+   },
+   {
+    "doi": "10.1787/5k49chbsnmls-en",
+    "text": "Hennessy, S., & London, L. (2013). Learning from international experiences with interactive whiteboards: The role of professional development in integrating the technology. Paris: OECD Publishing. Retrieved from http://tinyurl.com/OECDIWBS"
+   },
+   {
+    "doi": "10.1080/1475939x.2010.491211",
+    "text": "Hennessy, S., & Warwick, P. (2010). Research into teaching with whole-class interactive technologies. Themed Issue of Technology, Pedagogy and Education on Interactive Whole Class Technologies (guest edited by Hennessy & Warwick), 19(2), 127–131. http://doi.org/10.1080/1475939X.2010.491211"
+   },
+   {
+    "text": "Higgins, S., Xiao, Z., & Katsipataki, M. (2012). The Impact of Digital Technology on Learning: A Summary for the Education Endowment Foundation. Durham University. Retrieved from http://educationendowmentfoundation.org.uk/uploads/pdf/The_Impact_of_Digital_Technologies_on_Learning_(2012).pdf"
+   },
+   {
+    "text": "Hosman, L. (2010). Policies, partnerships, and pragmatism: Lessons from an ICT-in-education project in rural Uganda. Information Technologies & International Development, 6(1), pp–48."
+   },
+   {
+    "doi": "10.1080/0305764x.2013.786024",
+    "text": "Howe, C., & Abedin, M. (2013). Classroom dialogue: a systematic review across four decades of research. Cambridge Journal of Education, 43(3), 325–356. http://doi.org/10.1080/0305764X.2013.786024"
+   },
+   {
+    "doi": "10.19173/irrodl.v15i2.1700",
+    "text": "Hilton III, J. L., Robinson, T. J., Wiley, D., & Ackerman, J. D. (2014). Cost-savings achieved in two semesters through the adoption of open educational resources. The International Review of Research in Open and Distance Learning, 15(2). Retrieved from http://www.irrodl.org/index.php/irrodl/article/view/1700"
+   },
+   {
+    "doi": "10.3102/0013189x15569530",
+    "text": "Kuhn, D. (2015). Thinking Together and Alone. Educational Researcher, 0013189X15569530. http://doi.org/10.3102/0013189X15569530"
+   },
+   {
+    "text": "Language Supportive Textbooks and Pedagogy Project (LaST) | British Council. (n.d.). Retrieved March 9, 2015, from http://www.britishcouncil.rw/programmes/education/language-supportive-textbook-project-last"
+   },
+   {
+    "text": "Laurillard, D. (2014). Anatomy of a MOOC for Teacher CPD. Retrieved from http://www.lonklab.ac.uk/cms/files/jce/reports/anatomy_of_a_mooc_for_teacher_cpd_ucl-ioe.pdf"
+   },
+   {
+    "text": "Lawrence, J. F., & Snow, C. (2011). Oral discourse and reading comprehension. In M. L. Kamil, P. D. Pearson, E. B. Moje, & P. Afflerbach (Eds.), Handbook of Reading Research. Routledge."
+   },
+   {
+    "text": "Lawrie, J., Hennessy, S., Haßler, B., & Bhandigadi, P. (2015). Use ICT to provide access to content, professional development and professional learning communities (Chapter 7). In M. Burns & J. Lawrie (Eds.), Where It’s Needed Most: Quality Professional Development for All Teachers. New York, NY: Interagency Network for Education in Emergencies. Retrieved from http://www.ineesite.org/en/blog/new-publication-where-its-needed-most-quality-professional-development-for"
+   },
+   {
+    "text": "Leach, J., Ahmed, A., Makalima, S., & Power, T. (2005). DEEP IMPACT: an investigation of the use of information and communication technologies for teacher education in the global south (Researching the Issues No. 58) (p. 140). London: DFID. Retrieved from http://www.open.ac.uk/deep/Public/web/publications/pdfs/ReportFeb2006.pdf"
+   },
+   {
+    "doi": "10.1080/0261976042000211856",
+    "text": "Leach, J., Patel, R., Peters, A., Power, T., Ahmed, A., & Makalima, S. (2004). Deep Impact: A Study of the Use of Hand-Held Computers for Teacher Professional Development in Primary Schools in the Global South. European Journal of Teacher Education, 27(1), 5–28."
+   },
+   {
+    "doi": "10.3102/0013189x09336676",
+    "text": "Leu, D. J., O’Byrne, W. I., Zawilinski, L., McVerry, J. G., & Everett-Cacopardo, H. (2009). Comments on Greenhow, Robelia, and Hughes: Expanding the New Literacies Conversation. Educational Researcher, 38(4), 264–269. http://doi.org/10.3102/0013189X09336676"
+   },
+   {
+    "text": "Li, S. C., Pow, J. W., Wong, E. M., & Fung, A. C. (2010). Empowering student learning through Tablet PCs: A case study. Education and Information Technologies, 15(3), 171–180."
+   },
+   {
+    "doi": "10.7208/chicago/9780226773230.001.0001",
+    "text": "Lortie, D. C. (2002). Schoolteacher (2nd ed.). Chicago, IL: University of Chicago Press."
+   },
+   {
+    "doi": "10.1007/978-3-319-33808-8_8",
+    "text": "Major, L., Hassler, B., & Hennessy, S. (2016). Tablet use in schools: impact, affordances and considerations. In Handbook for Digital Learning in K-12 Schools. Springer."
+   },
+   {
+    "text": "McEwan, P. J. (2013). Improving learning in primary schools of developing countries: A meta-analysis of randomized experiments. Wellesley, United States: Wellesley College. Mimeographed Document."
+   },
+   {
+    "text": "Melhuish, K. & Falloon, G. (2010). Looking to the future: M-learning with the iPad. Computers in New Zealand Schools: Learning, Leading, Technology, 22(3), 1–16. Retrieved from http://researchcommons.waikato.ac.nz/handle/10289/5050"
+   },
+   {
+    "text": "Mercer, N. (2000). Words and Minds: How We Use Language to Think Together. London: Routledge."
+   },
+   {
+    "doi": "10.1080/00461520.2013.804394",
+    "text": "Mercer, N. (2013). The Social Brain, Language, and Goal-Directed Collective Thinking: A Social Conception of Cognition and Its Implications for Understanding How We Think, Teach, and Learn. Educational Psychologist, 48(3), 148–168. http://doi.org/10.1080/00461520.2013.804394"
+   },
+   {
+    "doi": "10.1080/01411920410001689689",
+    "text": "Mercer, N., Dawes, L., Wegerif, R., & Sams, C. (2004). Reasoning as a scientist: ways of helping children to use language to learn science. British Educational Research Journal, 30(3), 367–385."
+   },
+   {
+    "doi": "10.1080/1475939x.2010.491230",
+    "text": "Mercer, N., Hennessy, S., & Warwick, P. (2010). Using interactive whiteboards to orchestrate classroom dialogue. Themed Issue of Technology, Pedagogy and Education on Interactive Whole Class Technologies (guest edited by Hennessy & Warwick), 19(2), 195–209. http://doi.org/10.1080/1475939X.2010.491230"
+   },
+   {
+    "text": "Mishra. (2016, January 28). Why have the digital revolution’s broader benefits fallen short for development? Retrieved from http://www.brookings.edu/blogs/future-development/posts/2016/01/28-digital-revolution-benefits-development-mishra"
+   },
+   {
+    "doi": "10.1177/016146810610800610",
+    "text": "Mishra, P., & Koehler, M. J. (2006). Technological pedagogical content knowledge: a framework for teacher knowledge. Teachers College Record, 108(6), 1017–1054."
+   },
+   {
+    "text": "Moon, B., Dladla, N., Bird, L. S. A. Nordstrum, L. Hanbing, Y. McCormick, B. Banks, F. Dheram, P. Ibn Junaid, M. Wolfenden, F. Buckler, A. Gafar, A. Tao, S., Kirk, J., Azlam, M., Kingdon, G., … Umar, A. (2013). Teacher Education and the Challenge of Development: a global analysis. (B. Moon, Ed.). New York: Routledge."
+   },
+   {
+    "doi": "10.1037/a0015576",
+    "text": "Murphy, P., Wilkinson, I., Soter, A., Hennessey, M., & Alexander, J. (2009). Examining the Effects of Classroom Discussion on Students’ Comprehension of Text: A Meta-Analysis. Journal of Educational Psychology, 101(3), 740–764. http://doi.org/10.1037/a0015576"
+   },
+   {
+    "text": "Myhill, D., Jones, S., & Hopper, R. (2005). Talking, Listening, Learning: Effective Talk in the Primary Classroom. McGraw-Hill Education (UK)."
+   },
+   {
+    "text": "Nag, S., Chiat, S., Torgerson, C., & Snowling, M. J. (2014). Literacy, Foundation Learning and Assessment in Developing Countries. Retrieved from https://www.gov.uk/government/uploads/system/uploads/attachment_data/file/305150/Literacy-foundation-learning-assessment.pdf"
+   },
+   {
+    "doi": "10.1787/9789264239555-en",
+    "text": "OECD. (2015). Students, Computers and Learning. Paris: Organisation for Economic Co-operation and Development. Retrieved from http://www.oecd-ilibrary.org/content/book/9789264239555-en"
+   },
+   {
+    "text": "Oliviera, J. (2014). Students’ and teachers’ attitudes and views on employing the use of iPads in science lessons (MPhil Dissertation). University of Cambridge."
+   },
+   {
+    "text": "Orr, D., Westbrook, J., Pryor, J., Durrani, N., Sebba, J., Adu-Yeboah, C. (2013). What are the impacts and cost-effectiveness of strategies to improve performance of untrained and under-trained teachers in the classroom in developing countries?: systematic review. London: EPPI-Centre, Social Science Research Unit, Institute of Education, University of London. Retrieved from http://sro.sussex.ac.uk/43901/1/Undertrained_teachers_2013_Orr.pdf"
+   },
+   {
+    "text": "Osborne, J., & Hennessy, S. (2003). Literature review in science education and the role of ICT: Promise, problems and future directions. Retrieved from https://telearn.archives-ouvertes.fr/hal-00190441/"
+   },
+   {
+    "text": "Piper, B., & Kwayumba, D. (2014). The PRIMR - Kisumu Information and Communication Technology (ICT) Intervention: Endline Report."
+   },
+   {
+    "doi": "10.3389/fpsyg.2015.00485",
+    "text": "Pitchford, N. J. (2015). Development of early mathematical skills with a tablet intervention: a randomized control trial in Malawi. Frontiers in Psychology, 6. http://doi.org/10.3389/fpsyg.2015.00485"
+   },
+   {
+    "text": "Power, T. (2014). Educational Technology Topic Guide. Retrieved from http://www.heart-resources.org/topic/educational-technology/"
+   },
+   {
+    "text": "Puentedura, R. (2014). SAMR: A Contextualized Introduction. Retrieved from http://hippasus.com/rrpweblog/archives/2014/01/15/SAMRABriefContextualizedIntroduction.pdf"
+   },
+   {
+    "text": "Rasmussen, I., & Ludvigsen, S. (2010). Learning with computer tools and environments: A sociocultural perspective. International Handbook of Psychology in Education, 399–435."
+   },
+   {
+    "doi": "10.1016/s0959-4752(03)00003-3",
+    "text": "Rojas-Drummod, S., Pérez, V., Vélez, M., Gómez, L., & Mendoza, A. (2003). Talking for reasoning among Mexican primary school children. Learning and Instruction, 13(6), 653–670. http://doi.org/10.1016/S0959-4752(03)00003-3"
+   },
+   {
+    "text": "Rose, P. (2014). Why We Need Post-2015 Financing Targets for Education | Global Partnership for Education. Retrieved from http://www.globalpartnership.org/blog/why-we-need-post-2015-financing-targets-education"
+   },
+   {
+    "text": "Rose, P. (2015a). Lessons for 25 years of Education for All. In S. McGrath & Q. Gu (Eds.), Routledge Handbook of International Education and Development. Routledge Ltd. Retrieved from https://www.dawsonera.com/abstract/9781315797007"
+   },
+   {
+    "doi": "10.1016/j.ijedudev.2014.11.006",
+    "text": "Rose, P. (2015b). Three lessons for educational quality in post-2015 goals and targets: Clarity, measurability and equity. International Journal of Educational Development, 40, 289–296. http://doi.org/10.1016/j.ijedudev.2014.11.006"
+   },
+   {
+    "doi": "10.1016/j.ijedudev.2010.06.004",
+    "text": "Rubagiza, J., Were, E., & Sutherland, R. (2011). Introducing ICT into schools in Rwanda: Educational challenges and opportunities. International Journal of Educational Development, 31(1), 37–43. http://doi.org/10.1016/j.ijedudev.2010.06.004"
+   },
+   {
+    "text": "Severin, E., Santiago, A., Cristia, J., Ibarrarán, P., Thompson, J., & Cueto, S. (2009). Evaluation of the “UNA LAPTOP POR NIÑO” program in Peru: results and perspectives."
+   },
+   {
+    "doi": "10.1007/978-3-531-92133-4_6",
+    "text": "Sharples, M., Taylor, J., & Vavoula, G. (2010). A theory of learning for the mobile age. In Medienbildung in neuen Kulturräumen (pp. 87–99). Springer."
+   },
+   {
+    "text": "Sheppard, D. (2011). Reading with iPads–the difference makes a difference. Education Today, 11(3), 12–15."
+   },
+   {
+    "text": "Silvernail, D. L., & Gritter, A. K. (2007). Maine’s middle school laptop program: Creating better writers. Gorham, ME: Maine Education Policy Research Institute."
+   },
+   {
+    "text": "Society for Information Technology and Teacher Education. (2002). SITE position paper: statement of basic principles and suggested actions (’Ames White Paper’)."
+   },
+   {
+    "text": "Stigler, J. W., & Hiebert, J. (2009). The Teaching Gap: Best Ideas from the World’s Teachers for Improving Education in the Classroom (Reprint edition). New York: Free Press."
+   },
+   {
+    "doi": "10.1016/j.sbspro.2013.10.459",
+    "text": "Swaffield, S., Jull, S., & Ampah-Mensah, A. (2013). Using Mobile Phone Texting to Support the Capacity of School Leaders in Ghana to Practise Leadership for Learning. Procedia - Social and Behavioral Sciences, 103, 1295–1302. http://doi.org/10.1016/j.sbspro.2013.10.459"
+   },
+   {
+    "doi": "10.1111/j.1467-8535.2012.01362.x",
+    "text": "Terras, M. M., & Ramsay, J. (2012). The five central psychological challenges facing effective mobile learning. British Journal of Educational Technology, 43(5), 820–832. http://onlinelibrary.wiley.com/doi/10.1111/j.1467-8535.2012.01362.x/abstract"
+   },
+   {
+    "doi": "10.1016/j.ijedudev.2010.06.001",
+    "text": "Tikly, L., & Barrett, A. M. (2011). Social justice, capabilities and the quality of education in low income countries. International Journal of Educational Development, 31(1), 3–14. http://doi.org/10.1016/j.ijedudev.2010.06.001"
+   },
+   {
+    "doi": "10.4018/9781615207992.ch011",
+    "text": "Tolani-Brown, N., McCormac, M., & Zimmermann, R. (2010). An analysis of the research and impact of ICT in education in developing country contexts. ICTs and Sustainable Solutions for the Digital Divide: Theory and Perspectives: Theory and Perspectives, 218."
+   },
+   {
+    "doi": "10.1016/j.compedu.2011.10.009",
+    "text": "Tondeur, J., van Braak, J., Sang, G., Voogt, J., Fisser, P., & Ottenbreit-Leftwich, A. (2012). Preparing pre-service teachers to integrate technology in education: A synthesis of qualitative evidence. Computers & Education, 59(1), 134–144."
+   },
+   {
+    "text": "Traxler, J. (2009). The mLearning guru and the eLearning Africa debate. Retrieved from http://www.elearning-africa.com/newsportal/english/news190.php"
+   },
+   {
+    "text": "Trucano, M. (2015). Mobile Phones & National Educational Technology Agencies, Sachet Publishing & the Khan Academy: What’s happening with educational technology use in developing countries (Excerpts from the World Bank’s EduTech blog (Volume VI)). Washington D.C.: World Bank. Retrieved from http://siteresources.worldbank.org/EDUCATION/Resources/EduTechBlog2014_all_the_posts.pdf"
+   },
+   {
+    "doi": "10.1111/jcal.12031",
+    "text": "Twining, P., Raffaghelli, J., Albion, P., & Knezek, D. (2013). Moving education into the digital age: the contribution of teachers’ professional development. Journal of Computer Assisted Learning, 29(5), 426–437."
+   },
+   {
+    "text": "UNICEF (2015). The Investment Case for Education and Equity. Retrieved January 31, 2016, from http://www.unicef.org/publications/index_78727.html"
+   },
+   {
+    "text": "UNESCO. (2002). Information and Communication Technology in Teacher Education – Planning Guide. Paris: UNESCO. Retrieved from http://unesdoc.unesco.org/images/0012/001295/129533e.pdf"
+   },
+   {
+    "doi": "10.54676/liit3478",
+    "text": "UNESCO. (2012). Youth and skills: putting education to work. (P. Rose, Ed.). Paris: UNESCO. Retrieved from http://www.unesco.org/new/en/education/themes/leading-the-international-agenda/efareport/reports/2012-skills/"
+   },
+   {
+    "text": "UNESCO. (2014). Teaching and learning: achieving quality for all. (P. Rose, Ed.). UNESCO Publishing. Retrieved from http://www.unesco.org/new/en/education/themes/leading-the-international-agenda/efareport/reports/2013/"
+   },
+   {
+    "doi": "10.54676/lbsf6974",
+    "text": "UNESCO. (2015). Education for All 2000-2015: Achievements and Challenges. UNESCO Publishing. Retrieved from http://en.unesco.org/gem-report/report/2015/education-all-2000-2015-achievements-and-challenges"
+   },
+   {
+    "text": "UNESCO. (2011). Competency Framework for Teachers. Version 2.0. United Nations Educational, Scientific and Cultural Organization."
+   },
+   {
+    "doi": "10.13140/2.1.2509.8562",
+    "text": "Unterhalter, E., North, A., Arnot, M., Lloyd, C., Moletsane, L., Murphy-Graham, E., … Saito, M. (2014). Girls’ education and gender equality. Retrieved from http://r4d.dfid.gov.uk/pdf/outputs/HumanDev_evidence/Girls_Education_Literature_Review_2014_Unterhalter.pdf"
+   },
+   {
+    "doi": "10.1080/02680510500094124",
+    "text": "Unwin, T. (2005). Towards a framework for the use of ICT in teacher training in Africa. Open Learning: The Journal of Open and Distance Learning, 20(2), 113–129. http://doi.org/10.1080/02680510500094124"
+   },
+   {
+    "doi": "10.13140/rg.2.2.34708.04488",
+    "text": "USAID. (2014). Mobiles For Reading: A Landscape Research Review. Retrieved from http://literacy.org/sites/literacy.org/files/publications/wagner_mobiles4reading_usaid_june_14.pdf"
+   },
+   {
+    "text": "Voogt, J., Fisser, P., Pareja Roblin, N., Tondeur, J., & van Braak, J. (2013). Technological pedagogical content knowledge–a review of the literature. Journal of Computer Assisted Learning, 29(2), 109–121. Retrieved from http://onlinelibrary.wiley.com/doi/10.1111/j.1365-2729.2012.00487.x/pdf"
+   },
+   {
+    "text": "Wagner, D., Day, B., James, T., Kozma, R. B., Miller, J., & Unwin, T. (2005). Monitoring and evaluation of ICT in education projects. A Handbook for Developing Countries. Washington DC: InfoDev/World Bank. Retrieved from http://www-wds.worldbank.org/external/default/WDSContentServer/WDSP/IB/2006/09/27/000310607_20060927165429/Rendered/PDF/375220ICT1Education01PUBLIC1.pdf"
+   },
+   {
+    "doi": "10.5408/13-008.1",
+    "text": "Ward, N. D., Finley, R. J., Keil, R. G., & Clay, T. G. (2013). Benefits and Limitations of iPads in the High School Science Classroom and a Trophic Cascade Lesson Plan. Journal of Geoscience Education, 61(4), 378–384."
+   },
+   {
+    "doi": "10.1016/j.compedu.2010.02.001",
+    "text": "Warwick, P., Mercer, N., Kershner, R., & Kleine Staarman, J. (2010). In the mind and in the technology: the vicarious presence of the teacher in pupils’ learning of science in collaborative group activity at the interactive whiteboard. Computers and Education, 55(1), 350–362. http://doi.org/10.1016/j.compedu.2010.02.001"
+   },
+   {
+    "doi": "10.1111/ejed.12020",
+    "text": "Wastiau, P., Blamire, R., Kearney, C., Quittre, V., Van de Gaer, E., & Monseur, C. (2013). The Use of ICT in Education: a survey of schools in Europe. European Journal of Education, 48(1), 11–27. Retrieved from http://onlinelibrary.wiley.com/doi/10.1111/ejed.12020/full"
+   },
+   {
+    "doi": "10.4135/9781446219454.n1",
+    "text": "Watkins, C., & Mortimore, P. (1999). Pedagogy: What do we know. Understanding Pedagogy and Its Impact on Learning, 1–19."
+   },
+   {
+    "doi": "10.1007/978-0-387-71142-3",
+    "text": "Wegerif, R. (2007). Dialogic, Education and Technology: Expanding the Space of Learning. New York: Springer."
+   },
+   {
+    "text": "Westbrook, J., Durrani, N., Brown, R., Orr, D., Pryor, J., Boddy, J., & Salvi, F. (2013). Pedagogy, curriculum, teaching practices and teacher education in developing countries: final report. (No. 2110). Retrieved from https://eppi.ioe.ac.uk/cms/Default.aspx?tabid=3433"
+   },
+   {
+    "text": "World Bank. (2015). World Development Report 2015: Mind, Society, and Behavior. Washington, DC. Retrieved from http://www.worldbank.org/content/dam/Worldbank/Publications/WDR/WDR%202015/WDR-2015-Full-Report.pdf"
+   },
+   {
+    "text": "World Development Report 2016: Digital Dividends. (2016). Retrieved from http://www-wds.worldbank.org/external/default/WDSContentServer/WDSP/IB/2016/01/13/090224b08405ea05/2_0/Rendered/PDF/World0developm0000digital0dividends.pdf"
+   },
+   {
+    "text": "World Economic Forum (2015). Global Information Technology Report 2015. Retrieved from http://reports.weforum.org/global-information-technology-report-2015/"
+   }
+  ]
+ },
+ "R100018": {
+  "abstract": "Effective Basic Services (eBASE) Africa tested the acceptability and feasibility of African traditional storytelling approaches, by storytellers and community health workers (CHWs) trained in storytelling, to prevent sexual and gender-based violence (SGBV) and child, early, and forced marriage (CEFM) and mitigate their impact on underserved populations in the Ntanka Community in the North West Region of Cameroon. Community conversations during storytelling events enabled identification of determinants of SGBV vulnerability and offer an opportunity to explore solutions. CHWs visited households and followed up with storytelling attendees to identify and refer SGBV cases to health and legal facilities. Leveraging CHWs and family members to lead storytelling helped with systematization, ownership, and referrals (medical, psychosocial, legal). Due to the cultural context, legal services had been specifically avoided by SGBV victims, therefore the team placed greater emphasis on increasing legal services uptake. This traditional storytelling approach offered a culturally appropriate and cost-effective solution for SGBV prevention and sexual and reproductive health and rights (SRHR) promotion. It also offered an opportunity for facilitators to be trained to provide discreet referrals to those in need, increase uptake of SGBV services, and identify strategies for protection of vulnerable groups. Increasing community knowledge and creating an enabling environment for action was intended to increase demand for freely available SGBV and SRHR services (including reporting, as well as medical, psychosocial/mental health, and legal support) in the target region, where there is currently a policy-practice gap.\n\nOur innovative Sexual and Reproductive Health and Rights (SRHR) product was traditional African storytelling. 4,917 community members accessed innovative SRHR product (storytelling in person). Stories collected and developed were also shared on digital platform. Within Ntanka community the child protection song (a music and dance format of storytelling) was actively done in 10 schools during the 16 Days of Activism against SGBV with a reach 4,230 children and 200 teachers. On the request of the ministry of Basic Education, the child protection song was taught to a group of 300 teachers from 25 schools with an estimated 26,000 children outside the Ntanka Community."
+ }
+}
