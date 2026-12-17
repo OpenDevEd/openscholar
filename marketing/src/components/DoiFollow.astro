@@ -1,0 +1,25 @@
+---
+// Shown only while one organisation is followed (scripts/doi-follow.ts): its name and the way back, floating at the
+// foot of the window so it moves nothing.
+import { ORGS } from "../data/publithons.mjs";
+const orgs = Object.fromEntries(ORGS.map((org) => [org.id, [org.name, org.color]]));
+---
+<p class="only" data-only data-orgs-by-id={JSON.stringify(orgs)} hidden><i></i><span>Following <b data-only-name></b></span><button type="button" data-follow-clear>Show all</button></p>
+<script>
+  import { wireFollow } from "../scripts/doi-follow";
+  wireFollow();
+  const only = document.querySelector<HTMLElement>("[data-only]");
+  if (only) {
+    const orgs: Record<string, [string, string]> = JSON.parse(only.dataset.orgsById!);
+    document.addEventListener("doi:follow", (event) => {
+      const id = (event as CustomEvent<{ id: string | null }>).detail.id;
+      only.hidden = id === null;
+      if (id !== null) { only.querySelector("[data-only-name]")!.textContent = orgs[id][0]; only.style.setProperty("--c", orgs[id][1]); }
+    });
+  }
+</script>
+<style>
+  .only { position: fixed; left: 50%; bottom: 22px; z-index: 40; translate: -50% 0; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 20px); height: 46px; margin: 0; padding: 0 7px 0 14px; white-space: nowrap; border-radius: 14px; background: rgb(16 20 31 / .92); box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 14px 30px -10px rgb(0 0 0 / .6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: var(--doi-t2); color: var(--doi-2); }
+  .only[hidden] { display: none; } .only span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .only b { font-weight: 500; color: #fff; } .only > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .only button { flex: none; height: 32px; padding-inline: 12px; border: 0; border-radius: 7px; background: #fff; color: var(--ink); font: 500 15px/1 var(--sans); cursor: pointer; }
+</style>

@@ -178,18 +178,13 @@ export async function drawDots(canvas: HTMLCanvasElement, data: Dots, { figure, 
   hero.addEventListener("pointermove", (e) => { const box = canvas.getBoundingClientRect(); mx = e.clientX - box.left; my = e.clientY - box.top; });
   hero.addEventListener("pointerleave", () => { mx = my = -1e4; });
   // An organisation alone: while its name in the key is under the pointer or has the keyboard, and for as long as the
-  // page is following it down the timeline (the organisations' section marks the one it follows).
+  // page is following it (scripts/doi-follow.ts).
   for (const key of hero.querySelectorAll<HTMLElement>("[data-dots-org]")) {
     const b = ids.indexOf(key.dataset.dotsOrg!);
     key.addEventListener("pointerenter", () => { held = b; }); key.addEventListener("pointerleave", () => { held = null; });
     key.addEventListener("focusin", () => { held = b; }); key.addEventListener("focusout", () => { held = null; });
-    if (key instanceof HTMLButtonElement) key.addEventListener("click", () => document.querySelector<HTMLButtonElement>(`[data-pick="${key.dataset.dotsOrg}"]`)?.click());
   }
-  document.addEventListener("click", () => {
-    const picked = document.querySelector<HTMLElement>('[data-pick][aria-pressed="true"]')?.dataset.pick ?? null;
-    only = picked === null ? null : ids.indexOf(picked);
-    for (const key of hero.querySelectorAll<HTMLButtonElement>("button[data-dots-org]")) key.setAttribute("aria-pressed", String(key.dataset.dotsOrg === picked));
-  });
+  document.addEventListener("doi:follow", (event) => { const id = (event as CustomEvent<{ id: string | null }>).detail.id; only = id === null ? null : ids.indexOf(id); });
   reduced.addEventListener("change", update);
   document.addEventListener("visibilitychange", update);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(canvas);

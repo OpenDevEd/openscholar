@@ -28,7 +28,7 @@ const col = (i) => i < weeksAt ? i + 1 : i + 2;
       {rows.map((row, n) => <div class:list={["row", { apart: row.apart, hollow: row.hollow }]} style={`--c:${row.color};--n:${n}`} data-in>
         <div class="name">
           {row.pick
-            ? <button type="button" aria-pressed="false" data-pick={row.id}><i></i>{row.name}</button>
+            ? <button type="button" aria-pressed="false" data-follow={row.id}><i></i>{row.name}</button>
             : <span class="plain"><i></i>{row.name}</span>}
           <a href={`https://${row.host}`} rel="noopener">{row.host}</a>
         </div>
@@ -51,24 +51,6 @@ const col = (i) => i < weeksAt ? i + 1 : i + 2;
   </div>
 </section>
 
-<script>
-  // Picking an organisation marks the page with it, and everything that belongs to another one steps back
-  // (the timeline's bars and lists carry data-org). Picking it again, or the bar's own button, shows everything.
-  const who = document.querySelector<HTMLElement>("[data-who]");
-  if (who) {
-    const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-pick]")];
-    const set = (id: string | null) => {
-      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.pick === id));
-      for (const el of document.querySelectorAll<HTMLElement>("[data-org]")) el.classList.toggle("off", id !== null && el.dataset.org !== id);
-      for (const el of document.querySelectorAll<HTMLElement>("[data-orgs]")) el.classList.toggle("none", id !== null && !el.dataset.orgs!.split(" ").includes(id));
-      const only = document.querySelector<HTMLElement>("[data-only]");
-      if (only) { only.hidden = id === null; if (id) { only.querySelector("[data-only-name]")!.textContent = buttons.find((b) => b.dataset.pick === id)!.textContent; only.style.setProperty("--c", getComputedStyle(buttons.find((b) => b.dataset.pick === id)!.closest<HTMLElement>(".row")!).getPropertyValue("--c")); } }
-      document.documentElement.toggleAttribute("data-picked", id !== null);
-    };
-    for (const button of buttons) button.addEventListener("click", () => set(button.getAttribute("aria-pressed") === "true" ? null : button.dataset.pick!));
-    document.querySelector("[data-only-clear]")?.addEventListener("click", () => set(null));
-  }
-</script>
 
 <style>
   /* Flush under the hero, on the same night. */
@@ -98,7 +80,7 @@ const col = (i) => i < weeksAt ? i + 1 : i + 2;
   .note { max-width: 46em; font-size: 14px; line-height: 1.5; color: rgb(255 255 255 / .55); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* With one picked, the other rows step back. */
-  :global([data-picked]) .row:not(.axis, :has([aria-pressed="true"])) :is(.cells, .sum, .name) { opacity: .34; } .row :is(.cells, .sum, .name) { transition: opacity .25s var(--ease); }
+  :global([data-following]) .row:not(.axis, :has([aria-pressed="true"])) :is(.cells, .sum, .name) { opacity: .34; } .row :is(.cells, .sum, .name) { transition: opacity .25s var(--ease); }
 
   /* The rows are there from the start; their squares arrive along the strip, left to right. */
   :global(.js) .row[data-in] { opacity: 1; transform: none; }

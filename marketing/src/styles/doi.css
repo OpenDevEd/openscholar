@@ -1,0 +1,14 @@
+/* /publithons/: the one scale its sections share, so a size, a tone or a mark is never chosen twice. */
+:root {
+  /* Text: what is read, what supports it, what labels it. Rules between things, and a chart's axis. */
+  --doi-1: #fff; --doi-2: rgb(255 255 255 / .76); --doi-3: rgb(255 255 255 / .6);
+  --doi-rule: rgb(255 255 255 / .12); --doi-axis: rgb(255 255 255 / .22);
+  /* Display sizes, then text sizes. Section headings are the site's own h2. */
+  --doi-d1: clamp(40px, 4.6vw, 66px); --doi-d3: clamp(26px, 2.4vw, 34px); --doi-d4: clamp(22px, 2.1vw, 28px); --doi-d5: 20px;
+  --doi-t1: 17px; --doi-t2: 15px; --doi-t3: 13px;
+}
+/* An organisation's mark beside its name: the dot a DOI is drawn as in the page's figure. --c is its colour. */
+.doi-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.doi-dot.hollow { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
+/* The one tag. */
+.doi-tag { display: inline-flex; align-items: center; height: 24px; padding-inline: 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 400 var(--doi-t3)/1 var(--sans); color: #fff; white-space: nowrap; }

@@ -8,6 +8,8 @@ import Base from "../../layouts/Base.astro";
 import DoiHero from "../../components/DoiHero.astro";
 import DoiOrgs from "../../components/DoiOrgs.astro";
 import DoiTimeline from "../../components/DoiTimeline.astro";
+import DoiFollow from "../../components/DoiFollow.astro";
+import "../../styles/doi.css";
 import Arrow from "../../components/Arrow.astro";
 import Close from "../../components/Close.astro";
 import { BURUNDI, ORGS, TOTAL, num } from "../../data/publithons.mjs";
@@ -17,6 +19,7 @@ import { BURUNDI, ORGS, TOTAL, num } from "../../data/publithons.mjs";
 
   <DoiOrgs />
   <DoiTimeline />
+  <DoiFollow />
 
   <Close title="Host the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
 </Base>

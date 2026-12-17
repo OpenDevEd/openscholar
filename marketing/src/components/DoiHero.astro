@@ -3,7 +3,7 @@
 // that many dots (scripts/doi-dots.ts). Each dot is one DOI in the colour of the organisation that registered it, and
 // they arrive in the order they were registered. The picture does the explaining, so the words are few: under the
 // figure are how far the opening has got, the page's other two figures, and the organisations by name with what each
-// registered. A name shows its dots alone, and following one (it presses the same button as in DoiOrgs.astro) keeps
+// registered. A name shows its dots alone, and following one (scripts/doi-follow.ts) keeps
 // them so. Without scripts the figure is plain type.
 import Arrow from "./Arrow.astro";
 import { AS_OF, BURUNDI, ORGS, PERIODS, PUBLITHONS, SINCE, TOTAL, num, say, span, utc } from "../data/publithons.mjs";
@@ -31,7 +31,7 @@ const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ?
       <dl class="dh-stats">{stats.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </div>
     <ul class="dh-key rise">{key.map((org) => <li style={`--c:${org.color}`}>{org.pick
-      ? <button type="button" aria-pressed="false" data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></button>
+      ? <button type="button" aria-pressed="false" data-follow={org.id} data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></button>
       : <span data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></span>}</li>)}</ul>
   </div>
 </section>

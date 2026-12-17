@@ -34,9 +34,6 @@ const asOf = say(AS_OF, { day: "numeric", month: "long", year: "numeric" });
       <p class="lead">The newest first: week by week from {say(WEEKS_FROM, { day: "numeric", month: "long", year: "numeric" })}, month by month before that, back to January 2025. As of {asOf}, from Crossref's record of the day each DOI was first registered.</p>
     </header>
 
-    {/* Shown only while one organisation is picked: it floats at the foot of the window, so it moves nothing. */}
-    <p class="only" data-only hidden><i></i><span>Following <b data-only-name></b></span><button type="button" data-only-clear>Show everyone</button></p>
-
     <div class="line" data-line>
       <i class="spine" aria-hidden="true"><i></i><b></b></i>
       {groups.map((group) => <section class="grp">
@@ -118,11 +115,6 @@ const asOf = say(AS_OF, { day: "numeric", month: "long", year: "numeric" });
   .tl-in { display: grid; gap: clamp(36px, 4.4vw, 60px); }
   .tl-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 48px; align-items: end; }
   .tl-head h2 { font-size: clamp(32px, 3.6vw, 52px); line-height: 1.05; letter-spacing: -.03em; } .tl-head .lead { color: rgb(255 255 255 / .76); }
-
-  /* While one organisation is followed: its name and the way back, at the foot of the window. */
-  .only { position: fixed; left: 50%; bottom: 22px; z-index: 40; translate: -50% 0; display: flex; align-items: center; gap: 10px; height: 46px; margin: 0; padding: 0 7px 0 14px; white-space: nowrap; border-radius: 14px; background: rgb(16 20 31 / .92); box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 14px 30px -10px rgb(0 0 0 / .6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 15px; color: rgb(255 255 255 / .8); }
-  .only[hidden] { display: none; } .only b { font-weight: 500; color: #fff; } .only > i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
-  .only button { height: 32px; padding-inline: 12px; border: 0; border-radius: 9px; background: #fff; color: var(--ink); font: 500 14px/1 var(--sans); cursor: pointer; } .only button:hover { background: #ffd68c; }
 
   /* The line: dates to its left, what happened to its right. */
   .line { --when: 232px; --gut: 72px; --x: calc(var(--when) + var(--gut) / 2); position: relative; display: grid; gap: clamp(40px, 5vw, 64px); }
