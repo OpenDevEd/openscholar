@@ -145,7 +145,7 @@ export async function resumeCredits(ctx: QueryCtx, job: Doc<"extractionJobs">) {
  * Carries on a paused job, or one that ran out of credits, from where it stopped: from its page, from a
  * person's Undo of a pause, or from a chat under the figure held for it (`spend`, extraction/start.ts).
  */
-export async function resumeJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { userId, viaAssistant }: { userId: Id<"users">; viaAssistant: boolean }, spend?: { hold: string; cap: number }): Promise<{ resumed: boolean; reason?: string }> {
+export async function resumeJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { userId, viaAssistant, viaConnection }: { userId: Id<"users">; viaAssistant: boolean; viaConnection?: boolean }, spend?: { hold: string; cap: number }): Promise<{ resumed: boolean; reason?: string }> {
   if (!job.status) {
     return { resumed: false, reason: "not_paused" };
   }
@@ -203,7 +203,7 @@ export async function resumeJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { 
     updatedAt: Date.now(),
   });
   // A job that ran out of credits resumes once they're topped up; one the person paused, when they say.
-  await noteActivity(ctx, { workspaceId: job.workspaceId, by: userId, viaAssistant }, { kind: "extraction", id: jobId, happened: "resumed", properties: { paused_for_ms: job.pausedAt === undefined ? 0 : Date.now() - job.pausedAt, resume_source: job.status === "creditsExhausted" ? "credits_topup" : "user" } });
+  await noteActivity(ctx, { workspaceId: job.workspaceId, by: userId, viaAssistant, viaConnection: viaConnection === true }, { kind: "extraction", id: jobId, happened: "resumed", properties: { paused_for_ms: job.pausedAt === undefined ? 0 : Date.now() - job.pausedAt, resume_source: job.status === "creditsExhausted" ? "credits_topup" : "user" } });
 
   // Effective pdfEnabled = admin flag × per-job opt-in (mirrors
   // `getJobAndFlagsInternal`). Question concurrency mirrors the
@@ -254,7 +254,7 @@ export const resumeExtractionAction = defineUserMutation({
     if (actor.author === "assistant" && !actor.approved && !(await underHold(ctx, job))) {
       throw createError("FORBIDDEN", "Resuming this extraction spends credits it doesn't hold. Resume it with extraction/start:resume, which holds what it may spend.");
     }
-    const resumed = await resumeJob(ctx, job, { userId: actor.userId, viaAssistant: actor.author === "assistant" });
+    const resumed = await resumeJob(ctx, job, { userId: actor.userId, viaAssistant: actor.author === "assistant", viaConnection: actor.accessCall !== undefined });
     return resumed.resumed ? { ...resumed, undo: { path: "extraction/mutations/pause:pauseExtraction", args: { jobId } } } : resumed;
   },
 });
@@ -263,12 +263,12 @@ export const resumeExtractionForAssistant = assistantMutation(resumeExtractionAc
 
 /** Resumes a job from a chat (extraction/start.ts): under the hold it made for the figure the person allowed, or under the job's own when it's still open. */
 export const resumeHeld = internalMutation({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), author: v.union(v.literal("user"), v.literal("assistant")), jobId: v.id("extractionJobs"), spend: v.optional(v.object({ hold: v.string(), cap: v.number() })) },
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), author: v.union(v.literal("user"), v.literal("assistant")), jobId: v.id("extractionJobs"), spend: v.optional(v.object({ hold: v.string(), cap: v.number() })), viaConnection: v.optional(v.boolean()) },
   returns: v.object({ resumed: v.boolean(), reason: v.optional(v.string()) }),
-  handler: async (ctx, { userId, workspaceId, author, jobId, spend }) => {
+  handler: async (ctx, { userId, workspaceId, author, jobId, spend, viaConnection }) => {
     const actor = await actingAs(ctx, userId, workspaceId, author);
     const job = await jobIn(ctx, actor, jobId);
     await requireFeature(ctx, "extraction.enabled", userId);
-    return await resumeJob(ctx, job, { userId, viaAssistant: author === "assistant" }, spend);
+    return await resumeJob(ctx, job, { userId, viaAssistant: author === "assistant", viaConnection }, spend);
   },
 });
