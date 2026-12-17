@@ -74,3 +74,21 @@ export const PUBLITHONS = EVENTS.reduce((a, e) => a + (e.held ?? 0), 0);
 // The scale every bar under our prefix is drawn to: the fullest period.
 export const FULLEST = Math.max(...PERIODS.map((p) => p.ours));
 export const TOTAL = SNAPSHOT.works.length + BURUNDI.total;
+
+// Dates as a row or a label says them: the day and a month of three letters, never the year ("14 Dec", "8 to 12 Dec",
+// "30 Nov to 6 Dec"). The months are spelled here because en-GB's own short September is "Sept".
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const mon = (date) => MONTHS[+date.slice(5, 7) - 1];
+export const day = (date) => `${+date.slice(8, 10)} ${mon(date)}`;
+export const brief = (from, to) => from === to ? day(to) : `${from.slice(0, 7) === to.slice(0, 7) ? +from.slice(8, 10) : day(from)} to ${day(to)}`;
+// What a period is called: a whole month by its name ("Aug"), anything else by the days it really covers, so the
+// week the snapshot was taken in ends on the snapshot's day ("14 to 17 Dec") and a month cut short says so ("1 to 29 Nov").
+export const when = (p) => p.kind === "month" && p.from.endsWith("-01") && p.to === iso(Date.UTC(+p.from.slice(0, 4), +p.from.slice(5, 7), 0)) ? mon(p.from) : brief(p.from, p.to < AS_OF ? p.to : AS_OF);
+// Every organisation a DOI on the page can belong to, by id.
+export const WHO = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, org]));
+// What an event's panel says (DoiEvent.astro): its title and, at most, one sentence.
+export const PANELS = {
+  hublac: { title: "Publithon with HubLAC", line: "With the Latin American and the Caribbean Evidence Hub, in English, Spanish and Portuguese." },
+  burundi: { title: "University of Burundi theses" },
+  afew: { title: "5 publithons at Africa Evidence Week", line: "The Openscholar Learning Lab, one drop-in session a day." },
+};

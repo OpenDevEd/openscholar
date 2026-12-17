@@ -1,0 +1,23 @@
+---
+// A list of registered works, the same wherever one opens on /publithons/ (a period's row in DoiRoll.astro, an
+// event's panel in DoiEvent.astro): the title, who registered it and on which day, and the DOI, which the whole
+// line opens. While one organisation is followed (scripts/doi-follow.ts) the others' lines are taken out, not
+// dimmed: they are text to read, not marks to compare.
+import { WHO, day } from "../data/publithons.mjs";
+const { works } = Astro.props;
+---
+<ol class="works">{works.map((work) => <li data-org={work.org}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b>{work.title}</b><span>{WHO[work.org].name}, {day(work.date)}</span><span class="id">{work.doi}</span></a></li>)}</ol>
+
+<style>
+  .works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; margin: 0; padding: 0; list-style: none; }
+  .works li { display: grid; border-top: 1px solid var(--doi-rule); }
+  .works li:global(.off) { display: none; }
+  .works a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-content: start; padding-block: 12px; }
+  .works b { grid-column: 1 / -1; font-weight: 400; font-size: var(--doi-t2); line-height: 1.4; color: var(--doi-1); overflow-wrap: anywhere; }
+  .works span { font-size: var(--doi-t3); line-height: 1.4; color: var(--doi-3); }
+  .works .id { text-align: right; overflow-wrap: anywhere; }
+  @media (hover: hover) { .works a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
+  @media (max-width: 1099px) { .works { grid-template-columns: minmax(0, 1fr); } }
+  /* Narrow: the DOI takes a line of its own, so a long one never squeezes the name beside it. */
+  @media (max-width: 700px) { .works .id { grid-column: 1 / -1; text-align: left; } }
+</style>
