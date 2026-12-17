@@ -66,12 +66,19 @@ export const parseAsRegions = createParser({
  * - top10: only papers in the top 10% of their field by citations
  * - venue: only papers in a journal, conference or book series
  * - mincite: minimum number of citations
+ * - doi: what a work's DOI starts with
+ * - af, at: the days OpenAlex added the work between
  * - abs: only works with an abstract
  * - retracted: include retracted works, which are left out by default
  * - lang: language filter
  */
 const searchDate = (value: string) => (value && Number.isFinite(searchDay(value).getTime()) ? value : null);
 const parseAsSearchDate = createParser({ parse: searchDate, serialize: String });
+/** What a DOI starts with, as someone types or pastes it: without its address, in lower case, null when it isn't the start of a DOI. */
+export const doiStart = (value: string) => {
+  const start = value.trim().toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, '');
+  return /^10\.\d{4,9}(?:\/\S*)?$/.test(start) ? (start.includes('/') ? start : `${start}/`) : null;
+};
 const parseAsAuthor = createParser({ parse: authorFilterValue, serialize: String });
 const parseAsSource = createParser({ parse: (value) => sourceId(value) ?? null, serialize: String });
 const parseAsInstitution = createParser({ parse: (value) => institutionId(value) ?? null, serialize: String });
@@ -131,6 +138,9 @@ export const searchParamsParsers = {
   top10: parseAsBoolean.withDefault(false),
   venue: parseAsBoolean.withDefault(false),
   mincite: parseAsInteger,
+  doi: parseAsString,
+  af: parseAsSearchDate,
+  at: parseAsSearchDate,
   abs: parseAsBoolean.withDefault(false),
   retracted: parseAsBoolean.withDefault(false),
   
@@ -175,6 +185,9 @@ export type ParsedSearchParams = {
   top10: boolean;
   venue: boolean;
   mincite: number | null;
+  doi: string | null;
+  af: string | null;
+  at: string | null;
   abs: boolean;
   retracted: boolean;
   lang: string | null;
@@ -266,6 +279,9 @@ export function parseSearchParamsFromUrl(
     top10: searchParams.get('top10') === 'true',
     venue: searchParams.get('venue') === 'true',
     mincite: parseIntegerParam(searchParams, 'mincite', null),
+    doi: doiStart(searchParams.get('doi') ?? ''),
+    af: searchDate(searchParams.get('af') ?? ''),
+    at: searchDate(searchParams.get('at') ?? ''),
     abs: searchParams.get('abs') === 'true',
     retracted: searchParams.get('retracted') === 'true',
     lang: searchParams.get('lang') ?? null,
@@ -324,6 +340,9 @@ export const DEFAULT_SEARCH_PARAMS: ParsedSearchParams = {
   top10: false,
   venue: false,
   mincite: null,
+  doi: null,
+  af: null,
+  at: null,
   abs: false,
   retracted: false,
   lang: null,

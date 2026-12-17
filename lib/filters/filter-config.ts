@@ -23,6 +23,8 @@ import {
   Building2,
   HandCoins,
   Award,
+  Link2,
+  CalendarClock,
   AlignLeft,
   FileX,
   UserRound,
@@ -73,6 +75,8 @@ export const FILTER_ICONS: Record<FilterType, AppIcon> = {
   topCited: TrendingUp,
   venuesOnly: BadgeCheck,
   minCitations: Award,
+  doiPrefix: Link2,
+  added: CalendarClock,
   hasAbstract: AlignLeft,
   includeRetracted: FileX,
 };

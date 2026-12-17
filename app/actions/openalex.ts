@@ -10,7 +10,7 @@ import { spendOpenAlexRequests, spendWhile } from "@/lib/openalex/spend-requests
 import { OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { fetchWorksPage } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
-import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "@/lib/search/source";
+import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceForFilters, type SearchSource } from "@/lib/search/source";
 
 /**
  * Result of a search action. We return a structured error instead of throwing:
@@ -70,6 +70,6 @@ export async function getSearchResults(
   filters: SearchRequestFilters,
   source?: SearchSource,
 ): Promise<SearchActionResult> {
-  if ((await chosenSource(source)) === "openscholar") return searchOwnIndex(query, filters);
+  if (sourceForFilters(filters, await chosenSource(source)) === "openscholar") return searchOwnIndex(query, filters);
   return callOpenAlexSDK(query, filters);
 }

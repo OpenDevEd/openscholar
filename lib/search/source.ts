@@ -60,6 +60,16 @@ export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; ke
 };
 const unservedKeys = (source: SearchSource) => UNSERVED_FILTERS[source].map((unserved) => unserved.key);
 
+/**
+ * Filters only OpenAlex serves, by their setting. A search that sets one runs on OpenAlex whichever source is active:
+ * left out of the request, as the filters above are, a DOI prefix or a range of days would find everything instead.
+ */
+export const OPENALEX_ONLY_SETTINGS = ["doiPrefix", "addedFrom", "addedTo"] as const;
+
+/** The source a search with these filters runs on. */
+export const sourceForFilters = (filters: Partial<Record<(typeof OPENALEX_ONLY_SETTINGS)[number], unknown>>, active: SearchSource): SearchSource =>
+  OPENALEX_ONLY_SETTINGS.some((setting) => filters[setting]) ? "openalex" : active;
+
 /** A search's filters as `source` runs them, for showing and counting: the settings it can't serve are left empty. */
 export const servedFilters = <Filters extends object>(filters: Filters, source: SearchSource): Filters => ({
   ...filters,

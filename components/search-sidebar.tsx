@@ -24,6 +24,8 @@ import {
   BookOpen,
   Building,
   FlaskConical,
+  Link2,
+  CalendarClock,
 } from "@/components/icons";
 import {
   cn,
@@ -43,6 +45,11 @@ import { sortOptions } from "@/lib/constants";
 import { useCurrentSearchFormState, useUpdateSearchFilter } from "@/lib/hooks";
 import { RatingRangePicker } from "./rating-range-picker";
 import { PublicationTimeframeFilter } from "./shared/publication-timeframe-filter";
+import { DateRangePicker, type DatePreset } from "./shared/date-range-picker";
+import { subMonths, subWeeks, subYears } from "date-fns";
+import { calendarDay } from "@/lib/calendar-day";
+import { searchDay } from "@/lib/search-params/dates";
+import { doiStart } from "@/lib/search-params/parsers";
 import { CountryRegionPicker } from "./country-region-picker";
 import { CountryFocusPicker } from "./country-focus-picker";
 import { WorkIdFilter } from "./work-id-filter";
@@ -758,6 +765,85 @@ const MinCitationsFilterPanel = React.memo(function MinCitationsFilterPanel() {
   );
 });
 
+/** When OpenAlex added the work: the way to the newest records, whenever they were published. */
+const AddedFilterPanel = React.memo(function AddedFilterPanel() {
+  const tf = useTranslations("searchFilters");
+  const { addedFrom, addedTo } = useCurrentSearchFormState();
+  const updateFilter = useUpdateSearchFilter();
+  const isActive = Boolean(addedFrom || addedTo);
+  const presets = React.useMemo<DatePreset[]>(
+    () => [
+      { key: "week", label: tf("lastWeek"), getRange: () => ({ from: subWeeks(new Date(), 1), to: new Date() }) },
+      { key: "month", label: tf("lastMonth"), getRange: () => ({ from: subMonths(new Date(), 1), to: new Date() }) },
+      { key: "year", label: tf("lastYear"), getRange: () => ({ from: subYears(new Date(), 1), to: new Date() }) },
+    ],
+    [tf],
+  );
+  const value = React.useMemo(
+    () => (addedFrom || addedTo ? { from: addedFrom ? searchDay(addedFrom) : undefined, to: addedTo ? searchDay(addedTo) : undefined } : undefined),
+    [addedFrom, addedTo],
+  );
+  return (
+    <FilterSection
+      title={tf("dateAdded")}
+      icon={CalendarClock}
+      isActive={isActive}
+      onClear={isActive ? () => updateFilter({ addedFrom: null, addedTo: null }) : undefined}
+    >
+      <DateRangePicker
+        value={value}
+        onValueChange={(range) => updateFilter({ addedFrom: range?.from ? calendarDay(range.from) : null, addedTo: range?.to ? calendarDay(range.to) : null })}
+        presets={{ label: tf("dateAdded"), options: presets }}
+      />
+    </FilterSection>
+  );
+});
+
+/** What a work's DOI starts with: a registrant's prefix, or one series under it. */
+const DoiPrefixFilterPanel = React.memo(function DoiPrefixFilterPanel() {
+  const tf = useTranslations("searchFilters");
+  const { doiPrefix } = useCurrentSearchFormState();
+  const updateFilter = useUpdateSearchFilter();
+  // Typing is kept here and applied on Enter or leaving the field, so each character is not a search.
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const shown = draft ?? doiPrefix ?? "";
+  // What was typed is kept while it isn't the start of a DOI, marked, and the search stays as it was.
+  const refused = draft !== null && draft.trim() !== "" && doiStart(draft) === null;
+  const apply = () => {
+    if (draft === null) return;
+    if (draft.trim() === "") { updateFilter({ doiPrefix: null }); setDraft(null); return; }
+    const start = doiStart(draft);
+    if (start === null) return;
+    updateFilter({ doiPrefix: start });
+    setDraft(null);
+  };
+  return (
+    <FilterSection
+      title={tf("doiPrefix")}
+      icon={Link2}
+      isActive={Boolean(doiPrefix)}
+      onClear={doiPrefix ? () => { updateFilter({ doiPrefix: null }); setDraft(null); } : undefined}
+    >
+      <Input
+        type="text"
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-label={tf("doiPrefix")}
+        aria-invalid={refused || undefined}
+        placeholder="10.53832/"
+        value={shown}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={apply}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") apply();
+        }}
+      />
+    </FilterSection>
+  );
+});
+
 // Sidebar Content Component - extracted and memoized
 interface SidebarContentProps {
   hideHeader?: boolean;
@@ -812,6 +898,7 @@ export const SidebarContent = React.memo(function SidebarContent({
 
       {/* Date Filter */}
       <DateFilterPanel />
+      <AddedFilterPanel />
 
       {/* Institution location and country focus */}
       <CountryFilterPanel />
@@ -837,6 +924,7 @@ export const SidebarContent = React.memo(function SidebarContent({
       <InstitutionTypeFilterPanel />
       <FunderFilterPanel />
       <AuthorFilterPanel />
+      <DoiPrefixFilterPanel />
       <MinCitationsFilterPanel />
 
       {/* Cites Filter (when not active) */}

@@ -140,6 +140,11 @@ export interface SearchFilters {
   topCitedOnly: boolean;
   venuesOnly: boolean;
   minCitations: number | null;
+  /** Only works whose DOI starts with this, such as a registrant's prefix (`10.53832/`) or one series under it. */
+  doiPrefix?: string | null;
+  /** Only works OpenAlex added in this range of days, each a calendar day (`2026-12-01`). */
+  addedFrom?: string | null;
+  addedTo?: string | null;
   hasAbstract: boolean;
   /** Retracted works are left out unless this is set. */
   includeRetracted: boolean;
@@ -201,6 +206,9 @@ export interface SearchResult {
   topCitedOnly?: boolean;
   venuesOnly?: boolean;
   minCitations?: number;
+  doiPrefix?: string;
+  addedFrom?: string;
+  addedTo?: string;
   hasAbstract?: boolean;
   includeRetracted?: boolean;
   language?: string; // ISO 639-1 language code
