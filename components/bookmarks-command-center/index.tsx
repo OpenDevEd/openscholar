@@ -13,6 +13,7 @@ import {
 } from "@/lib/store";
 import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { downloadExport } from "@/lib/export";
+import { trackExport } from "@/lib/posthog-exports";
 import { useWorkspace } from "@/lib/workspaces/url";
 import {
   jsonToCSV,
@@ -149,7 +150,8 @@ export function BookmarksCommandCenter() {
     try {
       if (account) {
         if (!workspaceId) throw new Error("The workspace hasn't loaded yet. Try again in a moment.");
-        return await downloadExport(convex, workspaceId, { kind: "shortcuts" }, format);
+        await downloadExport(convex, workspaceId, { kind: "shortcuts" }, format);
+        return trackExport({ export: "bookmarks", format, delivery: "download" });
       }
       const data = Object.entries(localKeywordExpansionStore.getState().keywords).map(([name, bookmark]) => ({
         name,
@@ -157,6 +159,7 @@ export function BookmarksCommandCenter() {
         createdAt: format === "json" ? bookmark.createdAt : new Date(bookmark.createdAt).toISOString(),
       }));
       downloadAsFile(format === "json" ? JSON.stringify(data, null, 2) : jsonToCSV(data), `bookmarks.${format}`, format);
+      trackExport({ export: "bookmarks", format, delivery: "download", count: data.length });
     } catch (error) {
       console.error(`[Bookmarks] Failed to export as ${format}:`, error);
       toast.io.downloadFailed(tToast(format === "json" ? "entityJson" : "entityCsv"));

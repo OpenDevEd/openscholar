@@ -478,4 +478,25 @@ describe("resumeExtraction — from the chat", () => {
     const { workspaceId } = (await t.run((ctx) => ctx.db.get("extractionJobs", jobId)))!;
     expect(await t.mutation(internal.extraction.mutations.resume.resumeExtractionForAssistant, { userId, workspaceId, jobId, approved: true })).toMatchObject({ resumed: true });
   });
+
+  it("counts a resume made through a connection as the connection's, not the assistant's", async () => {
+    vi.stubEnv("POSTHOG_KEY", "phc_test");
+    try {
+      const t = convexTest(schema);
+      setupExtractionPaperWorkpool(t);
+      const userId = await seedUserAndCredits(t);
+      const jobId = await seedJob(t, userId, { jobStatus: "paused", pausedFromStatus: "extracting", questions: 1 });
+      const { workspaceId } = (await t.run((ctx) => ctx.db.get("extractionJobs", jobId)))!;
+      const accessCall = await t.run(async (ctx) => {
+        const grant = await ctx.db.insert("accessGrants", { owner: userId, name: "Lab assistant", permissions: ["extract"], workspaces: [workspaceId!], month: "", requests: 1, used: 0 });
+        return await ctx.db.insert("accessCalls", { operation: "extraction/mutations/resume:resumeExtraction", grant, workspace: workspaceId });
+      });
+      expect(await t.mutation(internal.extraction.mutations.resume.resumeExtractionForAssistant, { userId, workspaceId, jobId, approved: true, accessCall })).toMatchObject({ resumed: true });
+
+      const sent = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name === "lib/analytics:capture").flatMap((job) => (job.args[0] as { events: Array<{ event: string; properties: string }> }).events));
+      expect(sent.filter((one) => one.event === "extraction_job_resumed").map((one) => JSON.parse(one.properties))).toEqual([expect.objectContaining({ item_id: jobId, via_assistant: false, via_connection: true })]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

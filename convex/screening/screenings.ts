@@ -13,6 +13,7 @@ import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { effortValidator } from "../aiModelConfig/validators";
 import { requireActiveUser } from "../lib/auth";
+import { captureForLater, doerOf } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery } from "../lib/functions";
 import type { Doc } from "../_generated/dataModel";
@@ -586,6 +587,7 @@ export const { browser: remove, delegated: removeForAccess } = sharedMutation({
     // Finished first, so its models stop while its rows go.
     await ctx.db.patch("screeningJobs", jobId, { finishedAt: job.finishedAt ?? Date.now(), status: "completed", living: undefined, updatedAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.screening.screenings.erase, { jobId });
+    await captureForLater(ctx, doerOf(actor, job.workspaceId), "screening_deleted", { item_id: jobId, finished: job.finishedAt !== undefined });
     return null;
   },
 });

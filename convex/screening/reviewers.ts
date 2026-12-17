@@ -254,14 +254,14 @@ export const { browser: add, delegated: addForAccess } = sharedMutation({
       const person = await ctx.db.get("users", personId);
       if (person?.state !== "active" || !(await actorIn(ctx, person, job.workspaceId))) throw createError("VALIDATION_ERROR", "Only members of this workspace are added here. Share the screening with anyone else.");
       await addPerson(ctx, job, personId, actor.userId, { tell: true });
-      await logChange(ctx, actor, job, "reviewerAdded", { detail: nameOf(person) });
+      await logChange(ctx, actor, job, "reviewerAdded", { detail: nameOf(person), properties: { reviewer_kind: "person" } });
       return null;
     }
     // Through a connection, its readings are held to what that call may hold.
     const paid = await payer(ctx, actor, job, true);
     const picked = await addModel(ctx, job, model!, actor.userId);
     if (paid.accessCall) await ctx.db.patch("screeningJobs", jobId, paid);
-    await logChange(ctx, actor, job, "reviewerAdded", { detail: modelName(picked) });
+    await logChange(ctx, actor, job, "reviewerAdded", { detail: modelName(picked), properties: { reviewer_kind: "model" } });
     return null;
   },
 });

@@ -1,3 +1,4 @@
+import { captureLater, UNNAMED_ACCOUNT } from "../lib/analyticsEvents";
 import { internalMutation, type MutationCtx } from "../lib/functions";
 import { noteLive } from "./directory";
 import { internal } from "../_generated/api";
@@ -544,6 +545,7 @@ export async function recordEvidenceLibrarySetupStep(
   });
   // Live now: it joins the directory, unless its owners unlist it.
   await noteLive(ctx, setup.library, setup.revision._id, now, true);
+  await captureLater(ctx, [{ distinctId: operation.requestedByClerkUserId ?? UNNAMED_ACCOUNT, event: "community_launched", properties: { item_id: setup.library._id }, timestamp: now }]);
   return { nextStep: null, status: "succeeded" as const };
 }
 

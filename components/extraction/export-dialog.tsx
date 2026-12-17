@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { ExtractionExportError, exportToCSV, exportToJSON } from "@/lib/extraction/export";
 import { exportToExcel } from "@/lib/extraction/export-excel";
+import { trackExport } from "@/lib/posthog-exports";
 import type { ExtractionExport } from "@/lib/extraction/export";
 import { useTranslations } from "next-intl";
 import { useAppToast } from "@/lib/toast";
@@ -89,6 +90,7 @@ export function ExportDialog({
         await exportToExcel(papers, questions, { ...options, job });
       }
       if (run !== exportRun.current) return;
+      trackExport({ export: "extraction_results", format: format === "excel" ? "xlsx" : format, delivery: "download", count: papers.length });
       handleOpenChange(false);
     } catch (error) {
       if (controller.signal.aborted || run !== exportRun.current) return;

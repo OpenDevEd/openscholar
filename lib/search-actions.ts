@@ -5,6 +5,7 @@ import posthog from 'posthog-js';
 import { useRatingsStore, useSearchHistoryStore } from './store';
 import { openListFocus } from './store/focus';
 import { createSearchParameters, generateFilename, downloadWithMetadata, getRatingOrNull } from './utils';
+import { trackExport } from './posthog-exports';
 import { ensureQueryShortcuts, validateAndExpandKeywordsSilently } from './keyword-validation-browser';
 import type { SearchField, SearchFilters, ScreeningResponses, PaperResult } from './types';
 
@@ -194,6 +195,7 @@ export const downloadItem = async (
     );
     const metadata = createSearchMetadata(expandedQuery, searchState.field, searchState.dateRange, searchState.yearRange, searchState.oql, searchState.similarTo);
     await downloadWithMetadata(itemWithRating, filename, format, metadata as unknown as Parameters<typeof downloadWithMetadata>[3]);
+    trackExport({ export: "paper", format, delivery: "download", subset: "full" });
   } catch (error) {
     console.error('Error downloading item:', error);
     toast.io.downloadFailed(formatLabel);
@@ -225,6 +227,7 @@ export const downloadEssentialItem = async (
     const filename = generateFilename(item.title || '', 'essential', format);
     const metadata = createSearchMetadata(expandedQuery, searchState.field, searchState.dateRange, searchState.yearRange, searchState.oql, searchState.similarTo);
     await downloadWithMetadata(essentialInfo, filename, format, metadata as unknown as Parameters<typeof downloadWithMetadata>[3]);
+    trackExport({ export: "paper", format, delivery: "download", subset: "essential" });
   } catch (error) {
     console.error('Error downloading essential item:', error);
     toast.io.downloadFailed(formatLabel);
@@ -271,6 +274,7 @@ export const downloadAll = async (
     
     const metadata = createSearchMetadata(expandedQuery, searchState.field, searchState.dateRange, searchState.yearRange, searchState.oql, searchState.similarTo);
     await downloadWithMetadata(dataToDownload, filename, format, metadata as unknown as Parameters<typeof downloadWithMetadata>[3]);
+    trackExport({ export: "papers", format, delivery: "download", subset: onlyEssential ? "essential" : "full", count: results.length });
   } catch (error) {
     console.error('Error downloading all results:', error);
     toast.io.downloadFailed(formatLabel);

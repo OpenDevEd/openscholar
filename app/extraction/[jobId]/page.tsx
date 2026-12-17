@@ -34,7 +34,6 @@ import {
   ExtractionIcon,
   AiIcon,
 } from "@/components/icons";
-import posthog from "posthog-js";
 import { PageWrapper } from "@/components/PageWrapper";
 import { ListEmpty, ListLoading } from "@/components/evidence-libraries/list-controls";
 import { LibraryPageShell, PageFrameLoading } from "@/components/evidence-libraries/library-page-shell";
@@ -329,41 +328,18 @@ export default function JobDetailPage() {
     }
   };
 
+  // Pausing and resuming are counted by the server, with the job's own timings (convex/activity/notes.ts).
   const handlePause = async () => {
-    const details =
-      jobDetails?.status === "ok" ? jobDetails : undefined;
     try {
-      const result = await pauseJob({ jobId });
-      if (result.paused && details) {
-        posthog.capture("extraction_job_paused", {
-          jobId,
-          duration_so_far_ms: Date.now() - details.job.createdAt,
-          processed_papers: jobProgress?.processedPapers,
-        });
-      }
+      await pauseJob({ jobId });
     } catch (error) {
       toast.job.pauseFailed();
     }
   };
 
   const handleResume = async () => {
-    const job =
-      jobDetails?.status === "ok" ? jobDetails.job : undefined;
-    // Capture the source BEFORE calling the mutation — post-mutation the
-    // status has already flipped away from creditsExhausted/paused.
-    const source: "user" | "credits_topup" =
-      job?.status === "creditsExhausted" ? "credits_topup" : "user";
-    const pausedForMs =
-      job?.pausedAt !== undefined ? Date.now() - job.pausedAt : 0;
     try {
-      const result = await resumeJob({ jobId });
-      if (result.resumed) {
-        posthog.capture("extraction_job_resumed", {
-          jobId,
-          paused_for_ms: pausedForMs,
-          source,
-        });
-      }
+      await resumeJob({ jobId });
     } catch (error) {
       // resumeFailed carries through INSUFFICIENT_CREDITS context so the
       // user gets the "buy credits" CTA.

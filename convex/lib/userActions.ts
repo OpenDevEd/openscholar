@@ -529,7 +529,7 @@ async function changed<Args extends PropertyValidators, Returns extends GenericV
   const result = await entry.run(ctx, actor, args);
   if (entry.activity) {
     const workspaceId = entry.activityIn ? await entry.activityIn(ctx, actor, args) : actor.workspaceId;
-    await noteActivity(ctx, { workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant" }, entry.activity(args, result));
+    await noteActivity(ctx, { workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant", viaConnection: actor.accessCall !== undefined }, entry.activity(args, result));
   }
   return result;
 }

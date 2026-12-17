@@ -17,6 +17,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { refuseApps } from "../lib/auth";
 import { requireAppUrl } from "../lib/env";
+import { captureForLater } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { workspaceQuery } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
@@ -304,6 +305,8 @@ const chargeValidator = v.object({ invoice: v.string(), total: v.number(), curre
 async function putLive(ctx: MutationCtx, report: Doc<"reports">) {
   // With the ISSN its series has now, which it keeps whatever the series gets later.
   await touch(ctx, report, { status: "live", activatedAt: Date.now(), issn: (await seriesFor(ctx, report)).issn, publishing: undefined });
+  // Counted for its author, whoever or whatever put it live: a payment that went through, a voucher, a reviewer's approval.
+  await captureForLater(ctx, { userId: report.ownerId, workspaceId: report.workspaceId }, "report_published", { item_id: report._id, crossref: report.registration.crossref, zenodo: report.registration.zenodo, docid: report.registration.docid === true });
   await register(ctx, report);
   await notify(ctx, report._id, "live");
   await notify(ctx, report._id, "live-author");

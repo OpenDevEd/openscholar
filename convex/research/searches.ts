@@ -394,7 +394,7 @@ export const updateAction = defineUserMutation({
     const found = await findSearch(ctx, workspaceId, id);
     return found !== null && (await revisionRow(ctx, found._id, found.revision)) === null;
   },
-  run: async (ctx, { userId, workspaceId, author }, { id, changes }) => {
+  run: async (ctx, { userId, workspaceId, author, accessCall }, { id, changes }) => {
     const { query, settings } = settingsOf(changes);
     const found = await findSearch(ctx, workspaceId, id);
     if (!found) throw createError("NOT_FOUND", "Search not found.");
@@ -409,7 +409,7 @@ export const updateAction = defineUserMutation({
     const kept = (value: unknown) => (value === undefined || value === false || value === "" || (Array.isArray(value) && !value.length) ? "off" : JSON.stringify(value));
     const refiltered = Object.entries(filters).some(([key, value]) => kept(current[key as keyof SavedSearch]) !== kept(value)) || clear.some((key) => current[key as keyof SavedSearch] !== undefined);
     if (!requeried && !refiltered) return {};
-    await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, { kind: "search", id, happened: "edited", ...(requeried && asked ? { detail: asked } : {}) });
+    await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant", viaConnection: accessCall !== undefined }, { kind: "search", id, happened: "edited", ...(requeried && asked ? { detail: asked } : {}) });
     const edits: Array<UndoCommand | undefined> = [];
     if (requeried) edits.push(await applyCommand(ctx, { userId, workspaceId }, { kind: "editSearch", id, edit: { kind: "query", query: asked, field } }, author));
     // Its results start again from their first page, as they do when the person changes the search on its page.

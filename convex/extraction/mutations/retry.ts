@@ -159,7 +159,7 @@ export async function checkRetry(ctx: QueryCtx, job: Doc<"extractionJobs">, user
 }
 
 /** Asks a job's failed questions again: from its page, or from a chat under the figure held for it (`spend`, extraction/start.ts). */
-export async function retryJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { userId, viaAssistant }: { userId: Id<"users">; viaAssistant: boolean }, spend?: { hold: string; cap: number }) {
+export async function retryJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { userId, viaAssistant, viaConnection }: { userId: Id<"users">; viaAssistant: boolean; viaConnection?: boolean }, spend?: { hold: string; cap: number }) {
   const jobId = job._id;
   const retryableCount = await checkRetry(ctx, job, userId);
   await rateLimit(ctx, { name: "start-extraction", key: userId, throws: true });
@@ -190,7 +190,7 @@ export async function retryJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { u
     updatedAt: Date.now(),
   });
   await ctx.scheduler.runAfter(0, internal.extraction.mutations.retry.resetRetryBatch, { jobId, epoch });
-  await noteActivity(ctx, { workspaceId: job.workspaceId, by: userId, viaAssistant }, { kind: "extraction", id: jobId, happened: "retried", count: retryableCount });
+  await noteActivity(ctx, { workspaceId: job.workspaceId, by: userId, viaAssistant, viaConnection: viaConnection === true }, { kind: "extraction", id: jobId, happened: "retried", count: retryableCount });
   return { jobId, retryableCount };
 }
 
@@ -203,21 +203,21 @@ export const retryFailedQuestions = workspaceMutation({
 
 /** Retries a job as its page does, for extraction/start:retry called from a page, with nothing held. */
 export const retryPaged = internalMutation({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("extractionJobs") },
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("extractionJobs"), viaConnection: v.optional(v.boolean()) },
   returns: v.object({ jobId: v.id("extractionJobs"), retryableCount: v.number() }),
-  handler: async (ctx, { userId, workspaceId, jobId }) => {
+  handler: async (ctx, { userId, workspaceId, jobId, viaConnection }) => {
     const actor = await actingAs(ctx, userId, workspaceId, "user");
-    return await retryJob(ctx, await jobIn(ctx, actor, jobId), { userId, viaAssistant: false });
+    return await retryJob(ctx, await jobIn(ctx, actor, jobId), { userId, viaAssistant: false, viaConnection });
   },
 });
 
 /** Retries a job from a chat (extraction/start.ts), under the hold it made for the figure the person allowed. */
 export const retryHeld = internalMutation({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("extractionJobs"), spend: v.object({ hold: v.string(), cap: v.number() }) },
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("extractionJobs"), spend: v.object({ hold: v.string(), cap: v.number() }), viaConnection: v.optional(v.boolean()) },
   returns: v.object({ jobId: v.id("extractionJobs"), retryableCount: v.number() }),
-  handler: async (ctx, { userId, workspaceId, jobId, spend }) => {
+  handler: async (ctx, { userId, workspaceId, jobId, spend, viaConnection }) => {
     const actor = await actingAs(ctx, userId, workspaceId, "assistant");
-    return await retryJob(ctx, await jobIn(ctx, actor, jobId), { userId, viaAssistant: true }, spend);
+    return await retryJob(ctx, await jobIn(ctx, actor, jobId), { userId, viaAssistant: true, viaConnection }, spend);
   },
 });
 

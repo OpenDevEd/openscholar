@@ -1,12 +1,14 @@
 // An item's Activity (#656): the user action wrappers write what each change did and who made it.
 import { convexTest } from "convex-test";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { ensureWorkspace } from "../workspaces/create";
 import { searchNote } from "../research/records";
 import type { SavedSearch, SearchEdit } from "../../lib/research/records";
+
+afterEach(() => vi.unstubAllEnvs());
 
 /** Alice and Bob in a lab, and Carol, who isn't. */
 async function lab() {
@@ -122,4 +124,24 @@ it("notes a search change once, and not one that left the search as it was", asy
   await change("same", { kind: "editSearch", id: "s1", edit: { kind: "query", query: "tutoring AND rct", field: "title_and_abstract" } });
   const rows = (await alice.query(api.activity.queries.list, { workspaceId, kind: "search", id: "s1", paginationOpts: { cursor: null, numItems: 10 } })).page;
   expect(rows.map((row) => [row.happened, row.detail])).toEqual([["edited", "tutoring AND rct"], ["created", "tutoring"]]);
+});
+
+it("counts each change Activity shows in analytics, by the person who made it, without the names or titles the row shows", async () => {
+  vi.stubEnv("POSTHOG_KEY", "phc_test");
+  const { t, alice, bob, users, workspaceId } = await lab();
+  const { id: collectionId } = await alice.mutation(api.library.collections.createCollection, { workspaceId, name: "Trials" });
+  // A rename to the name it has changes nothing, so nothing is counted.
+  await alice.mutation(api.library.collections.renameCollection, { workspaceId, collectionId, name: "Trials" });
+  await bob.mutation(api.library.mutations.saveToLibrary, { workspaceId, paper: "https://openalex.org/W1", title: "Coaching at scale", collectionId });
+  await t.mutation(internal.library.collections.renameCollectionForAssistant, { userId: users.alice, workspaceId, collectionId, name: "RCTs" });
+
+  const sent = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name === "lib/analytics:capture").flatMap((job) => (job.args[0] as { events: Array<{ distinctId: string; event: string; properties: string }> }).events));
+  const counted = sent.filter((one) => one.event.startsWith("collection_"));
+  expect(counted.map(({ distinctId, event, properties }) => ({ distinctId, event, ...JSON.parse(properties) }))).toEqual([
+    { distinctId: "alice", event: "collection_created", item_id: collectionId, workspace_kind: "organization", via_assistant: false, via_connection: false },
+    { distinctId: "bob", event: "collection_papers_added", item_id: collectionId, count: 1, workspace_kind: "organization", via_assistant: false, via_connection: false },
+    { distinctId: "alice", event: "collection_renamed", item_id: collectionId, workspace_kind: "organization", via_assistant: true, via_connection: false },
+  ]);
+  // The row's detail (the collection's old name, the paper's title) is the person's own text: it never leaves.
+  expect(JSON.stringify(counted)).not.toMatch(/Trials|RCTs|Coaching/);
 });

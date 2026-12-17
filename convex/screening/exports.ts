@@ -10,6 +10,8 @@ import { internalAction } from "../_generated/server";
 import { keepFile } from "../files/kept";
 import { createError } from "../lib/errors";
 import { forConnections } from "../lib/userActions";
+import { captureExportsLater } from "../lib/analyticsEvents";
+import { FORMAT_BY_ENDING, type ExportFormat, type ExportSubset } from "../../lib/export-events";
 import { DAY, nameOn, slug, type Paper, type Result } from "../../components/screening/data";
 import { bibOf, fileName, flowSvg, methodsOf, papersCsv, risOf, votesCsv, type Taken } from "../../lib/screening/export";
 import { FILE_NAMES, PACE_DAYS, toScreening, type Figures, type View } from "../../lib/screening/view";
@@ -64,15 +66,20 @@ export const fileForAccess = forConnections(
       const screening = toScreening(view, FILE_NAMES);
       const taken = { screening, counts: view.counts as Record<Result, number>, me: view.me as string, invited: view.invited ?? [], kept: view.keeps };
       const written = async (name: string, type: string, text: string) => ({ ...(await keepFile(ctx, new Blob([text], { type }))), name });
+      // Each file a connection writes counts as the Export page's download of it does.
+      const counted = async <File extends Written>(file: File, format: ExportFormat, subset?: ExportSubset): Promise<File> => {
+        await captureExportsLater(ctx, { userId, workspaceId, viaConnection: true }, [{ export: what === "papers" ? "screening_papers" : what === "votes" ? "screening_votes" : what === "flow" ? "screening_flow" : "screening_methods", format, delivery: "download", ...(subset ? { subset } : {}), ...(file.papers === undefined ? {} : { count: file.papers }) }]);
+        return file;
+      };
 
       if (what === "flow" || what === "methods") {
         // Both count from the figures the server keeps of it: its excluded papers by reason, its checks, how far its reviewers agree.
         const figures: Figures | null = await ctx.runQuery(internal.screening.view.figuresForAssistant, { ...of, since: at - PACE_DAYS * DAY });
         if (!figures) throw createError("SCREENING_JOB_NOT_FOUND", "Screening not found");
         const out: Taken = { ...taken, figures };
-        if (what === "flow") return written(fileName(out, "flow", "svg", at), "image/svg+xml", flowSvg(out, at));
+        if (what === "flow") return counted(await written(fileName(out, "flow", "svg", at), "image/svg+xml", flowSvg(out, at)), "svg");
         const text = methodsOf(out);
-        return { ...(await written(fileName(out, "methods", "txt", at), "text/plain", text)), text };
+        return counted({ ...(await written(fileName(out, "methods", "txt", at), "text/plain", text)), text }, "text");
       }
 
       const out: Taken = { ...taken, figures: undefined };
@@ -89,9 +96,9 @@ export const fileForAccess = forConnections(
         paginationOpts: { cursor: from || null, numItems: FILE_PAPERS },
       });
       const more = { papers: read.page.length, ...(read.isDone ? {} : { next: read.continueCursor }) };
-      if (what === "votes") return { ...(await written(fileName(out, whose ? `votes-${slug(nameOn(screening, whose))}` : "votes", "csv", at), "text/csv", votesCsv(screening, read.page, whose))), ...more };
+      if (what === "votes") return counted({ ...(await written(fileName(out, whose ? `votes-${slug(nameOn(screening, whose))}` : "votes", "csv", at), "text/csv", votesCsv(screening, read.page, whose))), ...more }, "csv", whose ? "reviewer" : "all");
       const group = whose && voted ? `${voted}-by-${slug(nameOn(screening, whose))}` : whose ? `voted-on-by-${slug(nameOn(screening, whose))}` : result ? GROUP_FILE[result] : "all-papers";
-      return { ...(await written(fileName(out, group, format, at), PAPERS[format].type, PAPERS[format].of(out, read.page))), ...more };
+      return counted({ ...(await written(fileName(out, group, format, at), PAPERS[format].type, PAPERS[format].of(out, read.page))), ...more }, FORMAT_BY_ENDING[format]!, whose ? "reviewer" : (result ?? "all"));
     },
   }),
 );

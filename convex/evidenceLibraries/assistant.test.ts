@@ -114,6 +114,28 @@ describe("an Evidence Library's draft, for the assistant", () => {
     expect((await read("home")).sections[0].payload).toMatchObject({ intro: "What we publish" });
   });
 
+  it("writes into the homepage's team only someone it would show: one written in by hand, or someone on the community's team", async () => {
+    const { t, as, libraryId , admin } = await setup();
+    const people = async () => (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["home"], path: ["people"] })).sections[0].payload;
+    const write = async (value: unknown[]) =>
+      t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, { ...as, libraryId, approved: true, changes: [{ sectionKey: "home", path: ["people"], value }], expectedEditVersion: (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["home"] })).editVersion });
+    const owner = (await t.run((ctx) => ctx.db.get("users", as.userId)))!.clerkId;
+
+    // An id that is neither the page's for someone written in by hand nor anyone's on the team is a person the homepage leaves off.
+    await expect(write([{ id: "qa-person", name: "Ada Obi" }])).rejects.toThrow(/Nobody on the community's team has the id \W+qa-person/);
+    expect(await people()).toEqual([]);
+    await write([{ id: "custom_1", name: "Ada Obi" }, { id: owner, name: "The owner" }]);
+    expect(await people()).toEqual([{ id: "custom_1", name: "Ada Obi" }, { id: owner, name: "The owner" }]);
+
+    // Someone saved on the page who has since left the team stays in the list, and taking them out can be undone.
+    const home = await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["home"] });
+    const left = [{ id: "custom_1", name: "Ada Obi" }, { id: "user_left", name: "Gone Away" }];
+    await admin.mutation(api.evidenceLibraries.mutations.saveDraftSections, { libraryId, sections: [{ sectionKey: "home", payload: { ...(home.sections[0].payload as object), people: left } }], expectedEditVersion: home.editVersion });
+    const removed = await write([{ id: "custom_1", name: "Ada Obi" }]);
+    await t.mutation(internal.evidenceLibraries.assistant.editDraftForAssistant, { ...as, libraryId, approved: true, changes: removed.undo!.args.changes as never, unchanged: removed.undo!.args.unchanged });
+    expect(await people()).toEqual(left);
+  });
+
   it("puts a picture a connection sent in its place in the draft, deletes the one it replaced, and takes it out again", async () => {
     vi.stubEnv("EL_STORAGE_URL", "https://storage.example.test");
     vi.stubEnv("EL_STORAGE_SERVICE_KEY", "service-role-secret");

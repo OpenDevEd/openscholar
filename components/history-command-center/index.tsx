@@ -19,6 +19,7 @@ import {
   triggerFileUpload,
 } from "@/lib/utils";
 import { downloadExport, exportFiles } from "@/lib/export";
+import { trackExport } from "@/lib/posthog-exports";
 import { serializeSearch } from "@/lib/research/records";
 import { showConfirmation } from "@/lib/confirmation";
 import { useAppToast } from "@/lib/toast";
@@ -128,7 +129,8 @@ export function HistoryCommandCenter({ pick }: HistoryCommandCenterProps = {}) {
     try {
       if (account) {
         if (!workspaceId) throw new Error("The workspace hasn't loaded yet. Try again in a moment.");
-        return await downloadExport(convex, workspaceId, { kind: "history" }, format);
+        await downloadExport(convex, workspaceId, { kind: "history" }, format);
+        return trackExport({ export: "search_history", format, delivery: "download" });
       }
       const data = localSearchHistoryStore.getState().searchHistory.map((item) => {
         const { expandedQuery } = validateAndExpandKeywordsSilently(item.query);
@@ -136,6 +138,7 @@ export function HistoryCommandCenter({ pick }: HistoryCommandCenterProps = {}) {
       });
       const file = exportFiles.history[format];
       downloadAsFile(file.start(new Date()) + data.map(file.item).join('') + file.end(), `search_history.${format}`, format);
+      trackExport({ export: "search_history", format, delivery: "download", count: data.length });
     } catch (error) {
       console.error(`[History] Failed to export as ${format}:`, error);
       toast.io.downloadFailed(tToast(format === "json" ? "entityJson" : "entityCsv"));

@@ -59,6 +59,7 @@ import { givenReason, NOTE_LENGTH, OTHER_REASON } from "@/lib/screening/rules";
 import type { ExportTab } from "./dialogs";
 import { everyPaper, save } from "./export";
 import { fileName, risOf, votesCsv } from "@/lib/screening/export";
+import { trackExport } from "@/lib/posthog-exports";
 import { Discussion, DiscussionShut, type DiscussionDraft } from "./discussion";
 import { useInHand } from "./drafts";
 import { useWorkspace } from "./workspace";
@@ -436,6 +437,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   const exportPicked = (as: "csv" | "ris") => {
     if (as === "csv") save(fileName({ ...open, screening: open.filed }, "selected-papers-votes", "csv", Date.now()), "text/csv", votesCsv(open.filed, pickedPapers));
     else save(fileName({ ...open, screening: open.filed }, "selected-papers", "ris", Date.now()), "application/x-research-info-systems", risOf(pickedPapers));
+    trackExport(as === "csv" ? { export: "screening_selected_votes", format: "csv", delivery: "download", count: pickedPapers.length } : { export: "screening_selected_papers", format: "ris", delivery: "download", count: pickedPapers.length });
   };
 
   // What narrows the table, each as a chip that takes it away.

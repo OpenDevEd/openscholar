@@ -101,7 +101,7 @@ export const maybeFinalizeJob = internalMutation({
       updatedAt: now,
     });
     // Its Activity (#656): the papers it extracted from, as whoever ran it.
-    if (status === "completed" && job.workspaceId) await noteActivity(ctx, { workspaceId: job.workspaceId, by: job.createdBy, viaAssistant: false }, { kind: "extraction", id: args.jobId, happened: "extracted", count: processed });
+    if (status === "completed" && job.workspaceId) await noteActivity(ctx, { workspaceId: job.workspaceId, by: job.createdBy, viaAssistant: false, automatic: true }, { kind: "extraction", id: args.jobId, happened: "extracted", count: processed });
     return null;
   },
 });
