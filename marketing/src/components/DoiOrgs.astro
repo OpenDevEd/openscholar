@@ -1,0 +1,115 @@
+---
+// Who registers DOIs with us: a row for each organisation with where its works open, a strip of squares that says
+// when it registered (a month to a square, then a week to a square, brighter for more) and its count since 2025.
+// A name is a button: it follows that organisation down the timeline under this (DoiTimeline.astro), which dims
+// every other one's part of each bar. The University of Burundi stands apart, under its own prefix, and what is
+// submitted but not registered yet stands last, drawn hollow.
+import { BURUNDI, ORGS, PERIODS, PREFIX, WAITING, WEEKS_FROM, num, say, span } from "../data/publithons.mjs";
+const label = (p) => p.kind === "month" ? say(p.from, { month: "long", year: "numeric" }) : span(p.from, p.to);
+// Three steps of brightness, the same for every row.
+const step = (n) => n >= 20 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0;
+const rows = [
+  ...ORGS.map((org) => ({ ...org, pick: true, cells: PERIODS.map((p) => p.counts[org.id]), sum: PERIODS.reduce((a, p) => a + p.counts[org.id], 0), unit: "DOIs" })),
+  { ...BURUNDI, apart: true, cells: PERIODS.map((p) => p.burundi), sum: BURUNDI.total, unit: "DOIs" },
+  ...WAITING.map((w) => ({ ...w, color: "#ffffff", hollow: true, cells: PERIODS.map((p) => p.waiting.includes(w) ? w.count : 0), sum: w.count, unit: "waiting" })),
+];
+const weeksAt = PERIODS.findIndex((p) => p.kind === "week");
+const years = [...new Set(PERIODS.slice(0, weeksAt).map((p) => p.from.slice(0, 4)))].map((year) => ({ year, at: PERIODS.findIndex((p) => p.from.startsWith(year)), span: PERIODS.filter((p, i) => i < weeksAt && p.from.startsWith(year)).length }));
+const template = `repeat(${weeksAt}, minmax(0, 1fr)) 10px repeat(${PERIODS.length - weeksAt}, minmax(0, 1fr))`;
+const col = (i) => i < weeksAt ? i + 1 : i + 2;
+---
+<section class="bleed who" id="who" aria-labelledby="who-h" data-who>
+  <div class="inner who-in">
+    <header class="who-head" data-in>
+      <h2 id="who-h">Who registers</h2>
+      <p class="lead">{ORGS.length} organisations register under our Crossref prefix, <code>{PREFIX}</code>, each in a series of its own. The {BURUNDI.name} registers under its own, <code>{BURUNDI.prefix}</code>. Pick a name to follow it down the timeline.</p>
+    </header>
+    <div class="grid" style={`--cols:${template}`}>
+      {rows.map((row, n) => <div class:list={["row", { apart: row.apart, hollow: row.hollow }]} style={`--c:${row.color};--n:${n}`} data-in>
+        <div class="name">
+          {row.pick
+            ? <button type="button" aria-pressed="false" data-pick={row.id}><i></i>{row.name}</button>
+            : <span class="plain"><i></i>{row.name}</span>}
+          <a href={`https://${row.host}`} rel="noopener">{row.host}</a>
+        </div>
+        <ol class="cells" aria-hidden="true">{row.cells.map((n, i) => <li class:list={[`s${step(n)}`]} style={`grid-column:${col(i)};--i:${i}`}></li>)}</ol>
+        <p class="sum"><b>{num(row.sum)}</b> {row.unit}</p>
+      </div>)}
+      <div class="row axis" aria-hidden="true">
+        <span></span>
+        <ol class="cells">{years.map((y) => <li style={`grid-column:${col(y.at)} / span ${y.span}`}>{y.year}</li>)}<li class="wk" style={`grid-column:${col(weeksAt)} / -1`}>Weeks</li></ol>
+        <span></span>
+      </div>
+    </div>
+    <p class="note" data-in>A square is a month, and a week from {say(WEEKS_FROM, { day: "numeric", month: "long", year: "numeric" })}. Brighter squares hold more DOIs: 1 to 4, 5 to 19, then 20 or more. A hollow square is submitted and not registered yet.</p>
+    {/* The same figures for anyone who doesn't see the strips. */}
+    <table class="sr">
+      <caption>DOIs registered by each organisation in each period</caption>
+      <thead><tr><th scope="col">Period</th>{rows.map((row) => <th scope="col">{row.name}{row.hollow ? " (waiting)" : ""}</th>)}</tr></thead>
+      <tbody>{PERIODS.map((p, i) => <tr><th scope="row">{label(p)}</th>{rows.map((row) => <td>{row.cells[i]}</td>)}</tr>)}</tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  // Picking an organisation marks the page with it, and everything that belongs to another one steps back
+  // (the timeline's bars and lists carry data-org). Picking it again, or the bar's own button, shows everything.
+  const who = document.querySelector<HTMLElement>("[data-who]");
+  if (who) {
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-pick]")];
+    const set = (id: string | null) => {
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.pick === id));
+      for (const el of document.querySelectorAll<HTMLElement>("[data-org]")) el.classList.toggle("off", id !== null && el.dataset.org !== id);
+      for (const el of document.querySelectorAll<HTMLElement>("[data-orgs]")) el.classList.toggle("none", id !== null && !el.dataset.orgs!.split(" ").includes(id));
+      const only = document.querySelector<HTMLElement>("[data-only]");
+      if (only) { only.hidden = id === null; if (id) { only.querySelector("[data-only-name]")!.textContent = buttons.find((b) => b.dataset.pick === id)!.textContent; only.style.setProperty("--c", getComputedStyle(buttons.find((b) => b.dataset.pick === id)!.closest<HTMLElement>(".row")!).getPropertyValue("--c")); } }
+      document.documentElement.toggleAttribute("data-picked", id !== null);
+    };
+    for (const button of buttons) button.addEventListener("click", () => set(button.getAttribute("aria-pressed") === "true" ? null : button.dataset.pick!));
+    document.querySelector("[data-only-clear]")?.addEventListener("click", () => set(null));
+  }
+</script>
+
+<style>
+  /* Flush under the hero, on the same night. */
+  .who { background: var(--night); margin-top: calc(var(--gap) * -1); padding-block: clamp(40px, 5vw, 72px) clamp(56px, 6vw, 88px); }
+  .who-in { display: grid; gap: clamp(28px, 3.4vw, 44px); }
+  .who-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 48px; align-items: end; }
+  .who-head h2 { font-size: clamp(32px, 3.6vw, 52px); line-height: 1.05; letter-spacing: -.03em; } .who-head .lead { color: rgb(255 255 255 / .76); } .who-head code { font: 400 .92em/1 var(--mono); color: #fff; }
+
+  /* Three columns, the same in every row: the name, the strip, the count. */
+  .grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 124px; column-gap: clamp(20px, 3vw, 40px); }
+  .row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 58px; border-top: 1px solid rgb(255 255 255 / .1); }
+  .row.apart { margin-top: 14px; } .row.axis { min-height: 0; border-top-color: transparent; }
+  .name { display: grid; gap: 1px; min-width: 0; padding-block: 8px; }
+  .name :is(button, .plain) { display: flex; align-items: center; gap: 10px; min-width: 0; justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: #fff; font: 500 17px/1.3 var(--sans); letter-spacing: -.01em; text-align: left; }
+  .name button { cursor: pointer; border-radius: 6px; transition: color .15s var(--ease); } .name button:hover { color: #ffd68c; } .name button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+  /* The organisation's colour, as the piece of a bar it is everywhere under this. */
+  .name i { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c); box-shadow: 0 0 12px -2px var(--c); transition: scale .2s var(--ease); } .name button[aria-pressed="true"] i { scale: 1.35; }
+  .hollow .name i { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
+  .name a { justify-self: start; margin-left: 22px; font-size: 14px; color: rgb(255 255 255 / .6); transition: color .15s var(--ease); } .name a:hover { color: #fff; }
+  .cells { display: grid; grid-template-columns: var(--cols); gap: 3px; margin: 0; padding: 0; list-style: none; }
+  .cells li { height: 22px; border-radius: 4px; background: rgb(255 255 255 / .06); }
+  .cells .s1 { background: color-mix(in srgb, var(--c) 38%, transparent); } .cells .s2 { background: color-mix(in srgb, var(--c) 68%, transparent); } .cells .s3 { background: var(--c); box-shadow: 0 0 14px -3px var(--c); }
+  .hollow .cells :is(.s1, .s2, .s3) { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
+  .sum { text-align: right; font-size: 15px; color: rgb(255 255 255 / .66); white-space: nowrap; } .sum b { font-weight: 500; font-size: 22px; letter-spacing: -.02em; color: #fff; }
+  .axis .cells li { height: auto; padding: 8px 0 0 8px; border-radius: 0; border-left: 1px solid rgb(255 255 255 / .22); background: none; font-size: 13px; line-height: 1.2; color: rgb(255 255 255 / .7); }
+  .axis .cells .wk { justify-self: end; padding: 8px 8px 0 0; border-left: 0; border-right: 1px solid rgb(255 255 255 / .22); white-space: nowrap; }
+  .note { max-width: 46em; font-size: 14px; line-height: 1.5; color: rgb(255 255 255 / .55); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* With one picked, the other rows step back. */
+  :global([data-picked]) .row:not(.axis, :has([aria-pressed="true"])) :is(.cells, .sum, .name) { opacity: .34; } .row :is(.cells, .sum, .name) { transition: opacity .25s var(--ease); }
+
+  /* The rows are there from the start; their squares arrive along the strip, left to right. */
+  :global(.js) .row[data-in] { opacity: 1; transform: none; }
+  :global(.js) .row:not(.in) :is(.name, .sum) { opacity: 0; } :global(.js) .row.in :is(.name, .sum) { transition: opacity .6s var(--ease) calc(var(--n) * .05s); }
+  :global(.js) .row[data-in]:not(.in) .cells li { opacity: 0; scale: .4; } :global(.js) .row.in .cells li { transition: opacity .4s var(--ease) calc(var(--n) * .05s + var(--i, 0) * .018s), scale .5s cubic-bezier(.34, 1.4, .64, 1) calc(var(--n) * .05s + var(--i, 0) * .018s); }
+
+  @media (max-width: 1000px) { .who-head { grid-template-columns: minmax(0, 1fr); } .grid { grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 96px; } .sum b { font-size: 19px; } }
+  /* Narrow: the name and the count on one line, the strip under them. */
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; } .row { padding-block: 10px 14px; row-gap: 8px; } .name { padding-block: 0; }
+    .cells { grid-column: 1 / -1; grid-row: 2; gap: 2px; } .cells li { height: 16px; border-radius: 3px; } .sum { grid-column: 2; grid-row: 1; }
+    .row.axis { padding-block: 0; } .row.axis > span { display: none; } .axis .cells { grid-row: 1; }
+  }
+</style>

@@ -329,8 +329,9 @@ Shared style for all: a physically based 3D render, as a studio photograph of re
 3. shelf: Flat blue-black background (#070b1a). Seen perfectly straight on, with no perspective at all: one long straight shelf made of a thick slab of clear glass runs perfectly horizontally across the whole width of the frame, from the left edge to the right edge, its top surface at exactly 70 percent of the way down the frame. The slab is lit from within along its whole length in warm amber and gold, throws a soft warm glow a little way up the wall just above it, and a soft warm reflection onto the dark floor beneath it. Nothing stands on the shelf: it is completely empty. Everything above the shelf is the flat blue-black background and nothing else.
 
 The publithons page (src/pages/publithons/index.astro). pubs-row lies along the foot of the hero, which is drawn in twice
-and wiped in from the left. The other three stand in the entries' panels: pubs-lac for the publithon with HubLAC, pubs-archive
-for the University of Burundi's registration and pubs-africa for Africa Evidence Week. Each entry's `bg` in publithons.mjs is
+and wiped in from the left. The other three stand in the timeline's panels (src/components/DoiTimeline.astro), each whole
+at its panel's width: pubs-lac for the publithon with HubLAC, pubs-archive for the University of Burundi's registration
+and pubs-africa for Africa Evidence Week. Each event's `bg` in publithons.mjs is
 the flat colour measured from its picture's empty corner, not the one asked for: #012d38, #00261c and #280a00. The row came out
 at #010511 and fades into the page's night. Regenerate one and measure again.
 Use your built-in image_gen tool. Generate each of the 4 images below, one tool call each, at the widest landscape size the tool supports (16:9 or wider, highest resolution and quality). Do not edit files or do anything else. After all of them, print each name and its absolute saved path as "- name: `path`".

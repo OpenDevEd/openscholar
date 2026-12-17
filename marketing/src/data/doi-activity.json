@@ -1,396 +1,3522 @@
 {
-  "asOf": "2026-12-17",
-  "source": "Crossref",
-  "since": "2025-01-01",
-  "prefixes": {
-    "10.53832": {
-      "months": [
-        6,
-        3,
-        8,
-        2,
-        4,
-        7,
-        16,
-        65,
-        8,
-        13,
-        6,
-        11,
-        11,
-        37,
-        7,
-        14,
-        13,
-        8,
-        39,
-        5,
-        15,
-        5,
-        13,
-        19
-      ],
-      "total": 335,
-      "latest": [
-        {
-          "doi": "10.53832/openscholar-reports.r100039",
-          "title": "SE ESSE RIO, SE ESSE RIO FOSSE RUA: canalização como meio de apropriação socioambiental do rio Maguari-açú",
-          "date": "2026-12-14",
-          "by": [
-            "Caroline Cardoso"
-          ],
-          "more": 0,
-          "publisher": "Openscholar"
-        },
-        {
-          "doi": "10.53832/openscholar-reports.r100038",
-          "title": "What is Openscholar?",
-          "date": "2026-12-14",
-          "by": [
-            "Björn Haßler"
-          ],
-          "more": 0,
-          "publisher": "Openscholar"
-        },
-        {
-          "doi": "10.53832/openscholar-reports.r100037",
-          "title": "What is Openscholar? Open evidence infrastructure for the Global South",
-          "date": "2026-12-14",
-          "by": [
-            "Björn Haßler"
-          ],
-          "more": 0,
-          "publisher": "Openscholar"
-        },
-        {
-          "doi": "10.53832/openscholar-reports.r100036",
-          "title": "Openscholar: Frequently asked questions",
-          "date": "2026-12-14",
-          "by": [
-            "Eunice Jengo",
-            "Björn Haßler"
-          ],
-          "more": 0,
-          "publisher": "Openscholar"
-        },
-        {
-          "doi": "10.53832/openscholar-reports.r100035",
-          "title": "How to get a Crossref DOI",
-          "date": "2026-12-14",
-          "by": [
-            "Björn Haßler"
-          ],
-          "more": 0,
-          "publisher": "Openscholar"
-        },
-        {
-          "doi": "10.53832/openscholar-reports.r100026",
-          "title": "Bridging the Attainment Gap: Transforming Education in Africa in the 21st Century",
-          "date": "2026-12-14",
-          "by": [
-            "African Education Indaba"
-          ],
-          "more": 0,
-          "publisher": "Openscholar"
-        }
-      ]
-    },
-    "10.71105": {
-      "months": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4300
-      ],
-      "total": 4300,
-      "latest": [
-        {
-          "doi": "10.71105/dub.2469",
-          "title": "De la réglementation burundaise du régime de la preuve de paternité face à l’évolution de la science",
-          "date": "2026-12-12",
-          "by": [
-            "Obède Irakoze"
-          ],
-          "more": 0,
-          "publisher": "University of Burundi"
-        },
-        {
-          "doi": "10.71105/dub.2470",
-          "title": "Influence de la diversification alimentaire sur la croissance et le développement psychomoteur chez les nourrissons de 6-23 mois dans les districts sanitaires de Kayanza et Gahombo",
-          "date": "2026-12-12",
-          "by": [
-            "Michel Baseka",
-            "Prof Azeddine SEDKI"
-          ],
-          "more": 0,
-          "publisher": "University of Burundi"
-        },
-        {
-          "doi": "10.71105/dub.2467",
-          "title": "Elaboration des tarifs de cubage et plan d’aménagement forestier des boisements de la ferme didactique de la FABI à ZEGE",
-          "date": "2026-12-12",
-          "by": [
-            "Rémy Nahimana"
-          ],
-          "more": 0,
-          "publisher": "University of Burundi"
-        },
-        {
-          "doi": "10.71105/dub.2468",
-          "title": "Facteurs influençant l’autogestion chez les patients diabétiques du type 2 fréquentant le centre de lutte contre le diabète à Bujumbura",
-          "date": "2026-12-12",
-          "by": [
-            "Aline Nshimirimana"
-          ],
-          "more": 0,
-          "publisher": "University of Burundi"
-        },
-        {
-          "doi": "10.71105/dub.2466",
-          "title": "L’interférence du kirundi dans la production écrite en français des élèves de la 3èmeLangues du post-fondamental au Burundi : cas de certaines écoles des DCE Mukaza et Mugere",
-          "date": "2026-12-12",
-          "by": [
-            "Anicet Nahimana",
-            "Dr Rosalie Bikorindagara"
-          ],
-          "more": 0,
-          "publisher": "University of Burundi"
-        },
-        {
-          "doi": "10.71105/dub.2464",
-          "title": "Le peuplement séparé de la ville d'Usumbura et ses implications Socio-Economiques ( 1940-1960 )",
-          "date": "2026-12-12",
-          "by": [
-            "Julien Nimubona"
-          ],
-          "more": 0,
-          "publisher": "University of Burundi"
-        }
-      ],
-      "days": {
-        "2026-12-08": 205,
-        "2026-12-09": 1356,
-        "2026-12-10": 1337,
-        "2026-12-11": 138,
-        "2026-12-12": 1264
-      }
-    }
+ "asOf": "2026-12-17",
+ "source": "Crossref",
+ "since": "2025-01-01",
+ "left": {
+  "trials": 5,
+  "own": 7
+ },
+ "firsts": {
+  "eth": "2021-09-03",
+  "ode": "2021-09-04",
+  "ud": "2025-01-28",
+  "fund": "2025-07-08",
+  "ek": "2026-04-16",
+  "os": "2026-11-30",
+  "be2": "2026-12-02"
+ },
+ "works": [
+  {
+   "doi": "10.53832/opendeved.1169",
+   "title": "Phase 1 stakeholder engagement report: Understanding the quality of EdTech interventions and implementation for disadvantaged pupils",
+   "date": "2025-01-17",
+   "by": [
+    "Christopher Klune",
+    "Björn Haßler"
+   ],
+   "more": 2,
+   "org": "ode"
   },
-  "events": {
-    "afew": [
-      {
-        "doi": "10.53832/openscholar-reports.r100009",
-        "title": "Effective teaching and learning of large cohorts in institutions of higher learning in Zambia: Challenges and opportunities",
-        "date": "2026-11-30",
-        "by": [
-          "Björn Haßler",
-          "Alice P.S. Shemi"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100010",
-        "title": "CLIMATE, ENVIRONMENT AND EDUCATION",
-        "date": "2026-11-30",
-        "by": [
-          "Open Development and Education"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100012",
-        "title": "Perspectives on Technology, Resources and Learning",
-        "date": "2026-11-30",
-        "by": [
-          "Björn Haßler",
-          "Louis Major"
-        ],
-        "more": 4
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100015",
-        "title": "Unlocking Youth Employment in Kenya’s Food and Beverage Sector: Mombasa County",
-        "date": "2026-11-30",
-        "by": [
-          "Mizizi Elimu Afrika",
-          "Global Development Incubator Africa"
-        ],
-        "more": 1
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100016",
-        "title": "DETERMINANTS OF CUSTOMERS’S INTENTION TO USE INTERNET BANKING IN THE PRECESENCE OTHER SELF-SERVICE BANKING TECHNOLOGIES",
-        "date": "2026-11-30",
-        "by": [
-          "Eunice Jengo"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100018",
-        "title": "Using Traditional African Story Telling to Prevent and Mitigate a Wicked Problem, Sexual and Gender Based Violence (SGBV) For Rural and Low Literacy Communities in Cameroon: The Ntanka Community Partnership Pilot Project",
-        "date": "2026-11-30",
-        "by": [
-          "eBASE Africa"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100020",
-        "title": "From spectators to shapers: Africa’s AI Imperative",
-        "date": "2026-12-01",
-        "by": [
-          "Charles Gachoki"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100021",
-        "title": "Final Report",
-        "date": "2026-12-01",
-        "by": [
-          "Ghislaine Megha-Bongnkar",
-          "Christopher McBurnie"
-        ],
-        "more": 4
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100022",
-        "title": "SPATIOTEMPORAL ASSESSMENT OF COMPOUND URBAN HEAT AND FLOOD EXPOSURE IN ABUJA, NIGERIA (2000-2025): INTEGRATING LAND SURFACE TEMPERATURE, EXTREME RAINFALL, FLOOD SUSCEPTIBILITY AND POPULATION DISTRIBUTION",
-        "date": "2026-12-02",
-        "by": [
-          "Ekpereamaka Juliet Ibenegbu",
-          "Awolu Adejumoke Stella"
-        ],
-        "more": 3
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100024",
-        "title": "Capacity Building Report",
-        "date": "2026-12-03",
-        "by": [
-          "Ghislaine Megha-Bongnkar",
-          "Christopher McBurnie"
-        ],
-        "more": 4
-      }
-    ],
-    "hublac": [
-      {
-        "doi": "10.53832/openscholar-reports.r100029",
-        "title": "Evaluation of the Rapid Teacher Training",
-        "date": "2026-12-14",
-        "by": [
-          "Centre for Education Research Innovation & Development",
-          "UNESCO Regional Office for Southern Africa"
-        ],
-        "more": 1
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100031",
-        "title": "Strengthening the primary health care system in Trinidad and Tobago to achieve universal health coverage, with emphasis on human resources for health",
-        "date": "2026-12-14",
-        "by": [
-          "Jennifer Andall",
-          "Kershelle Barker"
-        ],
-        "more": 5
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100032",
-        "title": "Hub LAC 5 years: Memories, connections, and collaborative pathways for Evidence-Informed Policies in Latin America and the Caribbean",
-        "date": "2026-12-14",
-        "by": [
-          "Latin American and the Caribbean Evidence Hub (HubLAC)",
-          "Jessica Farias Dantas Medeiros"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100033",
-        "title": "Evidence Ecosystem in Latin America and the Caribbean: HubLAC mapping to strengthen Evidence-Informed Policies",
-        "date": "2026-12-14",
-        "by": [
-          "Latin American and the Caribbean Evidence Hub (HubLAC)",
-          "Jéssica Farias Dantas Medeiros"
-        ],
-        "more": 8
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100026",
-        "title": "Bridging the Attainment Gap: Transforming Education in Africa in the 21st Century",
-        "date": "2026-12-14",
-        "by": [
-          "African Education Indaba"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100035",
-        "title": "How to get a Crossref DOI",
-        "date": "2026-12-14",
-        "by": [
-          "Björn Haßler"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100036",
-        "title": "Openscholar: Frequently asked questions",
-        "date": "2026-12-14",
-        "by": [
-          "Eunice Jengo",
-          "Björn Haßler"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100037",
-        "title": "What is Openscholar? Open evidence infrastructure for the Global South",
-        "date": "2026-12-14",
-        "by": [
-          "Björn Haßler"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100038",
-        "title": "What is Openscholar?",
-        "date": "2026-12-14",
-        "by": [
-          "Björn Haßler"
-        ],
-        "more": 0
-      },
-      {
-        "doi": "10.53832/openscholar-reports.r100039",
-        "title": "SE ESSE RIO, SE ESSE RIO FOSSE RUA: canalização como meio de apropriação socioambiental do rio Maguari-açú",
-        "date": "2026-12-14",
-        "by": [
-          "Caroline Cardoso"
-        ],
-        "more": 0
-      }
-    ]
+  {
+   "doi": "10.53832/edtechhub.1053",
+   "title": "Sierra Leone Digital Learning Landscape Analysis: Developing the National Digital Learning Strategy",
+   "date": "2025-01-28",
+   "by": [
+    "Nafisa Waziri",
+    "Abdal Mufti"
+   ],
+   "more": 3,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1019",
+   "title": "Exploring the Foundational Learning Data and Knowledge Ecosystem in Sub-Saharan Africa: Malawi’s Situational Analysis",
+   "date": "2025-01-28",
+   "by": [
+    "Esme Kadzamira",
+    "Louiss Saddick"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1089",
+   "title": "EdTech Policy Rapid Scan for sub-Saharan Africa",
+   "date": "2025-01-29",
+   "by": [
+    "Rebekka Flam",
+    "Oluwatomisin Oyedele"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1018",
+   "title": "Cross-Country Political Economy Analysis: The status of foundational learning data in Cameroon, Kenya, and Malawi",
+   "date": "2025-01-31",
+   "by": [
+    "Nariman Moustafa",
+    "Nafisa Waziri"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1017",
+   "title": "Exploring the Foundational Learning Data and Knowledge Ecosystem in Sub-Saharan Africa: Cameroon's Situational Analysis",
+   "date": "2025-01-31",
+   "by": [
+    "Rigobert Pambe",
+    "Nain Mirabel Yuh"
+   ],
+   "more": 3,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1003",
+   "title": "Exploring the Foundational Learning Data and Knowledge Ecosystem in Sub-Saharan Africa: Kenya’s Situational Analysis",
+   "date": "2025-02-04",
+   "by": [
+    "Charles Gachoki",
+    "Karen Arisa"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/opendeved.1171",
+   "title": "OECS Digital Education Capacity Strengthening Initiative (DECI) - Inception Report",
+   "date": "2025-02-20",
+   "by": [
+    "Nariman Moustafa",
+    "Calllista Regis"
+   ],
+   "more": 1,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1020",
+   "title": "Exploring the Foundational Learning Data and Knowledge Ecosystem in Sub-Saharan Africa: Guidance Notes",
+   "date": "2025-02-28",
+   "by": [
+    "Laté Lawson"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1084",
+   "title": "EdTech for Education in Emergencies: A Rapid Evidence Review",
+   "date": "2025-03-05",
+   "by": [
+    "Katrina Barnes",
+    "Sharanya Ramesh Vasudevan"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1101",
+   "title": "Livrable 4: Note de conseils sur la plateforme numérique",
+   "date": "2025-03-09",
+   "by": [
+    "Angele Messe",
+    "Saalim Koomar"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1100",
+   "title": "Livrable 3: Enquête nationale sur la possession et les usages des technologies parmi les enseignants du primaire",
+   "date": "2025-03-09",
+   "by": [
+    "Hasiniavo Raslohery",
+    "Saalim Koomar"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1078",
+   "title": "Cost-effectiveness of digital personalised learning: Three interventions from Kenya",
+   "date": "2025-03-12",
+   "by": [
+    "Anonymised for Peer Review Anonymised for Peer Review"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1103",
+   "title": "Shifting power dynamics in education decision-making: Investigating the role of a matching algorithm to improve teacher deployment in Sierra Leone",
+   "date": "2025-03-17",
+   "by": [
+    "Katie Godwin",
+    "Emma Cameron"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1088",
+   "title": "Leveraging Existing Technology in Low-Resource Settings: Conceiving and developing implementation plans for schools",
+   "date": "2025-03-20",
+   "by": [
+    "Amal Hayat",
+    "Rebekka Flam"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1087",
+   "title": "Teacher Motivation: Exploring non-financial incentives in school-based teacher professional development in Tanzania",
+   "date": "2025-03-21",
+   "by": [
+    "Anonymised for Peer Review Anonymised for Peer Review"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1085",
+   "title": "EdTech for Contexts of Forced Displacement: A Rapid Evidence Review",
+   "date": "2025-03-27",
+   "by": [
+    "Katrina Barnes",
+    "L Katrin"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1108",
+   "title": "AI in the Classroom: Evaluating NIETE's Lesson Plans in Pakistan",
+   "date": "2025-04-09",
+   "by": [
+    "Nawaz Aslam",
+    "Ghada Qureshi"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1069",
+   "title": "One Teacher Thailand: A case study of a teacher learning network",
+   "date": "2025-04-10",
+   "by": [
+    "Sarah Thang",
+    "Sangay Thinley"
+   ],
+   "more": 7,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/opendeved.1185",
+   "title": "Leveraging IOT Systems to Assess and Reduce the Impact of Climate Change in Learning Environments",
+   "date": "2025-05-02",
+   "by": [
+    "Eunice Jengo",
+    "Salome Maro"
+   ],
+   "more": 1,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/opendeved.1170",
+   "title": "Understanding Quality Characteristics of EdTech Interventions and Implementation for Disadvantaged Pupils - Systematic Review with Meta-Analysis",
+   "date": "2025-05-16",
+   "by": [
+    "Björn Haßler",
+    "Bethany Huntington"
+   ],
+   "more": 4,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/opendeved.1148",
+   "title": "Controlling temperature: Improving indoor environmental quality in Kijichi Primary School, Tanzania",
+   "date": "2025-05-22",
+   "by": [
+    "Björn Haßler"
+   ],
+   "more": 0,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1026",
+   "title": "Evidence Gap Map Report: Foundational learning research in Malawi",
+   "date": "2025-05-29",
+   "by": [
+    "Louiss Saddick",
+    "Halima Twabi"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1098",
+   "title": "Rapid Evidence Review on Remote Teaching and Learning",
+   "date": "2025-06-19",
+   "by": [
+    "Julia Pacitto",
+    "Amal Hayat"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1112",
+   "title": "Parent and Caregiver Engagement in Kenya: Gaps, opportunities, and emerging questions for future research",
+   "date": "2025-06-20",
+   "by": [
+    "Rebekka Flam",
+    "Delanie Honda"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1113",
+   "title": "EdTech for Climate Resilience: A Rapid Evidence Review",
+   "date": "2025-06-22",
+   "by": [
+    "Meaghan Brugha",
+    "Nimra Azfal"
+   ],
+   "more": 3,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1032",
+   "title": "Unlocking the Power of Education Data: Policy Solutions to Bridge Foundational Learning Gaps in Kenya",
+   "date": "2025-06-22",
+   "by": [
+    "Charles Gachoki",
+    "Maurice Mutisya"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1034",
+   "title": "Cross-Country Analysis of Evidence Gap Maps in Malawi, Kenya, and Cameroon",
+   "date": "2025-06-26",
+   "by": [
+    "Taskeen Adam"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1022",
+   "title": "Evidence Gap Map Report: Foundational Learning in Kenya",
+   "date": "2025-06-26",
+   "by": [
+    "Karen Arisa",
+    "Charles Gachoki"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1025",
+   "title": "Evidence Gap Map in the Foundational Learning Space in sub-Saharan Africa",
+   "date": "2025-06-26",
+   "by": [
+    "Laté Lawson",
+    "Rashid Iwiire"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1127",
+   "title": "Algorithmic design in EdTech: Investigating adaptivity for learners and teachers in a digital personalised learning tool in Kenya",
+   "date": "2025-07-04",
+   "by": [
+    "Nariman Moustafa",
+    "Rebecca Daltry"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0001",
+   "title": "Guidance for commissioning and managing rapid evidence assessments",
+   "date": "2025-07-08",
+   "by": [
+    "Harry Achillini",
+    "Howard White"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1033",
+   "title": "Unlocking the Power of Foundational Learning Data in Malawi: Strengthening Data Use and Knowledge Generation for Policy Impact",
+   "date": "2025-07-10",
+   "by": [
+    "Halima Twabi",
+    "Esme Kadzamira"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1120",
+   "title": "Exploring Teacher Digital Skills and Literacy Competencies: A curated list of frameworks and resources to inform UNICEF Thailand",
+   "date": "2025-07-10",
+   "by": [
+    "Rebekka Flam",
+    "Arjun Upadhyay"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1126",
+   "title": "Education in Conflict & Crisis in 2035: 12 trends and 5 scenarios for how the future might unfold",
+   "date": "2025-07-15",
+   "by": [
+    "Asad Rahman",
+    "Abigail Freeman"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0002",
+   "title": "Unlocking Indonesia’s Economic Potential Through OECD Accession",
+   "date": "2025-07-16",
+   "by": [
+    "Biyan Shandy",
+    "Deasy Pane"
+   ],
+   "more": 7,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1125",
+   "title": "Artificial Intelligence and Education Systems in 2035: Fourteen trends and five scenarios for how the future might unfold",
+   "date": "2025-07-16",
+   "by": [
+    "Asad Rahman",
+    "Abigail Freeman"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1097",
+   "title": "Usawa na maamuzi katika Mafunzo Endelevu ya Walimu Kazini yanayowezeshwa na Teknolojia nchini Tanzania: Zana za utafiti",
+   "date": "2025-07-16",
+   "by": [
+    "Kristeen Chachage",
+    "Calvin Swai"
+   ],
+   "more": 13,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1096",
+   "title": "Equity and Agency in Technology-Supported Teacher Professional Development in Tanzania: Research Instruments Pack",
+   "date": "2025-07-16",
+   "by": [
+    "Kristeen Chachage",
+    "Sara Hennessy"
+   ],
+   "more": 13,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1099",
+   "title": "Exploring the Gender Differences in Technology Use for Educational Purposes at Home Among Students in Pakistan",
+   "date": "2025-07-22",
+   "by": [
+    "Oneir Raza",
+    "Sara Hennessy"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1124",
+   "title": "Harnessing EdTech for Neurodivergent Learners in LMICs: A rapid evidence synthesis",
+   "date": "2025-07-24",
+   "by": [
+    "Aida Layachi",
+    "Daniel Plaut"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1129",
+   "title": "Using EdTech in Response to Climate Emergencies in Pakistan: A Policy Note",
+   "date": "2025-07-24",
+   "by": [
+    "Amal Hayat"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0006",
+   "title": "Responsible, safe, and inclusive AI for sustainable development in health in Southeast Asia",
+   "date": "2025-07-28",
+   "by": [
+    "Kaushik Aprajita",
+    "Barcellona Capucine"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0007",
+   "title": "AI for Sustainable Development in ASEAN (AISDA): Strengthening evidence toward promoting responsible, safe and inclusive AI to support sustainable development in Southeast Asia",
+   "date": "2025-07-28",
+   "by": [
+    "EY Vietnam EY Vietnam"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0008",
+   "title": "AI for sustainable development in ASEAN: Advancing safe, trustworthy, and ethical AI for climate action in Southeast Asia",
+   "date": "2025-07-28",
+   "by": [
+    "Foreign, Commonwealth and Development Office Foreign, Commonwealth and Development Office"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0005",
+   "title": "Engineering Biology in Malaysia and Thailand: A comparative assessment of national capabilities and opportunities for strategic collaboration",
+   "date": "2025-07-30",
+   "by": [
+    "Foreign, Commonwealth and Development Office Foreign, Commonwealth and Development Office",
+    "Ahmad Fazil Ellias Ahmad Fazil Ellias"
+   ],
+   "more": 22,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1024",
+   "title": "Evidence Gap Map Report: Foundational Learning in Cameroon",
+   "date": "2025-08-01",
+   "by": [
+    "Rigobert Pambe",
+    "Claude Fotso"
+   ],
+   "more": 4,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1037",
+   "title": "Policy Brief: Strengthening Foundational Literacy and Numeracy in Cameroon",
+   "date": "2025-08-01",
+   "by": [
+    "Nain Mirabel Yuh",
+    "Rigobert Hanny Pambe Miong"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0010",
+   "title": "Synergy Drivers for Accelerating the Sustainable Development Goals",
+   "date": "2025-08-05",
+   "by": [
+    "Joseph Alcamo",
+    "John Thompson"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0011",
+   "title": "Rapid evidence assessment: How international rules and norms translate into action in low- and middle income countries and lead to more open societies and stronger human rights outcomes",
+   "date": "2025-08-05",
+   "by": [
+    "W. Avis",
+    "N Cheeseman"
+   ],
+   "more": 8,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0012",
+   "title": "Barriers to addressing climate change-related losses and damages in low- and middle-income countries",
+   "date": "2025-08-05",
+   "by": [
+    "Yue Cao",
+    "Courtney Lindsay"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0014",
+   "title": "Building low carbon and climate resilient health systems: a rapid review of interventions",
+   "date": "2025-08-05",
+   "by": [
+    "K Diaconu",
+    "A Noubani"
+   ],
+   "more": 8,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0015",
+   "title": "Strengthening Inclusive Education in the Rwandan Education System",
+   "date": "2025-08-05",
+   "by": [
+    "Barbara Harvey"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0016",
+   "title": "Promoting Export-led Economic Transformation under the Southern African Customs Union and Mozambique-UK Economic Partnership Agreement (SACUM-UK EPA)",
+   "date": "2025-08-05",
+   "by": [
+    "Imani Development Imani Development"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0017",
+   "title": "Promover a Transformação Económica orientada para as Exportações no âmbito da União Aduaneira da África Austral e do Acordo de Parceria Económica Moçambique-Reino Unido (APE SACUM-UK)",
+   "date": "2025-08-05",
+   "by": [
+    "Imani Development Imani Development"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0018",
+   "title": "Impact of Skilled Midwives on Saving Maternal and Newborn Lives in Bangladesh",
+   "date": "2025-08-05",
+   "by": [
+    "Yoko Inagaki",
+    "Yvonne Tam"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0021",
+   "title": "Conflict and Atrocity Prevention Strategies for Violence Reduction and Sustainable Peace: Evidence and Gap Map",
+   "date": "2025-08-05",
+   "by": [
+    "Suchi Kapoor Malhotra",
+    "Nick Moore"
+   ],
+   "more": 8,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0022",
+   "title": "Effectiveness and Cost-Effectiveness of Ecosystem-Based Disaster Risk Reduction Interventions in Low- and Middle-Income Countries: A Rapid Evidence Assessment",
+   "date": "2025-08-05",
+   "by": [
+    "Suchi Kapoor Malhotra",
+    "Ashrita Saran"
+   ],
+   "more": 6,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0023",
+   "title": "Saving farmers and the forest: Interventions to reduce deforestation, encourage sustainable farming, and enhance farmer welfare in and around moist tropical forest. A rapid evidence assessment.",
+   "date": "2025-08-05",
+   "by": [
+    "Gemma Norrington-Davies",
+    "Steve Wiggins"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0024",
+   "title": "Thematic Evaluation of Kenya’s Job Creation Programmes",
+   "date": "2025-08-05",
+   "by": [
+    "Judith Odongo",
+    "Matthew Crighton"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0025",
+   "title": "Climate Adaptation Projects in South Asia: A Review",
+   "date": "2025-08-05",
+   "by": [
+    "Bimal Raj Regmi",
+    "Hameed Jamali"
+   ],
+   "more": 6,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0026",
+   "title": "Carbon Pricing Interventions in East Africa: A Rapid Evidence Assessment",
+   "date": "2025-08-05",
+   "by": [
+    "Ashrita Saran",
+    "Kevin Ouma Ojiambo"
+   ],
+   "more": 7,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0027",
+   "title": "Rapid evidence assessment on the impacts of climate change on migration patterns",
+   "date": "2025-08-05",
+   "by": [
+    "Jan Selby",
+    "Gabrielle Daoust"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0028",
+   "title": "Evaluation of FCDO support to improve resilience in the Caribbean through a range of programmes and wider initiatives",
+   "date": "2025-08-05",
+   "by": [
+    "Triple Line",
+    "GICSRD"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0030",
+   "title": "Advancing Justice and Inclusion for Children Born of Conflict-Related Sexual Violence: A Rapid Evidence Assessment",
+   "date": "2025-08-05",
+   "by": [
+    "Kirstin Wagner",
+    "Scarlet Vass"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0019",
+   "title": "Indonesia’s Semiconductor Industry: Towards Realising the Potential for Growth",
+   "date": "2025-08-05",
+   "by": [
+    "Ashintya Damayati",
+    "Faradina Alifia Maizar"
+   ],
+   "more": 10,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0029",
+   "title": "The Immediate and Long-Term Risks, Harms and Challenges Faced by Children Born of Conflict-Related Sexual Violence (CBoCRSV) in Low- and Middle-Income Countries (LMICs): A Rapid Evidence Assessment",
+   "date": "2025-08-05",
+   "by": [
+    "Kirstin Wagner",
+    "Scarlet Vass"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0020",
+   "title": "The effects of democracy and freedom interventions in democratic backsliding contexts: A rapid evidence assessment",
+   "date": "2025-08-05",
+   "by": [
+    "Etienne Lwamba",
+    "Pierre Marion"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0031",
+   "title": "Biodiversity Credits: Potential and enabling conditions in SE Asia",
+   "date": "2025-08-05",
+   "by": [
+    "rePLANET rePLANET"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/opendeved.evidence-fund.0032",
+   "title": "Intelligence Green Material for Better Resilience (IGNITE)",
+   "date": "2025-08-08",
+   "by": [
+    "Irwanda Laory",
+    "Januarti Jaya Eka Putri"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0032",
+   "title": "An Integrated Decision Support System for Strategic Flood Mitigation Planning towards Sustainable Agricultural Waste Management at the Mekong Delta (IDSS-MEKONG)",
+   "date": "2025-08-08",
+   "by": [
+    "Trung Hieu Tran"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0033",
+   "title": "Assessment of Opportunities to Mobilise Private Finance into Climate Adaptation in Southeast Asia",
+   "date": "2025-08-08",
+   "by": [
+    "Richard McNally",
+    "Shaswat Acharya"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0034",
+   "title": "Bolstering Resilience and Environmental Air-Quality through Transformative Healthy Emission Transport in Cities",
+   "date": "2025-08-08",
+   "by": [
+    "BREATHE-CITIES BREATHE-CITIES"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0064",
+   "title": "An Integrated Decision Support System for Strategic Flood Mitigation Planning towards Sustainable Agricultural Waste Management at the Mekong Delta (IDSS-MEKONG)",
+   "date": "2025-08-08",
+   "by": [
+    "Trung Hieu Tran"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0035",
+   "title": "Climate Adaptation Projects in South Asia: A Review",
+   "date": "2025-08-08",
+   "by": [
+    "Oxford Policy Management Oxford Policy Management"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0036",
+   "title": "Co-Creating Strategy for UK-Thailand Cooperation in Science, Research and Innovation (SRI)",
+   "date": "2025-08-08",
+   "by": [
+    "National Science and Technology Development Agency National Science and Technology Development Agency"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0037",
+   "title": "Deliverable 5 for FCDO",
+   "date": "2025-08-08",
+   "by": [
+    "Alexander Clark",
+    "Henghwee Koh"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0038",
+   "title": "Elucidating the Antimalarial Efficacy of Curcumin Derivatives on Immunomodulatory Protein using in silico Quantum Computational Studies, Synthesis and In vitro Assessment",
+   "date": "2025-08-08",
+   "by": [
+    "Siti Nur Hidayah Jamil",
+    "Su Datt Lam"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0039",
+   "title": "Empowering Thailand's Digital Government with Open Data",
+   "date": "2025-08-08",
+   "by": [
+    "Open Data Institute Open Data Institute"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0040",
+   "title": "Feasibility study for a high-resolution Southeast Asian air pollution forecasting system",
+   "date": "2025-08-08",
+   "by": [
+    "Cambridge Environmental Research Consultants Cambridge Environmental Research Consultants"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0041",
+   "title": "Health Innovation Development in Ho Chi Minh City",
+   "date": "2025-08-08",
+   "by": [
+    "Vo Thi Kim Ngan",
+    "C. Louise Thwaites"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0042",
+   "title": "Hepatitis Elimination Alliance Model: Cost-Minimization, Stakeholder Perspectives, and Steps for Scaling up in Cambodia, Laos and Beyond",
+   "date": "2025-08-08",
+   "by": [
+    "Health Poverty Action Health Poverty Action"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0043",
+   "title": "ICRG Programme Stories of Impact",
+   "date": "2025-08-08",
+   "by": [
+    "Vertiver Vertiver",
+    "IORA IORA"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0044",
+   "title": "Impact and Sustainability of Catch-up Provision of Educate the Most Disadvantaged Children in Bangladesh (EMDC) Programme",
+   "date": "2025-08-08",
+   "by": [
+    "S M Hafizur Rahman",
+    "Taufiq us Samad Tonmoy"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0045",
+   "title": "Impact of midwives on saving maternal and newborn lives in Bangladesh",
+   "date": "2025-08-08",
+   "by": [
+    "John Hopkins John Hopkins"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0046",
+   "title": "LDC Graduation and Bangladesh's Pharmaceutical Industry: Implications for Medicine Prices, Accessibility, and Affordability",
+   "date": "2025-08-08",
+   "by": [
+    "Research and Policy Integration for Develpment Research and Policy Integration for Develpment"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0047",
+   "title": "Lessons Learnt from the Implementation of UK-supported Infrastructure and Urban Programmes (2013-2022) in India",
+   "date": "2025-08-08",
+   "by": [
+    "ECORYS ECORYS"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0048",
+   "title": "Needs assessment for an urban development and adaptation programme in Indonesia",
+   "date": "2025-08-08",
+   "by": [
+    "Irvan Pulungan",
+    "Restiti Sekartini"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0049",
+   "title": "Official Development Assistance to The Philippines: Donor Mapping and Analysis",
+   "date": "2025-08-08",
+   "by": [
+    "Triple Line Triple Line"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0050",
+   "title": "Official Development Assistance to The Philippines: Donor Mapping and Analysis Policy Paper",
+   "date": "2025-08-08",
+   "by": [
+    "Triple Line Triple Line"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0051",
+   "title": "Phát triển Trung tâm Đổi mới Y tế khu vực của Thành phố Hồ Chí Minh (Development of the Regional Health Innovation Centre of Ho Chi Minh City)",
+   "date": "2025-08-08",
+   "by": [
+    "KPMG KPMG"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0052",
+   "title": "Pigmented Rice Varieties for ASEAN farmers",
+   "date": "2025-08-08",
+   "by": [
+    "Jose Gutierrez-Marcos",
+    "Dr Yekti Asih Purwestri"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0053",
+   "title": "Policy Recommendations to Enhance Msr in the South China Sea",
+   "date": "2025-08-08",
+   "by": [
+    "Nguyen Hung Son",
+    "Nguyen Thi Lan Anh"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0054",
+   "title": "Revolutionizing Tuberculosis Care among Low-income Patients in Southeast Asia Through a Multi-lingual Asynchronous Video Observed Therapy Integrated mHealth Application.",
+   "date": "2025-08-08",
+   "by": [
+    "Vimala Balakrishnan"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0055",
+   "title": "Scoping study for UK- Vietnam Cooperation in Science, Technology and Innovation (STI) Discussion Paper",
+   "date": "2025-08-08",
+   "by": [
+    "Paula Knee",
+    "France Sadeski"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0056",
+   "title": "Seaweed Social Business Final Report",
+   "date": "2025-08-08",
+   "by": [
+    "Yunus Foundation Yunus Foundation"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0057",
+   "title": "Strengthening Thailand data intelligence platform for monitoring excess mortality during the COVID-19 pandemic",
+   "date": "2025-08-08",
+   "by": [
+    "The International Health Policy Program Foundation The International Health Policy Program Foundation"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0058",
+   "title": "Supporting ASEAN Energy Decarbonisation through Bespoke Decision-support Software",
+   "date": "2025-08-08",
+   "by": [
+    "Gul Hameed"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0059",
+   "title": "Training Programme on Technology Transfer January – July 2024 Findings report",
+   "date": "2025-08-08",
+   "by": [
+    "Nguyen Truong Phi",
+    "Huynh Thanh Cong"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0060",
+   "title": "Travel grants for sustainable aquaculture in Southeast Asia Findings report",
+   "date": "2025-08-08",
+   "by": [
+    "Houng Phan",
+    "Chavit Uttamachai"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0061",
+   "title": "UKRI Southeast Asia networking event Bangkok 20-22 February 2024 Findings report",
+   "date": "2025-08-08",
+   "by": [
+    "Victoria Mico Egea",
+    "Louisa Rahemtulla"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0062",
+   "title": "Unlocking the commercial pathway for technical breakthrough in climate- smart, highly productive rice cultivation by smallholder farmers across ASEAN",
+   "date": "2025-08-08",
+   "by": [
+    "Beanstalk Beanstalk"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0063",
+   "title": "การพัฒนารัฐบาลดิจิทัล ของประเทศไทยด้วยข้อมูลเปิด (Development of Thailand's Digital Government through Open Data)",
+   "date": "2025-08-08",
+   "by": [
+    "Open Data Institute Open Data Institute"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0065",
+   "title": "ASEAN Education Policy and Market Evaluation Technical Report - Part One: Conclusions",
+   "date": "2025-08-08",
+   "by": [
+    "Rachael Fitzpatrick",
+    "Susy Ndaruhutse"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0066",
+   "title": "ASEAN Education Policy and Market Evaluation Technical Report - Part Two: Country Profiles",
+   "date": "2025-08-08",
+   "by": [
+    "Wasmiyati Zainul Bachri",
+    "Lorna Power"
+   ],
+   "more": 10,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0067",
+   "title": "Intelligence Green Material for Better Resilience (IGNITE)",
+   "date": "2025-08-08",
+   "by": [
+    "Irwanda Laory",
+    "Januarti Jaya Eka Putri"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0068",
+   "title": "Solar Conduction Dryer Assessment within Smallholder Farmer Communities in Cambodia and Laos",
+   "date": "2025-08-08",
+   "by": [
+    "People in Need People in Need"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1123",
+   "title": "The use of Interactive White Boards to support refugee learners",
+   "date": "2025-08-18",
+   "by": [
+    "Sharanya Ramesh Vasudevan",
+    "Apoorva Handigol"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1117",
+   "title": "EdTech for Marginalised Learners in Southeast Asia: Perspectives from funders and providers on priorities, design, investment, and scaling considerations",
+   "date": "2025-08-22",
+   "by": [
+    "Neema Jayasinghe",
+    "Aprillia Chrisani"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/opendeved.1199",
+   "title": "Generalizable AI Model for Indoor Temperature Forecasting Across Sub-Saharan Africa",
+   "date": "2025-08-28",
+   "by": [
+    "Zainab Akhtar",
+    "Eunice Jengo"
+   ],
+   "more": 1,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/opendeved.1200",
+   "title": "Automation of evidence synthesis: The emerging role of agent-based systems",
+   "date": "2025-08-28",
+   "by": [
+    "Björn Haßler",
+    "Taskeen Adam"
+   ],
+   "more": 4,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0069",
+   "title": "Female Genital Mutilation/Cutting (FGM/C) in Indonesia",
+   "date": "2025-09-02",
+   "by": [
+    "Anne-Marie Morin",
+    "Sean Callaghan"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0070",
+   "title": "Female Genital Mutilation/Cutting (FGM/C) in Malaysia",
+   "date": "2025-09-02",
+   "by": [
+    "Anne-Marie Morin",
+    "Sean Callaghan"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0071",
+   "title": "Addressing Female Genital Cutting (FCG) in Indonesia and Malaysia: Opportunities for Regional and Country-Level Action",
+   "date": "2025-09-02",
+   "by": [
+    "Anne-Marie Morin",
+    "Sean Callaghan"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0074",
+   "title": "Improving Healthcare-Related Financial Protection in Low- and Middle- Income Countries: A Rapid Evidence Review",
+   "date": "2025-09-03",
+   "by": [
+    "Sophie Witter",
+    "Krista Kruja"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1138",
+   "title": "Climate, education, and AI: Challenges and opportunities",
+   "date": "2025-09-04",
+   "by": [
+    "Björn Haßler",
+    "Takudzwa Charisse Taruza"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/opendeved.1202",
+   "title": "Open tools and processes for evidence synthesis",
+   "date": "2025-09-15",
+   "by": [
+    "Björn Haßler"
+   ],
+   "more": 0,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/edtechhub.1122",
+   "title": "Resilient by Design: Ukraine’s EdTech Response during Wartime",
+   "date": "2025-09-24",
+   "by": [
+    "Margi Bhatt"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1035",
+   "title": "Design-Based Implementation Research Report: Cycle 1. Improving collaboration through Communities of Practice to inform foundational learning policies in Cameroon",
+   "date": "2025-09-29",
+   "by": [
+    "Claude Fotso",
+    "Rigobert Pambe"
+   ],
+   "more": 1,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1133",
+   "title": "Artificial Intelligence in Education Across Bangladesh",
+   "date": "2025-10-02",
+   "by": [
+    "Delanie Honda",
+    "Shakil Ahmed"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1128",
+   "title": "Technology-Enabled Psychosocial Support Interventions for Education in Emergencies",
+   "date": "2025-10-14",
+   "by": [
+    "Nariman Moustafa",
+    "Nothando Mtungwa"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0075",
+   "title": "Rapid Review: Effectiveness of climate change adaptation interventions in low- and middle-income countries",
+   "date": "2025-10-14",
+   "by": [
+    "Sam Green",
+    "Gemma Norrington-Davies"
+   ],
+   "more": 7,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1131",
+   "title": "How Is AI Being Used by Education Ministries to Improve Service Delivery in Low- and Middle Income Countries?",
+   "date": "2025-10-15",
+   "by": [
+    "Jonny D'Rozario"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1114",
+   "title": "Transforming Teacher Deployment: Lessons from a matching algorithm tool",
+   "date": "2025-10-17",
+   "by": [
+    "Madleen Madina Frazer",
+    "Taskeen Adam"
+   ],
+   "more": 3,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1091",
+   "title": "Enhancing Foundational Literacy and Numeracy in Kenya Through Digital Personalised Learning",
+   "date": "2025-10-21",
+   "by": [
+    "EdTech Hub EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1148",
+   "title": "Education Research Coordination Mechanisms for National Strategy Alignment and Policy Development in Sub-Saharan Africa",
+   "date": "2025-10-23",
+   "by": [
+    "Rudolph Ampofo",
+    "Rebekka Flam"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1090",
+   "title": "Districts of Teaching Excellence: Sierra Leone",
+   "date": "2025-10-23",
+   "by": [
+    "Iman Beoku-Betts",
+    "Flic Burgess"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1111",
+   "title": "Addressing Cross-Cutting Themes in the Use of Education Technology and Digital Learning in Southeast Asia: Recommendations for policy, practice, and research",
+   "date": "2025-10-23",
+   "by": [
+    "Andrew Swindell",
+    "Kate Radford"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1149",
+   "title": "Using Videos to Support Faciilitators in Teacher Learning Circles",
+   "date": "2025-10-24",
+   "by": [
+    "Charity Kanyoza",
+    "Daniel Plaut"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1118",
+   "title": "Assessing the scale-up of a technology-supported, government-led teacher professional development programme in Tanzania: Considering issues of equity, agency, and adaptation, Round 2 Policy Brief",
+   "date": "2025-10-26",
+   "by": [
+    "Kristeen Chachage",
+    "Calvin Swai"
+   ],
+   "more": 15,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1028",
+   "title": "Design-Based Implementation Research Report: Cycle 1. Increasing foundational learning data access by policymakers: A focus on sub-national levels in Kenya",
+   "date": "2025-10-27",
+   "by": [
+    "Charles Gachoki",
+    "Karen Arisa"
+   ],
+   "more": 1,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1027",
+   "title": "DBIR Report: Strengthening the Use of Cohort Tracking Data to Inform Foundational Learning Policies in Malawi",
+   "date": "2025-10-27",
+   "by": [
+    "Halima Twabi",
+    "Esme Kadzamira"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0076",
+   "title": "Catalysing Inclusive and Sustainable Development: A UK-Sarawak Sectoral Partnership Study",
+   "date": "2025-11-11",
+   "by": [
+    "Amelia Hew",
+    "Megan Ooi"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0077",
+   "title": "Evaluation of the use and influence of the 2020–2023 Caribbean Resilience Thematic Evaluation",
+   "date": "2025-11-14",
+   "by": [
+    "Rebecca Allinson",
+    "Erik Arnold"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0078",
+   "title": "Value for Money (VfM) Framework for demand-responsive evidence services: Evidence Fund and K4DD",
+   "date": "2025-11-14",
+   "by": [
+    "Priya Rampal",
+    "Arshdeep Kaur"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1115",
+   "title": "Data-Driven Teacher Deployment in Sierra Leone: Practicalities and quantitative analysis of using a matching algorithm in the 2024/25 deployment cycle",
+   "date": "2025-11-20",
+   "by": [
+    "Tomáš Koutecký",
+    "Alasdair Mackintosh"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0079",
+   "title": "Global Perspectives on Emerging Mitigation and Adaptation Investments: Lessons for India",
+   "date": "2025-11-24",
+   "by": [
+    "Simmi Sareen",
+    "Shravan Shankar"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1150",
+   "title": "How Is AI Upgrading Teachers' Roles in Low- and Middle-Income Countries?",
+   "date": "2025-11-24",
+   "by": [
+    "Taskeen Adam",
+    "Jennie Lester"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1163",
+   "title": "Inclusion of teachers with disabilities in technology-mediated professional learning in rural Tanzanian schools",
+   "date": "2025-12-02",
+   "by": [
+    "Sara Hennessy",
+    "Calvin Swai"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1143",
+   "title": "Collection of Landscape Analysis Short Briefs",
+   "date": "2025-12-07",
+   "by": [
+    "Clarissa Jazzlyne Gunawan",
+    "Neema Jayasinghe"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1161",
+   "title": "Facilitating Learning for All in Crisis Contexts Using EdTech: Guidance Document for Practitioners in Education in Emergencies",
+   "date": "2025-12-14",
+   "by": [
+    "Kate Raford",
+    "Andrea Jetten"
+   ],
+   "more": 6,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1157",
+   "title": "AI Opportunities in Mozambique’s Education Sector: Key findings from a rapid scoping review",
+   "date": "2025-12-14",
+   "by": [
+    "Laurel Schmitt",
+    "Enoch Amu"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1132",
+   "title": "How Can AI-Powered Tools Be Used to Support and Assess Foundational Learning in Low- and Middle-Income Countries?",
+   "date": "2025-12-14",
+   "by": [
+    "Nawaz Aslam"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1054",
+   "title": "What Should Ministries of Education Prioritise When Crafting Their Edtech Strategies?",
+   "date": "2025-12-19",
+   "by": [
+    "Sangay Thinley"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1144",
+   "title": "Usawa na Maamuzi katika Mafunzo Endelevu ya Walimu Kazini yanayosaidiwa na Teknolojia nchini Tanzania: Muhtasari wa Mapendekezo ya Kisera ya Awamu ya Pili",
+   "date": "2025-12-22",
+   "by": [
+    "Kristeen Chachage",
+    "Calvin Swai"
+   ],
+   "more": 15,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1158",
+   "title": "Cost-effective EdTech: A resource deck that summarises EdTech Hub’s work to improve cost-effectiveness analysis in EdTech.",
+   "date": "2025-12-22",
+   "by": [
+    "Joel Mitchell"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1036",
+   "title": "Exploration de l'écosystème des données et des connaissances de l'apprentissage fondamental en Afrique subsaharienne : Analyse de la situation du Cameroun",
+   "date": "2025-12-31",
+   "by": [
+    "Rigobert Pambe",
+    "Nain Mirabel Yuh"
+   ],
+   "more": 4,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1040",
+   "title": "Renforcer l’apprentissage fondamental au Cameroun",
+   "date": "2025-12-31",
+   "by": [
+    "Nain Mirabel Yuh",
+    "Rigobert Pambe"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1039",
+   "title": "L’apprentissage fondamental au Cameroun",
+   "date": "2025-12-31",
+   "by": [
+    "Rigobert Pambe",
+    "Claude Fotso"
+   ],
+   "more": 4,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0080",
+   "title": "Drivers of Responsible Business Conduct in Low- and Middle-Income Countries: Systematic Literature Review",
+   "date": "2026-01-09",
+   "by": [
+    "Anabel Marin",
+    "Evert-jan Quak"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0081",
+   "title": "Drivers of Responsible Business Conduct in Low- and Middle-Income Countries: Systematic Literature Review",
+   "date": "2026-01-09",
+   "by": [
+    "Anabel Marin",
+    "Evert-jan Quak"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1164",
+   "title": "AI in Southeast Asia: Strategic Partnerships. Insights into leveraging partnerships for sustainable use of AI in education",
+   "date": "2026-01-13",
+   "by": [
+    "Delanie Honda"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1173",
+   "title": "AI in Southeast Asia: Marginalised Learners. Insights for more inclusive and equitable use of AI in education",
+   "date": "2026-01-20",
+   "by": [
+    "Iona Wotton"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1166",
+   "title": "AI in Education in MENA: Snapshot of the landscape and emerging opportunities",
+   "date": "2026-01-20",
+   "by": [
+    "Enoch Amu",
+    "Laurel Schmitt"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1165",
+   "title": "Mapping the employment skills for marginalised girls in Cambodia, Lao PDR, and Timor Leste",
+   "date": "2026-01-20",
+   "by": [
+    "Alesia Petrovets",
+    "Nimra Afzal"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1160",
+   "title": "Governance structures for Open and Distance High Schools: A rapid policy and evidence scan",
+   "date": "2026-01-20",
+   "by": [
+    "Andrew Swindell"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1092",
+   "title": "Supporting Teachers to Implement Digital Personalised Learning in Kenyan Early Grade Classrooms",
+   "date": "2026-01-20",
+   "by": [
+    "EdTech Hub EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1093",
+   "title": "Designing Digital Personalised Learning: Critical questions for software development",
+   "date": "2026-01-20",
+   "by": [
+    "EdTech Hub EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1094",
+   "title": "Developing Data Dashboards for Teachers on Digital Personalised Learning Tools",
+   "date": "2026-01-20",
+   "by": [
+    "EdTech Hub EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1182",
+   "title": "Oportunidades da IA no Setor da Educação em Moçambique: Principais conclusões de uma revisão de âmbito rápida",
+   "date": "2026-01-20",
+   "by": [
+    "Laurel Schmitt",
+    "Enoch Amu"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1136",
+   "title": "What Makes an Effective Teacher Professional Development Video?",
+   "date": "2026-02-02",
+   "by": [
+    "Kristeen Chachage",
+    "Hannah Simmons"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1179",
+   "title": "AI in Southeast Asia: Ethical Governance of AI in Education. Assessing alignment between company policies, national law, and ASEAN principles, and implications for learners and education systems",
+   "date": "2026-02-02",
+   "by": [
+    "Neema Jayasinghe"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1043",
+   "title": "An Applied Design-Based Implementation Research Framework for the Unlocking Data Initiative",
+   "date": "2026-02-02",
+   "by": [
+    "Nafisa Waziri"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/opendeved.1204",
+   "title": "WISE AI Testbed Cycle 1 Evaluation Report",
+   "date": "2026-02-02",
+   "by": [
+    "Nariman Moustafa",
+    "Jennie Lester"
+   ],
+   "more": 1,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0091",
+   "title": "Capitalising Green Finance for Nepal",
+   "date": "2026-02-05",
+   "by": [
+    "Bimal Raj Regmi",
+    "Apar Paudyal"
+   ],
+   "more": 14,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0085",
+   "title": "Policy Paper on Good Agricultural Practices (GAP) State of Play in India",
+   "date": "2026-02-05",
+   "by": [
+    "Srinivas Kuchibhotla",
+    "Harish Chandra"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0086",
+   "title": "Modelling Vietnam's Energy Pathways with OSeMOSYS and FlexTool: Technical Report",
+   "date": "2026-02-05",
+   "by": [
+    "Naomi Tan"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0087",
+   "title": "Improving inclusive education in Cambodia and Loas exploring pilot opportunities: Final Report",
+   "date": "2026-02-05",
+   "by": [
+    "Marion Young",
+    "Kosal Chea"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0089",
+   "title": "Economic Instruments for Climate Policymaking in Malaysia",
+   "date": "2026-02-05",
+   "by": [
+    "Alizan Mahadi",
+    "Darshan Joshi"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0090",
+   "title": "COVID-19 Modelling and Data in Bangladesh: A Review With Recommendations",
+   "date": "2026-02-05",
+   "by": [
+    "Katie Hampson",
+    "Jessica Clark"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0092",
+   "title": "Roadmap for Thailand's Renewable Energy Ambition: Final Report",
+   "date": "2026-02-05",
+   "by": [
+    "Mauricio Riveros",
+    "Aurore Penillard"
+   ],
+   "more": 8,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0094",
+   "title": "Nepal's graduation from the LDC category: Implications for international trade and development cooperation",
+   "date": "2026-02-05",
+   "by": [
+    "Posh Raj Pandey",
+    "Paras Kharel"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0095",
+   "title": "Building Back Better Policy Analysis on the Philippines \"Build Build Build\" Infrastructure Programme: Part1/Part 2",
+   "date": "2026-02-05",
+   "by": [
+    "Devni Acharya",
+    "Pasquale Capizzi"
+   ],
+   "more": 5,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0098",
+   "title": "The Educational and Occupational Trajectories of Adolescents and Youth with Disabilities in India",
+   "date": "2026-02-05",
+   "by": [
+    "Renu Singh",
+    "Uma Vennam"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0101",
+   "title": "Lessons for Urban Governance Futures from the Pandemic",
+   "date": "2026-02-05",
+   "by": [
+    "Shubhagato Dasgupta",
+    "Anindita Mukherjee"
+   ],
+   "more": 8,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0082",
+   "title": "Leadership strategies for encouraging the use of evidence in organisations: protocol for a rapid realist review",
+   "date": "2026-02-05",
+   "by": [
+    "Justin Jagosh",
+    "Ben Verboom"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0083",
+   "title": "Whole Island Roadmap in Indonesia: Final Report",
+   "date": "2026-02-05",
+   "by": [
+    "PwC",
+    "Inovasi"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1193",
+   "title": "Enhancing the LMIC Evidence Ecosystem: Government Research Capacity",
+   "date": "2026-02-10",
+   "by": [
+    "Haani Mazari"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1102",
+   "title": "Scaling Online Teacher Professional Development in Bangladesh: Bangladeshi teachers’ experiences of the online training for the National Curriculum Revision",
+   "date": "2026-02-10",
+   "by": [
+    "Nimra Afzal",
+    "Afsana Sadiq Atuly"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1180",
+   "title": "AI in Southeast Asia: Girls' Education and Empowerment",
+   "date": "2026-02-17",
+   "by": [
+    "Alesia Petrovets"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1081",
+   "title": "Equality of Usage of Personalised Learning Software: Key Findings from EdTech Hub and EIDU’s Sandbox in Kenya",
+   "date": "2026-02-17",
+   "by": [
+    "Asad Rahman",
+    "Rabia Tanweer"
+   ],
+   "more": 6,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1178",
+   "title": "AI in Southeast Asia: The Role of Teachers",
+   "date": "2026-02-17",
+   "by": [
+    "Iona Wotton",
+    "Delanie Honda"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1151",
+   "title": "How Is AI Disrupting Teachers' Roles in Low- and Middle-Income Countries?",
+   "date": "2026-02-17",
+   "by": [
+    "Taskeen Adam",
+    "Jennie Lester"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1152",
+   "title": "How Is AI Transforming Teachers' Roles in Low- and Middle-Income Countries?",
+   "date": "2026-02-17",
+   "by": [
+    "Taskeen Adam"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1188",
+   "title": "Trend Report: Learners in the Age of AI",
+   "date": "2026-02-17",
+   "by": [
+    "Matthew Weatherall"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1191",
+   "title": "Tech-Enabled Alternative Education for Out-of-School Children and Youth (OOSCY): Evidence from Southeast Asia",
+   "date": "2026-02-17",
+   "by": [
+    "Andrew Swindell",
+    "Kate Radford"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1134",
+   "title": "Teachers and Technology in Rural Malaysian Classrooms: Insights from the T4 Teachers and Technology Global Survey",
+   "date": "2026-02-17",
+   "by": [
+    "Cynthia James",
+    "Sara Hennessy"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1041",
+   "title": "Rethinking Teacher Education: Student Motivations, Satisfaction, and Career Aspirations in Kenyan Universities",
+   "date": "2026-02-17",
+   "by": [
+    "Charles Gachoki",
+    "Flora Fedha"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1044",
+   "title": "Developing A Research Agenda",
+   "date": "2026-02-18",
+   "by": [
+    "Laté Lawson",
+    "Rashid Iwiire"
+   ],
+   "more": 1,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0103",
+   "title": "Assessment of Climate Vulnerability and Resilience in Timor-Leste: Final Report Proposals",
+   "date": "2026-02-23",
+   "by": [
+    "Helen Steinberg",
+    "Tasnim Rahman"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0104",
+   "title": "Review of Evidence for the Indo-Pacific Region: Final Technical Report",
+   "date": "2026-02-23",
+   "by": [
+    "Suruchi Bhadwal",
+    "Richa Sharma"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0106",
+   "title": "Climate Resilience of Local or Community Food Systems in Thailand: Final Technical Report",
+   "date": "2026-02-23",
+   "by": [
+    "Kulwarang Suwanasri",
+    "Yuwanan Santitaweeroek"
+   ],
+   "more": 8,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0105",
+   "title": "Climate commitments and public finance-linkages and potentials for synergy: Summary for policy makers",
+   "date": "2026-02-23",
+   "by": [
+    "John Ward",
+    "Aashna Jamal"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0113",
+   "title": "Nepal Influencing Toolkit: Guide for planning an influencing strategy",
+   "date": "2026-02-23",
+   "by": [
+    "Isabel Vogel",
+    "Kamlesh Jadeja"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0115",
+   "title": "Vulnerability in Afghanistan before and during the shift in power: Working paper",
+   "date": "2026-02-23",
+   "by": [
+    "Vidya Diwakar",
+    "Ihsanullah Ghafoori"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1175",
+   "title": "Key Learnings from UNRWA’s Blended Learning Programme in the West Bank",
+   "date": "2026-03-17",
+   "by": [
+    "Amin Marei",
+    "Sharanya Ramesh Vasudevan"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1172",
+   "title": "Climate Resilience and Education in Ghana",
+   "date": "2026-03-17",
+   "by": [
+    "Rebecca Daltry",
+    "Jonny D'Rozario"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1192",
+   "title": "Technology enabled foundational literacy and numeracy (FLN) for early stage learners: A rapid evidence scan",
+   "date": "2026-03-17",
+   "by": [
+    "Neema Jayasinghe",
+    "Jamie Donato"
+   ],
+   "more": 3,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1170",
+   "title": "Climate and Education in Ghana: A Landscape Review",
+   "date": "2026-03-17",
+   "by": [
+    "Jonny D'Rozario",
+    "Rebecca Daltry"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1223",
+   "title": "Resilient by Design: Policy Lessons from Ukraine’s EdTech Emergency Response",
+   "date": "2026-03-22",
+   "by": [
+    "Margi Bhatt",
+    "Kate Radford"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1230",
+   "title": "Getting Teachers Where They’re Needed Most: Insights from Sierra Leone’s GIS-Supported Preference Matching Algorithm",
+   "date": "2026-04-08",
+   "by": [
+    "EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1229",
+   "title": "Rapid Scan on Early Learner Classroom Observation and Teacher Performance Tool Design and Deployment in Low-Resource Settings",
+   "date": "2026-04-08",
+   "by": [
+    "Abdul Mufti",
+    "Apoorva Handigol"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1197",
+   "title": "Future Research Directions on Tech-Enabled Alternative Education for OOSCY in Southeast Asia",
+   "date": "2026-04-08",
+   "by": [
+    "Andrew Swindell",
+    "Kate Radford"
+   ],
+   "more": 3,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1047",
+   "title": "How Can We Harness Sub-National Governance to Scale the Use of Data and Users of Education Data?",
+   "date": "2026-04-14",
+   "by": [
+    "Charles Gachoki",
+    "Esme Kadzamira"
+   ],
+   "more": 1,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1045",
+   "title": "Strengthening System Learning Through Evidence: Inaugural Report of the Regional Community of Practice in the Northwest Region",
+   "date": "2026-04-14",
+   "by": [
+    "Rigobert Pambe",
+    "Claude Fotso"
+   ],
+   "more": 4,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/ekitabu.1006",
+   "title": "Roadmap to promoting equity and early literacy for Deaf learners through national recognition and documentation of Rwandan Sign Language (RSL)",
+   "date": "2026-04-16",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1005",
+   "title": "Scaling Inclusive Early Learning with Deaf Children",
+   "date": "2026-04-17",
+   "by": [
+    "Nafisa Waziri",
+    "Nothando Mtungwa"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1007",
+   "title": "A Pathway to Teacher Certification for Deaf Education in Malawi [Policy Brief]. eKitabu Scaling Inclusive Early Learning with Deaf Children.",
+   "date": "2026-04-17",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0116",
+   "title": "UK Malaysia AI Growth Partnership Final Report",
+   "date": "2026-04-22",
+   "by": [
+    "MIGHT MIGHT"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1048",
+   "title": "Strengthening System Learning Through Evidence: Inaugural Report of the Regional Community of Practice in the Centre Region",
+   "date": "2026-04-23",
+   "by": [
+    "Rigobert Pambe",
+    "Claude Fotso"
+   ],
+   "more": 2,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/opendeved.1207",
+   "title": "WISE AI Testbed Evaluation Framework - Full consolidated version",
+   "date": "2026-04-28",
+   "by": [
+    "Nariman Moustafa",
+    "Christopher Klune"
+   ],
+   "more": 2,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/edtechhub.1177",
+   "title": "Ghana Special Educational Needs and Disabilities: A Landscape Analysis",
+   "date": "2026-04-29",
+   "by": [
+    "Aida Layachi",
+    "Oluwatomisin Oyedele"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1171",
+   "title": "Cool Roofs in Northern Ghana: Results From a Pilot Study",
+   "date": "2026-04-29",
+   "by": [
+    "Rebecca Daltry",
+    "Jonny D'Rozario"
+   ],
+   "more": 7,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1231",
+   "title": "Development of the Accountability Dashboard in Ghana: Key findings from the EdTech Hub Sandbox",
+   "date": "2026-04-30",
+   "by": [
+    "Asad Rahman",
+    "Genevieve Simiyu"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1137",
+   "title": "Leveraging Technology for Scaling Teacher Professional Development: Insights into usage, challenges, and opportunities in rural Tanzania",
+   "date": "2026-05-05",
+   "by": [
+    "Calvin Swai",
+    "Sara Hennessy"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0117",
+   "title": "Climate Change, Migration and Vulnerability to Trafficking",
+   "date": "2026-05-18",
+   "by": [
+    "Ritu Bharadwaj",
+    "Devanshu Chakravarti"
+   ],
+   "more": 5,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0118",
+   "title": "Policy Brief: Investment and Development Outcomes of Tax Incentives",
+   "date": "2026-05-18",
+   "by": [
+    "Deloitte Touche Tohmatsu India LLP"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0119",
+   "title": "Marine Scientific Research in the South China Sea",
+   "date": "2026-05-18",
+   "by": [
+    "Diplomatic Academy of Vietnam"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0120",
+   "title": "Ensuring Social Safeguards for Malaysia’s Ecological Fiscal Transfer Programme",
+   "date": "2026-05-18",
+   "by": [
+    "Resource Stewardship Consultants Sdn Bhd"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0121",
+   "title": "RIDA Final Report: Sustainable PCM Refrigerator Using Weak/Off-Peak Grid Power",
+   "date": "2026-05-18",
+   "by": [
+    "Saffa Riffat",
+    "Yanan Zhang"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0122",
+   "title": "Lessons from UK’s Public Diplomacy and Cultural Engagement in Pakistan",
+   "date": "2026-05-18",
+   "by": [
+    "Abdul Sattar Babar",
+    "Abdullah Umar Khalid"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0123",
+   "title": "Evaluation of the Evidence Fund Study on Kenya Inland Waters",
+   "date": "2026-05-19",
+   "by": [
+    "Laura Rennie",
+    "Camille Hennion"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0124",
+   "title": "South African Kelp Farming Project (SA KFP): Phase 2 Feasibility Study Final Project Report",
+   "date": "2026-05-19",
+   "by": [
+    "Lizeth Botes",
+    "John J Bolton"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0125",
+   "title": "Ex-Post Economic Evaluation of Zambian Transport Infrastructure Between 2010–2020: Final Report",
+   "date": "2026-05-19",
+   "by": [
+    "Developing Transport Solutions Ltd."
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0126",
+   "title": "Interoperability of Rail Across Southern Africa: Final Report",
+   "date": "2026-05-19",
+   "by": [
+    "Chimeta Mulambia",
+    "Marcelo Blumenfeld"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1234",
+   "title": "Teachers-in-the-Lead: Insights from Three Sandboxes",
+   "date": "2026-05-26",
+   "by": [
+    "Felicity Burgess"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1052",
+   "title": "From Data Collection to Data Use: Strengthening decision-making at subnational levels in Malawi",
+   "date": "2026-05-27",
+   "by": [
+    "Louiss Saddick",
+    "David Zingwe"
+   ],
+   "more": 5,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0127",
+   "title": "Micro-Mobility Hub Pilot: Testing practical urban infrastructure for app-based delivery riders in Cape Town",
+   "date": "2026-06-08",
+   "by": [
+    "Local South",
+    "University of Cape Town"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0128",
+   "title": "Impact of large-scale cash transfers in low- and lower-middle-income countries (L&MICs): Poverty and climate resilience outcomes: a systematic review",
+   "date": "2026-06-09",
+   "by": [
+    "Promise Nduku",
+    "John Ategeka"
+   ],
+   "more": 6,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1176",
+   "title": "Digital Teacher Supervision in Yemen: Reflections on a pilot implementation",
+   "date": "2026-06-11",
+   "by": [
+    "Nour Al Mansour",
+    "Neema Jayasinghe"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1196",
+   "title": "Rapid Scan on Early Learner Classroom Observation and Teacher Performance Tool Design and Deployment",
+   "date": "2026-06-12",
+   "by": [
+    "Abdal Mufti",
+    "Apoorva Handigol"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1226",
+   "title": "Curated Resource List: Using EdTech in Crisis-Affected Settings",
+   "date": "2026-06-17",
+   "by": [
+    "Jennie Taylor",
+    "Andrew Swindell"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1235",
+   "title": "Before the floods come again: Building EdTech readiness into Pakistan's climate response",
+   "date": "2026-06-22",
+   "by": [
+    "Maheen Qureshi",
+    "Nawaz Aslam"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0129",
+   "title": "Climate–health co-benefits and cross-learning for low-carbon and climate-resilient health systems",
+   "date": "2026-06-22",
+   "by": [
+    "K. Diaconu",
+    "A. Noubani"
+   ],
+   "more": 5,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1236",
+   "title": "Leveraging EdTech to support learning continuity in climate emergencies Moving from reactive responses to preparedness",
+   "date": "2026-06-22",
+   "by": [
+    "EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/ekitabu.1014",
+   "title": "Digital Story Time (DST) Year 3 Report",
+   "date": "2026-07-01",
+   "by": [
+    "Winnie Kimani"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1008",
+   "title": "E-readiness of Schools in Kenya. A large-scale, mixed-methods evaluation",
+   "date": "2026-07-01",
+   "by": [
+    "Christopher Hand",
+    "Charles Omboto"
+   ],
+   "more": 1,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1046",
+   "title": "Design-Based Implementation Research Report: Cycle 2. An applied design-based implementation research framework on foundational learning in Cameroon",
+   "date": "2026-07-01",
+   "by": [
+    "Claude Fotso",
+    "Rigobert Pambe"
+   ],
+   "more": 4,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/ekitabu.1009",
+   "title": "Concept Note",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1018",
+   "title": "Begin with Books_To delete",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/opendeved.1206",
+   "title": "WISE AI Testbed Evaluation Framework - Condensed",
+   "date": "2026-07-01",
+   "by": [
+    "Nariman Moustafa",
+    "Christopher Klune"
+   ],
+   "more": 2,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/opendeved.1208",
+   "title": "Fall Cycle 2025 Outcomes Brief: System Readiness Findings for Scaling AI in Schools",
+   "date": "2026-07-01",
+   "by": [
+    "Dauleh Shahd",
+    "Moustafa Nariman"
+   ],
+   "more": 0,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1053",
+   "title": "Design-Based Implementation Research Report: Cycle 2. Scaling data use in subnational education systems in Kenya",
+   "date": "2026-07-01",
+   "by": [
+    "Charles Gachoki",
+    "Maurice Mutisya"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/ekitabu.1011",
+   "title": "Digital Essay Competition (DEC) 2025 Annual Report",
+   "date": "2026-07-01",
+   "by": [
+    "Winnie Kimani",
+    "Michael Ngeno"
+   ],
+   "more": 1,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1015",
+   "title": "Research Study on Existing Innovative Assistive Technology and Universal Design for Learning (UDL) Based Materials Facilitating Access to Learning Targeting Learners with Disabilities in Rwanda",
+   "date": "2026-07-01",
+   "by": [
+    "Rwanda Union of the Blind",
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1017",
+   "title": "Scaling Inclusive Early Learning with Deaf Children_1st Annual Interim Report",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1019",
+   "title": "Begin With Books (BWB) Initiative",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1020",
+   "title": "Digital StoryTime (DST) User Experience Improvement Report",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1021",
+   "title": "Digital Story Time (DST) Year 1 Report",
+   "date": "2026-07-01",
+   "by": [
+    "Busara"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1022",
+   "title": "School-Based Hearing Pre-Screening Using Low-Cost Devices, Jifunze Uelewe (JU) Project",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1016",
+   "title": "Championing Accessible Education For Deaf Learners: Monicah Muthoni",
+   "date": "2026-07-01",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0130",
+   "title": "ASEAN-UK Research-to-market Opportunities for Regional Advancement (AURORA): evidence-based guide to support research-to-market capacity in ASEAN",
+   "date": "2026-07-02",
+   "by": [
+    "Irene Dal Poz",
+    "Sophie Flammer"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0131",
+   "title": "Mangrove forests in Malaysia (Sabah, Sarawak) and Brunei: A comparative study",
+   "date": "2026-07-02",
+   "by": [
+    "Sdn Bhd Saraqube"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/ekitabu.1010",
+   "title": "Scaling Inclusive Early Learning with Deaf Children: Discourse Analysis Report",
+   "date": "2026-07-02",
+   "by": [
+    "Nafisa Waziri",
+    "Winnie Kimani"
+   ],
+   "more": 1,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0132",
+   "title": "Third Operator Entry Opportunity Analysis and Market Viability Assessment: Final Report",
+   "date": "2026-07-03",
+   "by": [
+    "EAGate Holdings SAS EAGate Holdings SAS"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/ekitabu.1023",
+   "title": "Malawian Sign Language Early Grade Reading Materials Adaptation",
+   "date": "2026-07-06",
+   "by": [
+    "eKitabu"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0133",
+   "title": "National Maritime Security in Vietnam: Towards an Integrated Approach to Realise Sustained Development Benefits",
+   "date": "2026-07-09",
+   "by": [
+    "Scott Edwards",
+    "John Bradford"
+   ],
+   "more": 1,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0134",
+   "title": "Transitioning Coal-Fired Power in Malaysia: Coal-fired power plant (CFPP) early retirement and repurposing strategies",
+   "date": "2026-07-09",
+   "by": [
+    "Carbon Trust Carbon Trust"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0135",
+   "title": "Understanding Nepal's Remittance Market and Economy",
+   "date": "2026-07-09",
+   "by": [
+    "Nepal Economic Forum Nepal Economic Forum"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0136",
+   "title": "UK-Italy Critical Technologies Cooperation",
+   "date": "2026-07-09",
+   "by": [
+    "StateUp StateUp"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/ekitabu.1024",
+   "title": "From presence to participation: What Deaf teachers reveal about inclusive education",
+   "date": "2026-07-14",
+   "by": [
+    "Nafisa Waziri"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0137",
+   "title": "Enhancing Industrial Energy Efficiency in Tamil Nadu MSMEs: PEACE SchemeAssessment and Key Policy & Programme Recommendations",
+   "date": "2026-07-14",
+   "by": [
+    "Deloitte Touche Tohmatsu India LLP Deloitte Touche Tohmatsu India LLP"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/ekitabu.1025",
+   "title": "Design-Based Implementation Research: Kenya Cycle 1 Findings",
+   "date": "2026-07-15",
+   "by": [
+    "Winnie Kimani",
+    "Nafisa Waziri"
+   ],
+   "more": 1,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/opendeved.1186",
+   "title": "Evaluating AI in Education: An evidence review prepared for the WISE Qatar AI Testbed Programme",
+   "date": "2026-07-17",
+   "by": [
+    "Nariman Moustafa",
+    "Christopher Klune"
+   ],
+   "more": 3,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/opendeved.1209",
+   "title": "Cycle 1b Evaluation Report",
+   "date": "2026-07-17",
+   "by": [
+    "Nariman Moustafa",
+    "Jennie Lester"
+   ],
+   "more": 1,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0138",
+   "title": "The Case for Nuclear Energy in the Energy Transition of the Philippines",
+   "date": "2026-07-20",
+   "by": [
+    "SyCip, Gorres, Velayo and Co. (SGV and Co.) SyCip, Gorres, Velayo and Co. (SGV and Co.)"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0139",
+   "title": "The Case for Green Hydrogen in the Energy Transition of the Philippines",
+   "date": "2026-07-20",
+   "by": [
+    "SyCip, Gorres, Velayo and Co. (SGV and Co.) SyCip, Gorres, Velayo and Co. (SGV and Co.)"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0140",
+   "title": "Technical cooperation: a rapid review",
+   "date": "2026-07-21",
+   "by": [
+    "Howard White",
+    "Maureen Barasa"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1195",
+   "title": "How the AI Private Sector Engages in Public Education: A Spectrum of Real-World Cases",
+   "date": "2026-07-24",
+   "by": [
+    "Gugulethu Dube",
+    "Paul Prinsloo"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0141",
+   "title": "A Rapid Scoping Review of Systematic Reviews on Reducing Emissions from Deforestation and Forest Degradation (REDD+)",
+   "date": "2026-07-24",
+   "by": [
+    "Shalu Jain",
+    "Nina Dela Cruz"
+   ],
+   "more": 3,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1194",
+   "title": "The Influence of Private Sector AI in Public Education: Benefits and Pitfalls",
+   "date": "2026-07-25",
+   "by": [
+    "Taskeen Adam",
+    "Gugulethu Dube"
+   ],
+   "more": 1,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0142",
+   "title": "Effectiveness and Cost-effectiveness of Pre-arranged Financing Interventions for Disaster Management in Low- and Middle-Income Countries: A Systematic Review and Meta-Analysis",
+   "date": "2026-07-28",
+   "by": [
+    "Kevin Ouma Ojiambo",
+    "Carrel Fokou"
+   ],
+   "more": 6,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/ekitabu.1028",
+   "title": "Braille Challenge and Inclusive Robotics Pilot Report",
+   "date": "2026-07-30",
+   "by": [
+    "eKitabu",
+    "Clovernook Center for the Blind & Visually Impaired"
+   ],
+   "more": 1,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/edtechhub.1189",
+   "title": "The Uptake and Retention of Newly Deployed Teachers in Sierra Leone in 2024/2025: A post-deployment assessment",
+   "date": "2026-07-30",
+   "by": [
+    "Madleen Madina Frazer",
+    "Taskeen Adam"
+   ],
+   "more": 3,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1233",
+   "title": "AI in Support of Student Assessment in Yemen: A rapid landscape review",
+   "date": "2026-08-04",
+   "by": [
+    "Andrea Jetten",
+    "Amy Nye"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1228",
+   "title": "Tech-Enabled Inclusion for Strengthening Malawi’s Education Policy for SEND Learners",
+   "date": "2026-08-05",
+   "by": [
+    "Joel Mitchell",
+    "Gopal Iyer"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1162",
+   "title": "From Network to Classroom: The Impact of One Teacher Thailand on Teaching and Learning",
+   "date": "2026-08-17",
+   "by": [
+    "Andrew Swindell",
+    "Rebekka Flam"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0143",
+   "title": "UK-Southeast Asia Research-to-Market Protocol for Climate-Resilient Infrastructure",
+   "date": "2026-08-24",
+   "by": [
+    "Cenergy Vietnam JSC Cenergy Vietnam JSC"
+   ],
+   "more": 0,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1239",
+   "title": "Ministry of Education AI Challenge: Insights from six countries",
+   "date": "2026-08-25",
+   "by": [
+    "Bryony Nicholson",
+    "Atuly Afsana"
+   ],
+   "more": 5,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1232",
+   "title": "Baseline Report for Implementation Research on Screening and Supervision of Learners with SEND in Malawi",
+   "date": "2026-09-03",
+   "by": [
+    "Nothando Mtungwa",
+    "Gopal Iyer"
+   ],
+   "more": 2,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/ekitabu.1012",
+   "title": "Design-Based Implementation Research: Rwanda Cycle 1 Findings",
+   "date": "2026-09-03",
+   "by": [
+    "Nafisa Waziri",
+    "Yves Dushimimana"
+   ],
+   "more": 2,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/ekitabu.1013",
+   "title": "Design-Based Implementation Research: Malawi Cycle 1 Findings",
+   "date": "2026-09-03",
+   "by": [
+    "Nafisa Waziri",
+    "Stella Chinoko"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0144",
+   "title": "UK-Indonesia Education Collaboration: System Needs, Opportunities, and Partnership Pathways",
+   "date": "2026-09-07",
+   "by": [
+    "Santoso Santoso",
+    "Petra Wiyakti Bodrogini"
+   ],
+   "more": 2,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0145",
+   "title": "Integrating Economic Analysis into Better Regulation: Political Economic Pathways for Institutional Reform in Indonesia",
+   "date": "2026-09-07",
+   "by": [
+    "Titik Anas",
+    "Wahyuni Bahar"
+   ],
+   "more": 9,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1184",
+   "title": "How Schools Decide: Learning Continuity During Climate-Related Disruption in the Philippines",
+   "date": "2026-09-18",
+   "by": [
+    "Haani Mazari",
+    "Jonny D'Rozario"
+   ],
+   "more": 4,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1237",
+   "title": "On Demand: Insights from Right-Fit Support to FCDO Country Teams",
+   "date": "2026-09-18",
+   "by": [
+    "Enoch Amu"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1054",
+   "title": "Design-Based Implementation Research Report: Cycle 2. Strengthening the use of education data to inform foundational learning policies in Malawi",
+   "date": "2026-09-22",
+   "by": [
+    "Esme Kadzamira",
+    "Halima Twabi"
+   ],
+   "more": 3,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1055",
+   "title": "Exploration de l'écosystème des données et des connaissances relatives à l'apprentissage fondamental en Afrique subsaharienne",
+   "date": "2026-09-24",
+   "by": [
+    "Claude Fotso",
+    "Sherifa-Jamil Nashipu"
+   ],
+   "more": 5,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1057",
+   "title": "Renforcer l'apprentissage systémique grâce aux données: rapport inaugural de la communauté de pratique régionale de la région du centre",
+   "date": "2026-09-24",
+   "by": [
+    "Rigobert Pambe",
+    "Claude Fotos"
+   ],
+   "more": 3,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1056",
+   "title": "Renforcer l’apprentissage systémique par le biais des données : rapport inaugural de la communauté de pratique régionale de la région du nord-ouest",
+   "date": "2026-09-24",
+   "by": [
+    "Rigobert Pambe",
+    "Claude Fotso"
+   ],
+   "more": 5,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1042",
+   "title": "Research Agenda on Foundational Learning in Malawi",
+   "date": "2026-09-28",
+   "by": [
+    "Paul Chiwaya",
+    "Esme Kadzamira"
+   ],
+   "more": 3,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1183",
+   "title": "Tech-Enabled Foundational Learning in Ghana: A Landscape Review",
+   "date": "2026-09-30",
+   "by": [
+    "Apoorva Handigol",
+    "Enoch Amu"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0146",
+   "title": "SustFridge: Market readiness evidence for solar compatible phase change material (PCM) refrigeration in Southeast Asia",
+   "date": "2026-09-30",
+   "by": [
+    "Hasila Jarimi",
+    "Prof Yuehong Su"
+   ],
+   "more": 5,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/edtechhub.1240",
+   "title": "AI in Education in Rwanda: Mapping the ecosystem and opportunities for progress",
+   "date": "2026-10-05",
+   "by": [
+    "Alice Mukashyaka"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1244",
+   "title": "AI in Education: Approaches to Integrating AI in School Curricula",
+   "date": "2026-10-08",
+   "by": [
+    "Andrew Swindell"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1058",
+   "title": "Building Data Use Ecosystems for Foundational Learning: Cross-country lessons from DBIR Cycle 2",
+   "date": "2026-10-08",
+   "by": [
+    "Nafisa Waziri"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/ekitabu.1030",
+   "title": "Sign-Language-Rich Early Learning for Deaf Children: Factors that enable, incentivise, and impede scaling",
+   "date": "2026-10-16",
+   "by": [
+    "Nothando Mtungwa"
+   ],
+   "more": 0,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/edtechhub.1246",
+   "title": "Tools for your toolbox: How to capture EdTech costs for smarter decisions",
+   "date": "2026-10-23",
+   "by": [
+    "Jonny D'Rozario",
+    "Joel Mitchell"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/unlockingdata.1059",
+   "title": "Unlocking Assessment Data for Everyone: Reflections from the Annual Education Assessment Consortium",
+   "date": "2026-11-02",
+   "by": [
+    "Charles Gachoki"
+   ],
+   "more": 0,
+   "org": "ud"
+  },
+  {
+   "doi": "10.53832/edtechhub.1243",
+   "title": "Enhancing EdTech Implementation with Teacher Communities of Practice: Lessons from UNICEF’s Blue Unicorn Portfolio",
+   "date": "2026-11-03",
+   "by": [
+    "Rebekka Flam"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1251",
+   "title": "Rethinking a toolkit design for the messy reality of policymaking",
+   "date": "2026-11-17",
+   "by": [
+    "Resiana Rawinda",
+    "Aprilia Chrisani"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/edtechhub.1109",
+   "title": "How to unlock learning outcomes in the age of AI?",
+   "date": "2026-11-17",
+   "by": [
+    "EdTech Hub"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0147",
+   "title": "Demand-responsive research services in the public sector: a scoping review",
+   "date": "2026-11-18",
+   "by": [
+    "Swati Mantri",
+    "Harry Achillini"
+   ],
+   "more": 4,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/ekitabu.1032",
+   "title": "Pose-Only Fingerspelling Recognition from American to Kenyan Sign Language",
+   "date": "2026-11-19",
+   "by": [
+    "Hassan Mansour",
+    "Georgine Auma"
+   ],
+   "more": 1,
+   "org": "ek"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100015",
+   "title": "Unlocking Youth Employment in Kenya’s Food and Beverage Sector: Mombasa County",
+   "date": "2026-11-30",
+   "by": [
+    "Mizizi Elimu Afrika",
+    "Global Development Incubator Africa"
+   ],
+   "more": 1,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100016",
+   "title": "DETERMINANTS OF CUSTOMERS’S INTENTION TO USE INTERNET BANKING IN THE PRECESENCE OTHER SELF-SERVICE BANKING TECHNOLOGIES",
+   "date": "2026-11-30",
+   "by": [
+    "Eunice Jengo"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100018",
+   "title": "Using Traditional African Story Telling to Prevent and Mitigate a Wicked Problem, Sexual and Gender Based Violence (SGBV) For Rural and Low Literacy Communities in Cameroon: The Ntanka Community Partnership Pilot Project",
+   "date": "2026-11-30",
+   "by": [
+    "eBASE Africa"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100020",
+   "title": "From spectators to shapers: Africa’s AI Imperative",
+   "date": "2026-12-01",
+   "by": [
+    "Charles Gachoki"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100022",
+   "title": "SPATIOTEMPORAL ASSESSMENT OF COMPOUND URBAN HEAT AND FLOOD EXPOSURE IN ABUJA, NIGERIA (2000-2025): INTEGRATING LAND SURFACE TEMPERATURE, EXTREME RAINFALL, FLOOD SUSCEPTIBILITY AND POPULATION DISTRIBUTION",
+   "date": "2026-12-02",
+   "by": [
+    "Ekpereamaka Juliet Ibenegbu",
+    "Awolu Adejumoke Stella"
+   ],
+   "more": 3,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/evidence-fund.0148",
+   "title": "Scoping Study on Engineering Biology in ASEAN",
+   "date": "2026-12-02",
+   "by": [
+    "Hidayah Ariffin",
+    "Misri Gozan"
+   ],
+   "more": 9,
+   "org": "fund"
+  },
+  {
+   "doi": "10.53832/be2.0002",
+   "title": "Implementing the BE² Cost Measurement Guidance Note",
+   "date": "2026-12-02",
+   "by": [
+    "Elena Walls"
+   ],
+   "more": 0,
+   "org": "be2"
+  },
+  {
+   "doi": "10.53832/be2.0003",
+   "title": "Cost measurement guidance note for donor-funded education programming",
+   "date": "2026-12-02",
+   "by": [
+    "Elena Walls",
+    "Caitlin Tulloch"
+   ],
+   "more": 1,
+   "org": "be2"
+  },
+  {
+   "doi": "10.53832/be2.0004",
+   "title": "USAID Cost Reporting Categories",
+   "date": "2026-12-02",
+   "by": [
+    "Elena Walls"
+   ],
+   "more": 0,
+   "org": "be2"
+  },
+  {
+   "doi": "10.53832/edtechhub.1227",
+   "title": "Tech-Enabled Inclusion for Strengthening Ghana’s Draft Inclusive Education Policy for Neurodivergent Learners",
+   "date": "2026-12-10",
+   "by": [
+    "Joel Mitchell",
+    "Neil Thakrar"
+   ],
+   "more": 0,
+   "org": "eth"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100031",
+   "title": "Strengthening the primary health care system in Trinidad and Tobago to achieve universal health coverage, with emphasis on human resources for health",
+   "date": "2026-12-14",
+   "by": [
+    "Jennifer Andall",
+    "Kershelle Barker"
+   ],
+   "more": 5,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100032",
+   "title": "Hub LAC 5 years: Memories, connections, and collaborative pathways for Evidence-Informed Policies in Latin America and the Caribbean",
+   "date": "2026-12-14",
+   "by": [
+    "Latin American and the Caribbean Evidence Hub (HubLAC)",
+    "Jessica Farias Dantas Medeiros"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100033",
+   "title": "Evidence Ecosystem in Latin America and the Caribbean: HubLAC mapping to strengthen Evidence-Informed Policies",
+   "date": "2026-12-14",
+   "by": [
+    "Latin American and the Caribbean Evidence Hub (HubLAC)",
+    "Jéssica Farias Dantas Medeiros"
+   ],
+   "more": 8,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100026",
+   "title": "Bridging the Attainment Gap: Transforming Education in Africa in the 21st Century",
+   "date": "2026-12-14",
+   "by": [
+    "African Education Indaba"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100035",
+   "title": "How to get a Crossref DOI",
+   "date": "2026-12-14",
+   "by": [
+    "Björn Haßler"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100036",
+   "title": "Openscholar: Frequently asked questions",
+   "date": "2026-12-14",
+   "by": [
+    "Eunice Jengo",
+    "Björn Haßler"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100037",
+   "title": "What is Openscholar? Open evidence infrastructure for the Global South",
+   "date": "2026-12-14",
+   "by": [
+    "Björn Haßler"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100038",
+   "title": "What is Openscholar?",
+   "date": "2026-12-14",
+   "by": [
+    "Björn Haßler"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100039",
+   "title": "SE ESSE RIO, SE ESSE RIO FOSSE RUA: canalização como meio de apropriação socioambiental do rio Maguari-açú",
+   "date": "2026-12-14",
+   "by": [
+    "Caroline Cardoso"
+   ],
+   "more": 0,
+   "org": "os"
   }
+ ],
+ "burundi": {
+  "prefix": "10.71105",
+  "total": 4300,
+  "days": {
+   "2026-12-08": 205,
+   "2026-12-09": 1356,
+   "2026-12-10": 1337,
+   "2026-12-11": 138,
+   "2026-12-12": 1264
+  },
+  "latest": [
+   {
+    "doi": "10.71105/dub.2466",
+    "title": "L’interférence du kirundi dans la production écrite en français des élèves de la 3èmeLangues du post-fondamental au Burundi : cas de certaines écoles des DCE Mukaza et Mugere",
+    "date": "2026-12-12",
+    "by": [
+     "Anicet Nahimana",
+     "Dr Rosalie Bikorindagara"
+    ],
+    "more": 0
+   },
+   {
+    "doi": "10.71105/dub.2468",
+    "title": "Facteurs influençant l’autogestion chez les patients diabétiques du type 2 fréquentant le centre de lutte contre le diabète à Bujumbura",
+    "date": "2026-12-12",
+    "by": [
+     "Aline Nshimirimana"
+    ],
+    "more": 0
+   },
+   {
+    "doi": "10.71105/dub.2469",
+    "title": "De la réglementation burundaise du régime de la preuve de paternité face à l’évolution de la science",
+    "date": "2026-12-12",
+    "by": [
+     "Obède Irakoze"
+    ],
+    "more": 0
+   },
+   {
+    "doi": "10.71105/dub.2467",
+    "title": "Elaboration des tarifs de cubage et plan d’aménagement forestier des boisements de la ferme didactique de la FABI à ZEGE",
+    "date": "2026-12-12",
+    "by": [
+     "Rémy Nahimana"
+    ],
+    "more": 0
+   }
+  ]
+ }
 }

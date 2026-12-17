@@ -49,7 +49,7 @@ export const SECTIONS = {
   "/teams/": [["activity", "Activity", "#34d399"], ["shared", "Shared work", "#38bdf8"], ["roles", "Access", "#7da7e6"], ["publish", "Review", "#34d399"]],
   "/about/": [["places", "Places", "#ff9d36"], ["team", "Team", "#38bdf8"], ["research", "Research", "#fbbf24"], ["makers", "Organisations", "#34d399"]],
   "/publithon/": [["publish", "Steps", "#fbbf24"], ["doi", "DOI", "#38bdf8"], ["done", "Done for you", "#7da7e6"], ["ways", "Take part", "#34d399"], ["sponsor", "Sponsor", "#ff9d36"]],
-  "/publithons/": [["dois", "DOIs", "#fbbf24"], ["log", "Publithons", "#34d399"]],
+  "/publithons/": [["who", "Organisations", "#34d399"], ["timeline", "Timeline", "#fbbf24"]],
 };
 // Pages written for what people search when they need the product. Each links to the others, and the menu and footer link to them.
 export const INTENTS = [
