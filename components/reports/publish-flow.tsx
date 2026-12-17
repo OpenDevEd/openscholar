@@ -166,7 +166,7 @@ const PAY_ROW = "flex min-h-[2.875rem] flex-wrap items-center gap-x-3 gap-y-1";
 const payWithOf = (terms: Pick<Terms, "payWith" | "balance">): PayWith => (terms.balance === 0 ? "card" : (terms.payWith ?? "balance"));
 
 /** A section's name inside a step: the step's own heading is above them all. */
-const SECTION = "mb-3 flex items-center gap-1 text-sm font-semibold";
+export const SECTION = "mb-3 flex items-center gap-1 text-sm font-semibold";
 
 
 /** Who puts the line on the PDF: its author, on the cover, or Openscholar, on a last page it adds. */
@@ -1127,7 +1127,6 @@ function usePassed(at: number | undefined) {
  * nothing changed can return to them. A step that can't be opened is locked and faded, and says why.
  */
 function StepTrail({ revising, onAgreement, report, preparing, onPrepare, humanReview, paying, onStep }: { revising: boolean; onAgreement?: (() => void) | undefined; report: Report | null; /** The page before the agreement is open. */ preparing: boolean; /** Back to it from the agreement. */ onPrepare: () => void; humanReview: boolean; /** Its payment is going through. */ paying: boolean; /** To a step already done, on to the details already read, or back to the checks it left. */ onStep: (step: BackStep | "checks") => void }) {
-  const reduce = useReducedMotion();
   const t = useTranslations("publishReports.flow");
   const called = useIdName();
   const running = report?.step === "details" && !!report.run;
@@ -1155,34 +1154,58 @@ function StepTrail({ revising, onAgreement, report, preparing, onPrepare, humanR
   // Not from the details: the form keeps an edit a moment before saving it, and its own button returns once nothing is typed.
   const returns = !!report && !shut && report.reopened && report.step !== "done" && report.step !== "details";
   return (
+    <Trail
+      failed={failed}
+      filled={(place + (place === LIVE_AT ? 1 : 0.5)) / STEPS.length}
+      steps={STEPS.map((s, i) => {
+        const done = i < place || (i === place && place === LIVE_AT);
+        const current = i === place && place !== LIVE_AT;
+        const agreement = done && s.id === "agreement" && !!onAgreement && !shut;
+        const sealed = done && ((s.id === "agreement" && !agreement) || s.id === "prepare") && !!report;
+        // A step done that can't be opened, and why: signed for good, or one that could be gone back to (the DOI, the
+        // PDF, the details) while something shuts it. Every one of them looks the same, locked and faded, with its
+        // reason on it: a lock that only a hover told apart from an open step read as a broken link.
+        const blocked = sealed ? t("steps.sealed") : shut && done && i > 1 && i < CHECKS_AT ? shut : null;
+        // Every step done before the checks can be gone back to, as each step's Back button goes: the DOI, the PDF and
+        // the details. Back at the upload, the details already read are still a step away.
+        // Before a report, Prepare is a step back from the agreement.
+        const back = !report && s.id === "prepare" && !preparing;
+        const clickable = agreement || back || (!revising && returns && i === CHECKS_AT) || (!revising && canGoBack && i > 1 && i < CHECKS_AT && (done || (s.id === "details" && report.step === "upload" && report.pdf?.pages !== undefined && !!report.metadata)));
+        return {
+          id: s.id,
+          label: t(`steps.${s.id}`, { id: called }),
+          icon: blocked ? Lock : done ? CircleCheck : current && failed ? CircleX : current && waiting ? ReviewQueueIcon : s.icon,
+          done,
+          current,
+          blocked,
+          onClick: clickable ? () => (agreement ? onAgreement() : back ? onPrepare() : onStep(s.id as BackStep | "checks")) : undefined,
+        };
+      })}
+    />
+  );
+}
+
+/** One step of the track: its sign and name, how far the report is with it, why it is shut, and where pressing it goes. */
+export type TrailStep = { id: string; label: string; icon: typeof PenLine; done: boolean; current: boolean; blocked?: string | null; onClick?: (() => void) | undefined };
+
+/** The track itself: every step's sign and name over a bar filled as far as the report has come. */
+export function Trail({ steps, filled, failed = false }: { steps: TrailStep[]; /** How much of the bar is filled, 0 to 1. */ filled: number; failed?: boolean }) {
+  const reduce = useReducedMotion();
+  return (
     <div className="px-4 pb-4 pt-5 sm:px-6">
-      <ol className="grid grid-cols-7 gap-1 max-sm:flex max-sm:justify-between">
-        {STEPS.map((s, i) => {
-          const done = i < place || (i === place && place === LIVE_AT);
-          const current = i === place && place !== LIVE_AT;
-          const agreement = done && s.id === "agreement" && !!onAgreement && !shut;
-          const sealed = done && ((s.id === "agreement" && !agreement) || s.id === "prepare") && !!report;
-          // A step done that can't be opened, and why: signed for good, or one that could be gone back to (the DOI, the
-          // PDF, the details) while something shuts it. Every one of them looks the same, locked and faded, with its
-          // reason on it: a lock that only a hover told apart from an open step read as a broken link.
-          const blocked = sealed ? t("steps.sealed") : shut && done && i > 1 && i < CHECKS_AT ? shut : null;
-          const Icon = blocked ? Lock : done ? CircleCheck : current && failed ? CircleX : current && waiting ? ReviewQueueIcon : s.icon;
-          // Every step done before the checks can be gone back to, as each step's Back button goes: the DOI, the PDF and
-          // the details. Back at the upload, the details already read are still a step away.
-          // Before a report, Prepare is a step back from the agreement.
-          const back = !report && s.id === "prepare" && !preparing;
-          const clickable = agreement || back || (!revising && returns && i === CHECKS_AT) || (!revising && canGoBack && i > 1 && i < CHECKS_AT && (done || (s.id === "details" && report.step === "upload" && report.pdf?.pages !== undefined && !!report.metadata)));
+      <ol className="grid gap-1 max-sm:flex max-sm:justify-between" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map(({ id, label, icon: Icon, done, current, blocked, onClick }) => {
           const body = (
             <>
               <Icon className={cn("size-4 shrink-0", blocked ? "text-muted-foreground" : done ? "text-primary" : current ? (failed ? "text-destructive" : "text-primary") : "text-muted-foreground/60")} />
               {/* On a phone only the current step keeps its name; the others are their icons. */}
-              <span className={cn("truncate text-xs font-medium", done || current ? "text-foreground" : "text-muted-foreground", !current && "max-sm:sr-only")}>{t(`steps.${s.id}`, { id: called })}</span>
+              <span className={cn("truncate text-xs font-medium", done || current ? "text-foreground" : "text-muted-foreground", !current && "max-sm:sr-only")}>{label}</span>
             </>
           );
           return (
-            <li key={s.id} className={cn("min-w-0", current && "max-sm:flex-1")}>
-              {clickable ? (
-                <button type="button" onClick={() => (agreement ? onAgreement() : back ? onPrepare() : onStep(s.id as BackStep | "checks"))} className="flex w-full min-w-0 items-center gap-1.5 rounded-md py-1 text-start transition-colors hover:text-primary">
+            <li key={id} className={cn("min-w-0", current && "max-sm:flex-1")}>
+              {onClick ? (
+                <button type="button" onClick={onClick} className="flex w-full min-w-0 items-center gap-1.5 rounded-md py-1 text-start transition-colors hover:text-primary">
                   {body}
                 </button>
               ) : blocked ? (
@@ -1201,13 +1224,13 @@ function StepTrail({ revising, onAgreement, report, preparing, onPrepare, humanR
         })}
       </ol>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-inset">
-        <motion.div className={cn("h-full rounded-full", failed ? "bg-destructive" : "bg-primary")} initial={false} animate={{ width: `${((place + (place === LIVE_AT ? 1 : 0.5)) / STEPS.length) * 100}%` }} transition={reduce ? { duration: 0 } : { duration: 0.5, ease: EASE }} />
+        <motion.div className={cn("h-full rounded-full", failed ? "bg-destructive" : "bg-primary")} initial={false} animate={{ width: `${filled * 100}%` }} transition={reduce ? { duration: 0 } : { duration: 0.5, ease: EASE }} />
       </div>
     </div>
   );
 }
 
-function StepHead({ title, aside, help, children }: { title: string; aside?: ReactNode; /** The "?" beside the title, for a step whose words people may not know. */ help?: HelpKey; children?: ReactNode }) {
+export function StepHead({ title, aside, help, children }: { title: string; aside?: ReactNode; /** The "?" beside the title, for a step whose words people may not know. */ help?: HelpKey; children?: ReactNode }) {
   return (
     <div className="mb-5 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -1250,7 +1273,7 @@ function keepTicks(ticks: Ticks | null) {
  * on Prepare or on the agreement. The first page of them, with the page's own, which someone in more than a page of
  * them may be past. One picked and then left, as when a membership is taken away meanwhile, is picked no longer.
  */
-function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
+export function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
   const first = useWorkspaces().list?.slice(0, OFFERED);
   const current = useCurrentWorkspace();
   const list = first && current && !first.some((workspace) => workspace.workspaceId === current.workspaceId) ? [...first, current] : first;
@@ -2242,7 +2265,7 @@ function PdfNotice({ trouble, lineAdded, onUpload }: { trouble: NonNullable<Repo
  * stands in (the one the cover sets `--cover-height` on) and its page: their bottom padding, borders and margins, and
  * anything laid out after them, such as a footer.
  */
-function fillsWindow(element: HTMLDivElement | null) {
+export function fillsWindow(element: HTMLDivElement | null) {
   const grid = element?.closest<HTMLElement>(".grid");
   if (!element || !grid) return;
   const fit = () => {
@@ -2933,7 +2956,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
 }
 
 /** Activate, in the payment bar: taller than the buttons around it, its badge in a ring, and what it takes from the card in a segment of its own. */
-function ActivateButton({ label, amount, busy, disabled, onClick }: { label: string; amount: string | null; busy: boolean; disabled: boolean; onClick: () => void }) {
+export function ActivateButton({ label, amount, busy, disabled, onClick }: { label: string; amount: string | null; busy: boolean; disabled: boolean; onClick: () => void }) {
   return (
     // On a phone it never outgrows what holds it: its words wrap, and it grows taller.
     <Button size="lg" disabled={disabled || busy} onClick={onClick} className="relative h-11 shrink-0 gap-0 overflow-hidden rounded-xl p-0 text-[15px] font-semibold shadow-sm has-[>svg]:px-0 max-sm:h-auto max-sm:min-h-11 max-sm:max-w-full max-sm:shrink max-sm:whitespace-normal">
@@ -3278,7 +3301,7 @@ function ReviewRequestDialog({ open, onClose, onSend, note = false }: { open: bo
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** The live seal: a ring and a check that draw themselves, a ripple and one burst of rays. Drawn and still when not fresh. */
-function Seal({ play }: { play: boolean }) {
+export function Seal({ play }: { play: boolean }) {
   const draw = (delay: number) => (play ? { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { delay, duration: 0.45, ease: EASE } } : {});
   return (
     <div className="relative size-20">
@@ -3541,6 +3564,54 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
   })();
   // A report wears the series it was signed in, whatever its workspace's series is now. A new one has the series it would be signed in.
   const series = report?.series ?? basics.series;
+  // The report's facts, as rows of a label and its value, as the bill under them reads.
+  const facts: CoverFact[] = [
+    ...(live ? [{ id: "status", label: t("status"), value: <span className="inline-flex items-center gap-1 font-medium ink-success"><BadgeCheck className="size-3.5" />{t("live")}</span> }] : []),
+    ...(landing && landingHost ? [{ id: "landing", label: tLead("leadsTo"), value: landing.place === "notice" ? tLead("leadsToAfter", { host: landingHost, seconds: NOTICE_SECONDS }) : landingHost, href: landing.url.trim() }] : []),
+    ...(report?.pdf?.pages !== undefined ? [{ id: "pdf", label: t("steps.upload"), value: t("pages", { count: report.pdf.pages }) }] : []),
+    ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}`, why: t("agreementVersionWhy") }] : []),
+    ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
+    // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
+    // screen shows both itself: who gets the file, and the archive's chip.
+    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, report.fileAccess.until, "medium") }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
+    ...(report?.registration.zenodo && !live ? [{ id: "archive", label: t("archive.label"), value: t(report.archiveIn === "openscholar" ? "archive.openscholar" : report.archiveIn === "mine" ? "archive.own" : "archive.signers") }] : []),
+  ];
+  return (
+    <CoverColumn
+      cover={
+        <PaperCover
+          className={COVER_SIZE}
+          {...REPORT_COVER}
+          title={m?.title || t("yourTitle")}
+          authors={m?.authors.filter(isAuthor).map((a) => a.name).filter(Boolean) ?? []}
+          source={namedOf(series)}
+          year={m?.date ? Number(m.date.slice(0, 4)) : null}
+          type="report"
+          // The picture of the PDF's first page takes the title page's place once it's made.
+          image={report?.coverUrl ?? null}
+          shape={report?.coverShape ?? null}
+          href={report?.pdf?.url ?? null}
+          pdf={!!report?.pdf?.url}
+        />
+      }
+      // Whole, wrapping at its seams: the part an author typed in is the end of it.
+      line={<p dir="ltr" className={cn("font-mono text-xs [overflow-wrap:break-word]", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short && breakable(printedOf(report)!.short)) || t("noDoi", { id: called })}</p>}
+      issn={issnOf(series)}
+      facts={facts}
+      slot={slot}
+    />
+  );
+}
+
+/** The cover's width in its column: small beside its caption on a narrow card, the column's own on a wide one. */
+export const COVER_SIZE = "w-28 shrink-0 @3xl:w-full";
+
+/** A fact under the cover: a label and its value, which may lead somewhere or say what it means on hover or focus. */
+export type CoverFact = { id: string; label: string; value: ReactNode; href?: string; /** What the value means, on hover or focus. */ why?: string };
+
+/** The column beside the steps: the cover, what the report is cited by, its series' ISSN, its facts, and a place for a step's own (the bill). */
+export function CoverColumn({ cover, line, issn, facts, slot, children }: { /** A `PaperCover` of `COVER_SIZE`. */ cover: ReactNode; /** What the report is cited by, under the cover. */ line?: ReactNode; issn: string; facts: CoverFact[]; /** Given the element under the facts, on a wide page, where a step shows what it is working out. */ slot?: ((element: HTMLDivElement | null) => void) | undefined; /** Under the facts, after the slot. */ children?: ReactNode }) {
+  const t = useTranslations("publishReports.flow");
   // Its height on the grid it stands in (`--cover-height`), which a screen beside it fills to stand level with it. A
   // ResizeObserver, as the cover, its facts and its bill grow.
   const aside = useRef<HTMLElement>(null);
@@ -3557,18 +3628,6 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
       grid.style.removeProperty("--cover-height");
     };
   }, []);
-  // The report's facts, as rows of a label and its value, as the bill under them reads.
-  const facts: Array<{ id: string; label: string; value: ReactNode; href?: string; /** What the value means, on hover or focus. */ why?: string }> = [
-    ...(live ? [{ id: "status", label: t("status"), value: <span className="inline-flex items-center gap-1 font-medium ink-success"><BadgeCheck className="size-3.5" />{t("live")}</span> }] : []),
-    ...(landing && landingHost ? [{ id: "landing", label: tLead("leadsTo"), value: landing.place === "notice" ? tLead("leadsToAfter", { host: landingHost, seconds: NOTICE_SECONDS }) : landingHost, href: landing.url.trim() }] : []),
-    ...(report?.pdf?.pages !== undefined ? [{ id: "pdf", label: t("steps.upload"), value: t("pages", { count: report.pdf.pages }) }] : []),
-    ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}`, why: t("agreementVersionWhy") }] : []),
-    ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
-    // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
-    // screen shows both itself: who gets the file, and the archive's chip.
-    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, report.fileAccess.until, "medium") }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
-    ...(report?.registration.zenodo && !live ? [{ id: "archive", label: t("archive.label"), value: t(report.archiveIn === "openscholar" ? "archive.openscholar" : report.archiveIn === "mine" ? "archive.own" : "archive.signers") }] : []),
-  ];
   return (
     // Beside the steps on a wide card; under them on a narrow one, the cover small with its caption next to it, or above
     // it on a phone at large text, where the cover would leave the caption and the bill no room. The query reads the
@@ -3579,26 +3638,12 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
     // "Agreement" was cut to "A…". At normal text (22.5rem on a 360px phone) every row stays as it was. As the page
     // scrolls it stays under the page's bar, as far from it as it is from the card's edge.
     <aside ref={aside} className="flex items-start gap-4 max-sm:@max-[18rem]:flex-col @3xl:sticky @3xl:top-[calc(var(--app-navbar-height)+var(--page-header-height,4rem)+1.5rem)] @3xl:block @3xl:self-start">
-      <PaperCover
-        className="w-28 shrink-0 @3xl:w-full"
-        {...REPORT_COVER}
-        title={m?.title || t("yourTitle")}
-        authors={m?.authors.filter(isAuthor).map((a) => a.name).filter(Boolean) ?? []}
-        source={namedOf(series)}
-        year={m?.date ? Number(m.date.slice(0, 4)) : null}
-        type="report"
-        // The picture of the PDF's first page takes the title page's place once it's made.
-        image={report?.coverUrl ?? null}
-        shape={report?.coverShape ?? null}
-        href={report?.pdf?.url ?? null}
-        pdf={!!report?.pdf?.url}
-      />
+      {cover}
       <div className="min-w-0 flex-1 max-sm:@max-[18rem]:w-full max-sm:@max-[22rem]:[&_dl>div]:flex-wrap max-sm:@max-[22rem]:[&_dt]:whitespace-normal max-sm:@max-[22rem]:[&_dt_.truncate]:whitespace-normal @3xl:mt-4">
-        {/* Whole, wrapping at its seams: the part an author typed in is the end of it. */}
-        <p dir="ltr" className={cn("font-mono text-xs [overflow-wrap:break-word]", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short && breakable(printedOf(report)!.short)) || t("noDoi", { id: called })}</p>
-        {issnOf(series) ? (
+        {line}
+        {issn ? (
           <p className="mt-0.5 flex items-center gap-0.5 text-xs text-muted-foreground">
-            {t("issn", { issn: issnOf(series) })}
+            {t("issn", { issn: issn })}
             <FieldHelp field="issn" />
           </p>
         ) : null}
@@ -3630,6 +3675,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         ) : null}
         {/* Where a step shows what it is working out, on a wide page: the agreement's bill. */}
         <div ref={slot} />
+        {children}
       </div>
     </aside>
   );
