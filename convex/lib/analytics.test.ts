@@ -128,6 +128,8 @@ describe("analytics.capture", () => {
   });
 
   it("records a sign-up, a first payment and a change of plan, each once", async () => {
+    // A deployment with a PostHog key: one without schedules no events.
+    vi.stubEnv("POSTHOG_KEY", "phc_test");
     const t = convexTest(schema);
     const person = t.withIdentity({ subject: "user_a" });
     await person.mutation(api.users.mutations.ensureUser, {});

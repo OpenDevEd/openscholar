@@ -29,6 +29,7 @@ import {
 import { MIN_YEAR } from "@/lib/constants";
 import type { DateRange } from "react-day-picker";
 import { downloadExport } from "@/lib/export";
+import { trackExport } from "@/lib/posthog-exports";
 import { libraryCardId, libraryItemToPaperResult } from "@/lib/library/library-item-to-paper-result";
 import {
   downloadLibraryItem,
@@ -203,6 +204,7 @@ export function LibraryPageClient() {
       try {
         if (!workspaceId) throw new Error("The workspace hasn't loaded yet. Try again in a moment.");
         await downloadExport(convex, workspaceId, { kind: "library", view: { ...libraryFilters, searchText: queryText || undefined } }, format);
+        trackExport({ export: "library", format, delivery: "download" });
       } catch (error) {
         console.error(`[Library] Failed to start the ${format} export:`, error);
         toast.error(t("exportError"));

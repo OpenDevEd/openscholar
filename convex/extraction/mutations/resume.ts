@@ -202,7 +202,8 @@ export async function resumeJob(ctx: MutationCtx, job: Doc<"extractionJobs">, { 
     ...(spend ? { spendHold: spend.hold, spendCap: spend.cap } : await approvalLeft(ctx, job)),
     updatedAt: Date.now(),
   });
-  await noteActivity(ctx, { workspaceId: job.workspaceId, by: userId, viaAssistant }, { kind: "extraction", id: jobId, happened: "resumed" });
+  // A job that ran out of credits resumes once they're topped up; one the person paused, when they say.
+  await noteActivity(ctx, { workspaceId: job.workspaceId, by: userId, viaAssistant }, { kind: "extraction", id: jobId, happened: "resumed", properties: { paused_for_ms: job.pausedAt === undefined ? 0 : Date.now() - job.pausedAt, source: job.status === "creditsExhausted" ? "credits_topup" : "user" } });
 
   // Effective pdfEnabled = admin flag × per-job opt-in (mirrors
   // `getJobAndFlagsInternal`). Question concurrency mirrors the

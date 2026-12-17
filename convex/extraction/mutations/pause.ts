@@ -19,6 +19,8 @@
 
 import { v } from "convex/values";
 import { jobIn } from "../access";
+import { noteActivity } from "../../activity/notes";
+import { readJobCounters } from "../jobCounters";
 import { assistantMutation, defineUserMutation, reversedBy, userMutation } from "../../lib/userActions";
 import {
   assertValidJobTransition,
@@ -39,7 +41,6 @@ export const pauseExtractionAction = defineUserMutation({
     reason: v.optional(v.string()),
     undo: reversedBy("extraction/mutations/resume:resumeExtraction", { jobId: v.id("extractionJobs") }),
   }),
-  activity: ({ jobId }, { paused }) => (paused ? { kind: "extraction", id: jobId, happened: "paused" } : null),
   run: async (ctx, actor, { jobId }) => {
     const job = await jobIn(ctx, actor, jobId);
     if (!job.status) return { paused: false, reason: "not_running" };
@@ -55,6 +56,9 @@ export const pauseExtractionAction = defineUserMutation({
       pausedFromStatus: decision.pausedFrom,
       updatedAt: Date.now(),
     });
+    // Noted here rather than by the entry's `activity`, which can't read the job: analytics counts how far it had come.
+    const { processed } = await readJobCounters(ctx, jobId);
+    await noteActivity(ctx, { workspaceId: job.workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant" }, { kind: "extraction", id: jobId, happened: "paused", properties: { duration_so_far_ms: Date.now() - job.createdAt, processed_papers: processed } });
     return { paused: true, undo: { path: "extraction/mutations/resume:resumeExtraction" as const, args: { jobId } } };
   },
 });

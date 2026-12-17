@@ -42,6 +42,7 @@ import { useWords } from "./words";
 
 import type { ExportTab } from "./dialogs";
 import { isEmail } from "@/lib/emails/address";
+import { trackExport, type Exported, type ExportFormat } from "@/lib/posthog-exports";
 /** Which papers the first tab takes out: the ones with one result, every paper, or the person's own includes. */
 const GROUPS = [...RESULTS, "all", "mine"] as const;
 type Group = (typeof GROUPS)[number];
@@ -49,6 +50,9 @@ const GROUP_FILE: Record<Group, string> = { include: "included", maybe: "maybe",
 
 /** The columns of the votes file, as the sample of it shows them. */
 const VOTE_COLUMNS = ["paper", "reviewer", "vote", "reason", "note", "result", "voted"] as const;
+
+/** What a file of the dialog is to analytics: what it takes out, in which format, and which papers or votes. */
+type Tracked = { export: Exported; format: ExportFormat; subset?: string };
 
 /** The paragraph on the Methods tab, which a refused copy selects for copying by hand. */
 const METHODS_ID = "screening-methods-paragraph";
@@ -190,24 +194,25 @@ export function ExportDialog({ open, onClose, state, tab, onTab }: { open: boole
 
   // The files of the tab open, each built as a download builds it, so what is sent by email is what would be downloaded: what is hidden from the person is hidden in it.
   type Made = { name: string; type: string; body: string; base64?: true };
-  const file = (key: string, format: string, make: () => Promise<Made>, off: boolean) => ({ key, format, make, run: async () => { const one = await make(); if (one.base64) Object.assign(document.createElement("a"), { href: `data:${one.type};base64,${one.body}`, download: one.name }).click(); else save(one.name, one.type, one.body); }, off });
+  const file = (key: string, format: string, what: Tracked, make: () => Promise<Made>, off: boolean) => ({ key, format, what, make, run: async () => { const one = await make(); if (one.base64) Object.assign(document.createElement("a"), { href: `data:${one.type};base64,${one.body}`, download: one.name }).click(); else save(one.name, one.type, one.body); trackExport({ ...what, delivery: "download" }); }, off });
   // A group's papers are read once for the files made of them together, as sending all three does: each file of a later download reads them anew.
   let reading: ReturnType<typeof every> | undefined;
   const groupPapers = () => (reading ??= every(papersOf(group)).finally(() => setTimeout(() => { reading = undefined; })));
-  const buttons: Array<{ key: string; format: string | undefined; run: () => void | boolean | Promise<void | boolean>; make?: () => Promise<Made>; off: boolean }> =
+  const methodsWhat: Tracked = { export: "screening_methods", format: "text" };
+  const buttons: Array<{ key: string; format: string | undefined; what: Tracked; run: () => void | boolean | Promise<void | boolean>; make?: () => Promise<Made>; off: boolean }> =
     tab === "papers"
       ? [
-          file(`papers-csv:${group}`, "CSV", async () => ({ name: fileName(out, GROUP_FILE[group], "csv", Date.now()), type: "text/csv", body: papersCsv(out, await groupPapers()) }), !included),
-          file(`bib:${group}`, "BibTeX", async () => ({ name: fileName(out, GROUP_FILE[group], "bib", Date.now()), type: "application/x-bibtex", body: bibOf(await groupPapers()) }), !included),
-          file(`ris:${group}`, "RIS", async () => ({ name: fileName(out, GROUP_FILE[group], "ris", Date.now()), type: "application/x-research-info-systems", body: risOf(await groupPapers()) }), !included),
+          file(`papers-csv:${group}`, "CSV", { export: "screening_papers", format: "csv", subset: group }, async () => ({ name: fileName(out, GROUP_FILE[group], "csv", Date.now()), type: "text/csv", body: papersCsv(out, await groupPapers()) }), !included),
+          file(`bib:${group}`, "BibTeX", { export: "screening_papers", format: "bibtex", subset: group }, async () => ({ name: fileName(out, GROUP_FILE[group], "bib", Date.now()), type: "application/x-bibtex", body: bibOf(await groupPapers()) }), !included),
+          file(`ris:${group}`, "RIS", { export: "screening_papers", format: "ris", subset: group }, async () => ({ name: fileName(out, GROUP_FILE[group], "ris", Date.now()), type: "application/x-research-info-systems", body: risOf(await groupPapers()) }), !included),
         ]
       : tab === "votes"
-        ? [file(`csv:${whose}`, "CSV", async () => ({ name: fileName(out, whose === "all" ? "votes" : `votes-${slug(nameOn(state.filed, whose))}`, "csv", Date.now()), type: "text/csv", body: votesCsv(state.filed, await every({}), whose === "all" ? undefined : whose) }), !total)]
+        ? [file(`csv:${whose}`, "CSV", { export: "screening_votes", format: "csv", subset: whose === "all" ? "all" : "reviewer" }, async () => ({ name: fileName(out, whose === "all" ? "votes" : `votes-${slug(nameOn(state.filed, whose))}`, "csv", Date.now()), type: "text/csv", body: votesCsv(state.filed, await every({}), whose === "all" ? undefined : whose) }), !total)]
         : tab === "flow"
-          ? [file("svg", "SVG", async () => ({ name: fileName(out, "flow", "svg", Date.now()), type: "image/svg+xml", body: svg() }), !figures), file("png", "PNG", async () => ({ name: fileName(out, "flow", "png", Date.now()), type: "image/png", body: (await pngData()).split(",")[1]!, base64: true }), !figures)]
+          ? [file("svg", "SVG", { export: "screening_flow", format: "svg" }, async () => ({ name: fileName(out, "flow", "svg", Date.now()), type: "image/svg+xml", body: svg() }), !figures), file("png", "PNG", { export: "screening_flow", format: "png" }, async () => ({ name: fileName(out, "flow", "png", Date.now()), type: "image/png", body: (await pngData()).split(",")[1]!, base64: true }), !figures)]
           : tab === "record"
-            ? [file("json", "JSON", async () => { if (!workspaceId) throw new Error(t("notLoaded")); return { name: fileName(out, "record", "json", Date.now()), type: "application/json", body: JSON.stringify(await recordOf(convex, workspaceId, out, Date.now()), null, 2) }; }, false)]
-            : [{ key: "copy", format: undefined, run: () => copyText(methods, { copied: t("copyToast.copied"), failed: t("copyToast.failed"), select: t("copyToast.select"), selected: t("copyToast.selected") }, document.getElementById(METHODS_ID)), make: async () => ({ name: fileName(out, "methods", "txt", Date.now()), type: "text/plain", body: methods }), off: !figures }];
+            ? [file("json", "JSON", { export: "screening_record", format: "json" }, async () => { if (!workspaceId) throw new Error(t("notLoaded")); return { name: fileName(out, "record", "json", Date.now()), type: "application/json", body: JSON.stringify(await recordOf(convex, workspaceId, out, Date.now()), null, 2) }; }, false)]
+            : [{ key: "copy", format: undefined, what: methodsWhat, run: async () => { const copied = await copyText(methods, { copied: t("copyToast.copied"), failed: t("copyToast.failed"), select: t("copyToast.select"), selected: t("copyToast.selected") }, document.getElementById(METHODS_ID)); if (copied !== false) trackExport({ ...methodsWhat, delivery: "copy" }); return copied; }, make: async () => ({ name: fileName(out, "methods", "txt", Date.now()), type: "text/plain", body: methods }), off: !figures }];
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       {/* Anchored at the top and as tall on every tab, so its tabs never move as they are switched. */}
@@ -372,7 +377,7 @@ export function ExportDialog({ open, onClose, state, tab, onTab }: { open: boole
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle p-4">
           <p className="min-w-48 flex-1 text-xs text-muted-foreground max-sm:basis-full">{t(`hint.${tab}`)}</p>
           {/* The files of this tab sent to a colleague, as they would be downloaded. */}
-          {buttons.some((button) => button.make && !button.off) ? <SendFiles key={tab} jobId={id} files={buttons.flatMap((button) => (button.make && !button.off && button.format ? [{ format: button.format, make: button.make }] : button.make && !button.off ? [{ format: t("send.text"), make: button.make }] : []))} /> : null}
+          {buttons.some((button) => button.make && !button.off) ? <SendFiles key={tab} jobId={id} files={buttons.flatMap((button) => (button.make && !button.off ? [{ format: button.format ?? t("send.text"), what: button.what, make: button.make }] : []))} /> : null}
           {buttons.map((button, i, all) => (
             <Button key={button.key} size="sm" variant={i === all.length - 1 ? "default" : "outline"} disabled={button.off || busy !== null} onClick={() => void take(button.key, button.run)}>
               {busy === button.key ? <Spinner className="size-4" /> : done.includes(button.key) ? <Check /> : button.key === "copy" ? <Copy /> : <Download />}
@@ -397,7 +402,7 @@ export function ExportDialog({ open, onClose, state, tab, onTab }: { open: boole
  * Sends the files of the tab open to an email address, with a note: built here as their download is and mailed as they
  * are, with a link to the screening (convex/screening/sending.ts). Replies go to the sender.
  */
-function SendFiles({ jobId, files }: { jobId: string; files: Array<{ format: string; make: () => Promise<{ name: string; type: string; body: string; base64?: true }> }> }) {
+function SendFiles({ jobId, files }: { jobId: string; files: Array<{ format: string; what: Tracked; make: () => Promise<{ name: string; type: string; body: string; base64?: true }> }> }) {
   const t = useTranslations("screening.files");
   const [open, setOpen] = useState(false);
   // Every file of the tab goes, unless some are ticked off: fewer files, where they are too large for one email together.
@@ -414,6 +419,7 @@ function SendFiles({ jobId, files }: { jobId: string; files: Array<{ format: str
       // Files too large for one email together are said to be before they go: the server would refuse them, or the request never reach it.
       if (new TextEncoder().encode(JSON.stringify(made)).length > EMAILED_FILES_BYTES) return void showStyledToast("error", t("send.tooLarge", { count: made.length }));
       await sendFiles({ jobId: jobId as Id<"screeningJobs">, to: to.trim(), files: made, ...(note.trim() ? { note: note.trim() } : {}) });
+      for (const one of chosen) trackExport({ ...one.what, delivery: "email", files: made.length });
       toast(t("send.sent", { to: to.trim(), count: made.length }));
       setOpen(false);
       setNote("");

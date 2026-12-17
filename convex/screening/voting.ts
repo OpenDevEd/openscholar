@@ -6,8 +6,9 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { captureForLater } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
-import { sharedMutation } from "../lib/userActions";
+import { sharedMutation, type Calling } from "../lib/userActions";
 import { givenReason, NAMED_REASONS, NO_REASON, type Answer } from "../../lib/screening/rules";
 import { requireReviewer, standingOn } from "./access";
 import { bookkeepLater } from "./bookkeeping";
@@ -77,6 +78,16 @@ async function cast(ctx: MutationCtx, { job, reviewer }: { job: Doc<"screeningJo
 }
 
 /**
+ * Counts votes a call cast, or took back, in analytics: how many, which way, on a selection or one paper, and
+ * whether they came with a note or answers to the criteria, or put back what an Undo named (`onlyAt`). An answer given
+ * to a vote already cast is a vote changed.
+ */
+async function countVotes(ctx: MutationCtx, actor: Calling, job: Doc<"screeningJobs">, { decision, answers, note, answered, onlyAt }: { decision: "include" | "maybe" | "exclude" | null; answers?: unknown; note?: string; answered?: unknown; onlyAt?: number }, count: number, selection = false) {
+  const event = answered ? "screening_vote_answer_changed" : decision ? "screening_vote_cast" : "screening_vote_taken_back";
+  await captureForLater(ctx, { ...actor, workspaceId: job.workspaceId, viaConnection: actor.delegated }, event, { item_id: job._id, count, selection, undo: onlyAt !== undefined, ...(decision && !answered ? { result: decision, with_note: Boolean(note?.trim()), with_answers: Boolean(answers && Object.keys(answers).length) } : {}) });
+}
+
+/**
  * Casts the person's own vote on one paper of a screening they review: include, maybe or exclude, with a reason on
  * exclude (a criterion's key, `duplicate` or `other`), their answers to its criteria if they gave any, and a note.
  * `decision: null` takes their vote back.
@@ -93,8 +104,10 @@ export const { browser: vote, delegated: voteForAccess } = sharedMutation({
   // When the vote it cast was cast, for an Undo to name (`onlyAt`); null where it took a vote back or changed nothing.
   returns: v.union(v.number(), v.null()),
   handler: async (ctx, actor, args) => {
-    const at = await cast(ctx, await requireReviewer(ctx, actor, args.jobId), { ...args, answers: args.answers as Record<string, Answer> | undefined });
+    const voter = await requireReviewer(ctx, actor, args.jobId);
+    const at = await cast(ctx, voter, { ...args, answers: args.answers as Record<string, Answer> | undefined });
     await bookkeepLater(ctx);
+    if (at !== false) await countVotes(ctx, actor, voter.job, args, 1);
     // The moment the vote stands stamped with, which an Undo names, or the moment one was taken back; null where nothing changed.
     return at === false ? null : (at ?? Date.now());
   },
@@ -129,6 +142,7 @@ export const { browser: voteMany, delegated: voteManyForAccess } = sharedMutatio
       if ((await cast(ctx, voter, { ...same, paperId, decision, ...(decision === null ? { onlyAt } : { onlyWaiting: true }) })) !== false) changed.push(paperId);
     }
     await bookkeepLater(ctx);
+    if (changed.length) await countVotes(ctx, actor, voter.job, { decision, onlyAt, ...same }, changed.length, true);
     // Every vote one call casts carries the same moment (a mutation's clock stands still), which its Undo names.
     return { changed, at: Date.now() };
   },
@@ -164,6 +178,7 @@ export const { browser: resolve, delegated: resolveForAccess } = sharedMutation(
     await ctx.db.patch("screeningResults", paperId, { resolved: decision ? { decision, by: actor.userId, at, ...(note?.trim() ? { note: note.trim() } : {}), ...(decision === "exclude" && reason ? { reason } : {}) } : undefined });
     await stamp(ctx, paperId);
     await bookkeepLater(ctx);
+    await captureForLater(ctx, { ...actor, workspaceId: job.workspaceId, viaConnection: actor.delegated }, decision ? "screening_conflict_resolved" : "screening_resolution_taken_back", { item_id: jobId, undo: onlyAt !== undefined, ...(decision ? { result: decision, with_note: Boolean(note?.trim()) } : {}) });
     return at;
   },
 });

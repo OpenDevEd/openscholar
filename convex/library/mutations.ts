@@ -13,6 +13,7 @@ import { guestRole } from "../sharing/items";
 import { ASKS_FIRST, actingAs, assistantMutation, defineUserMutation, reversal, reversedBy, userMutation, type Acting, type Author } from "../lib/userActions";
 import { requireMakerOrAdmin, type InWorkspace } from "../workspaces/actor";
 import { noteActivity } from "../activity/notes";
+import { captureForLater } from "../lib/analyticsEvents";
 import { undoCommandValidator } from "../../lib/research/records";
 import { findItem, placeOf, requirePaperKey } from "./find";
 import { libraryCountRow } from "./counter";
@@ -162,6 +163,7 @@ async function savePaper(ctx: MutationCtx, writer: InWorkspace, given: Infer<typ
   // What reverses it: a paper it added is removed again, with the person's rating back as it was;
   // a rating it changed goes back. A save that changed neither has nothing to undo.
   if (!before) {
+    await captureForLater(ctx, { ...writer, viaAssistant: author === "assistant" }, "paper_saved", { rated: rating !== undefined });
     const saved = (await ctx.db.get("libraryItems", id))!;
     return { id, undo: { path: REMOVE, args: { paper: key, expect: { savedAt: saved.savedAt, rating: rating ?? was }, ...(rated ? { rating: was } : {}) } } };
   }
@@ -373,6 +375,8 @@ export const removeFromLibraryAction = defineUserMutation({
     if (args.rating !== undefined) await setPersonalRating(ctx, userId, item.paperKey, args.rating);
     await ctx.scheduler.runAt(expiresAt, internal.library.mutations.forgetRemoval, { removalId });
     await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, left.map(({ collectionId }) => placeNote(collectionId, "removed", item.title)));
+    // An undo of a save takes the paper back out: it was never kept, so it isn't counted as a removal.
+    if (!args.expect) await captureForLater(ctx, { userId, workspaceId, viaAssistant: author === "assistant" }, "paper_removed_from_library", { collections: left.length });
     return { undo: { path: RESTORE, args: { removalId } } };
   },
 });
@@ -536,6 +540,7 @@ export const setPaperInCollectionAction = defineUserMutation({
     // A guest's record of a paper never rewrites the one that library already has: they change what's in the collection, not its papers.
     const saves = whole && inCollection && !(held && workspaceId !== actor.workspaceId);
     const item = saves ? await ctx.db.get("libraryItems", await upsertLibraryItem(ctx, { userId, workspaceId }, paper)) : held;
+    if (saves && !held) await captureForLater(ctx, { userId, workspaceId, viaAssistant: actor.author === "assistant" }, "paper_saved", { rated: false, into_collection: true });
     if (!whole && paper.savedAt !== undefined && item && item.savedAt !== paper.savedAt) throw createError("CONFLICT", "This paper was removed and saved again since then, so the collection was left as it is.");
     // Only a change has an undo, so undoing never touches a paper that was already in, or already
     // out. It names the save and the place in the collection it's for.

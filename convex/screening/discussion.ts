@@ -8,6 +8,7 @@ import { paginationOptsValidator, paginationResultValidator } from "convex/serve
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { captureForLater } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
 import type { InWorkspace } from "../workspaces/actor";
@@ -118,6 +119,8 @@ export const { browser: say, delegated: sayForAccess } = sharedMutation({
     for (const line of await ctx.db.query("screeningMessages").withIndex("by_result_and_to_and_open", (q) => q.eq("resultId", paperId).eq("to", actor.userId).eq("open", true)).take(ANSWERED)) await ctx.db.patch("screeningMessages", line._id, { open: undefined });
     await ctx.db.insert("screeningMessages", { jobId, resultId: paperId, by: actor.userId, text: words, ...(to ? { to, open: true as const } : {}) });
     await ctx.db.patch("screeningResults", paperId, { messages: (paper.messages ?? 0) + 1 });
+    // A question put to someone is counted as its Activity row; any other line here only.
+    if (!to) await captureForLater(ctx, { ...actor, workspaceId: job.workspaceId, viaConnection: actor.delegated }, "screening_comment_posted", { item_id: jobId, as_resolver: !reviewer });
     if (to) {
       // A question put to one reviewer is written into the screening's activity too, where someone looks for what was asked lately.
       const asked = await ctx.db.get("users", to);

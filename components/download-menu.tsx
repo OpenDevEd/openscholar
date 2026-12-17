@@ -10,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 
 interface DownloadMenuProps {
@@ -56,46 +55,22 @@ export function DownloadMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {onDownloadJSON && (
-          <DropdownMenuItem onClick={() => {
-            posthog.capture("results_downloaded", {
-              format: "json",
-              content_type: "full",
-            });
-            onDownloadJSON();
-          }}>
+          <DropdownMenuItem onClick={onDownloadJSON}>
             {tc("downloadAsJson")}
           </DropdownMenuItem>
         )}
         {onDownloadCSV && (
-          <DropdownMenuItem onClick={() => {
-            posthog.capture("results_downloaded", {
-              format: "csv",
-              content_type: "full",
-            });
-            onDownloadCSV();
-          }}>
+          <DropdownMenuItem onClick={onDownloadCSV}>
             {tc("downloadAsCsv")}
           </DropdownMenuItem>
         )}
         {onDownloadEssentialJSON && (
-          <DropdownMenuItem onClick={() => {
-            posthog.capture("results_downloaded", {
-              format: "json",
-              content_type: "essential",
-            });
-            onDownloadEssentialJSON();
-          }}>
+          <DropdownMenuItem onClick={onDownloadEssentialJSON}>
             {t("downloadEssentialJSON")}
           </DropdownMenuItem>
         )}
         {onDownloadEssentialCSV && (
-          <DropdownMenuItem onClick={() => {
-            posthog.capture("results_downloaded", {
-              format: "csv",
-              content_type: "essential",
-            });
-            onDownloadEssentialCSV();
-          }}>
+          <DropdownMenuItem onClick={onDownloadEssentialCSV}>
             {t("downloadEssentialCSV")}
           </DropdownMenuItem>
         )}

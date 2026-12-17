@@ -6,6 +6,7 @@ import {
   getRatingOrNull,
   jsonToCSV,
 } from "@/lib/utils";
+import { trackExport } from "@/lib/posthog-exports";
 
 /**
  * Download a single library paper as JSON or CSV (full data), with the person's rating of
@@ -27,6 +28,7 @@ export async function downloadLibraryItem(
   } else {
     downloadAsFile(jsonToCSV(data as Parameters<typeof jsonToCSV>[0]), filename, "csv");
   }
+  trackExport({ export: "paper", format, delivery: "download", subset: "full" });
 }
 
 /**
@@ -59,4 +61,5 @@ export async function downloadLibraryEssentialItem(
   } else {
     downloadAsFile(jsonToCSV(essentialInfo), filename, "csv");
   }
+  trackExport({ export: "paper", format, delivery: "download", subset: "essential" });
 }

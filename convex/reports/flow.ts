@@ -15,6 +15,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { refuseApps } from "../lib/auth";
+import { captureForLater } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { MAX_ORGANIZATIONS_PER_PERSON } from "../lib/queryBounds";
 import { sharedQuery, sharedMutation, assistantQuery, defineUserQuery, userQuery, type Calling } from "../lib/userActions";
@@ -494,6 +495,7 @@ export const { browser: sign, delegated: signForAccess } = sharedMutation({
       updatedAt: now,
     });
     await ctx.db.insert("reportDetails", { reportId });
+    await captureForLater(ctx, { userId, workspaceId, viaConnection: actor.delegated }, "report_started", { item_id: reportId, crossref: registration.crossref, zenodo: registration.zenodo, docid: registration.docid === true });
     if (numbered) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId });
     if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId });
     return key;
@@ -655,6 +657,7 @@ export const { browser: discard, delegated: discardForAccess } = sharedMutation(
     const report = await changing(ctx, actor, key);
     if (!canDiscard(report)) throw createError("CONFLICT", "Only a report that isn't approved or live can be discarded.");
     await removeReport(ctx, report);
+    await captureForLater(ctx, { ...actor, workspaceId: report.workspaceId, viaConnection: actor.delegated }, "report_discarded", { item_id: report._id, had_pdf: Boolean(report.pdf) });
     return null;
   },
 });
@@ -872,6 +875,7 @@ export const { browser: attachPdf, delegated: attachPdfForAccess } = sharedMutat
     if (pictured) await holdFile(ctx, cover!, reportHolder(report._id));
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { reviewRequest: undefined, running: undefined });
     await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.bytes, at, ...sentBy(actor), ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
+    await captureForLater(ctx, { ...actor, workspaceId: report.workspaceId, viaConnection: actor.delegated }, "report_pdf_attached", { item_id: report._id, replaced: Boolean(report.pdf), with_cover: Boolean(pictured) });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -909,6 +913,7 @@ export const { browser: requestReview, delegated: requestReviewForAccess } = sha
     await ctx.db.patch("reportDetails", details._id, request);
     await touch(ctx, report, { asked: true });
     await notify(ctx, report._id, "review-requested");
+    await captureForLater(ctx, { ...actor, workspaceId: report.workspaceId, viaConnection: actor.delegated }, "report_review_requested", { item_id: report._id });
     return null;
   },
 });
