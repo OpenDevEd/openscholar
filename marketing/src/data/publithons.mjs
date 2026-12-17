@@ -69,6 +69,10 @@ export const PERIODS = periods.map((p) => {
     waiting: WAITING.filter((w) => inside(w.from, p)), events: EVENTS.filter((e) => inside(e.from, p)),
     firsts: ORGS.filter((org) => SNAPSHOT.firsts[org.id] >= SINCE && inside(SNAPSHOT.firsts[org.id], p)) };
 });
+// The newest work of every registrant, newest first: what the page opens on.
+const newest = (works) => [...works].sort((a, b) => b.date.localeCompare(a.date))[0];
+export const LATEST = [...ORGS.map((org) => ({ org, work: newest(SNAPSHOT.works.filter((work) => work.org === org.id)) })), { org: BURUNDI, work: newest(BURUNDI.latest) }]
+  .sort((a, b) => b.work.date.localeCompare(a.work.date));
 // The scale every bar under our prefix is drawn to: the fullest period.
 export const FULLEST = Math.max(...PERIODS.map((p) => p.ours));
 export const TOTAL = SNAPSHOT.works.length + BURUNDI.total;

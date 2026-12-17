@@ -1,73 +1,22 @@
 ---
-// Who registers DOIs with us and what each has registered since January 2025: the organisations (DoiOrgs.astro), then
-// one timeline down the rest of the page (DoiTimeline.astro), by week from December 2026 and by month before it,
-// with our publithons in the weeks they were held. /publithon/ says what a publithon is and how to take part; this
-// page is the record. The counts are a snapshot for now (src/data/publithons.mjs). The pictures are generated glass
-// (art/art-prompts.txt).
+// Who registers DOIs with us and what each has registered since January 2025: the newest of each (DoiHero.astro), the
+// organisations (DoiOrgs.astro), then one timeline down the rest of the page (DoiTimeline.astro), by week from
+// December 2026 and by month before it, with our publithons in the weeks they were held. /publithon/ says what a
+// publithon is and how to take part; this page is the record. The counts are a snapshot for now
+// (src/data/publithons.mjs). The pictures are generated glass (art/art-prompts.txt).
 import Base from "../../layouts/Base.astro";
+import DoiHero from "../../components/DoiHero.astro";
 import DoiOrgs from "../../components/DoiOrgs.astro";
 import DoiTimeline from "../../components/DoiTimeline.astro";
 import Arrow from "../../components/Arrow.astro";
 import Close from "../../components/Close.astro";
-import { BURUNDI, EVENTS, ORGS, TOTAL, num } from "../../data/publithons.mjs";
-const stats = [[num(TOTAL), "DOIs since January 2025"], [String(ORGS.length + 1), "organisations registering"], [String(EVENTS.filter((e) => e.reports).length), "publithons held"]];
+import { BURUNDI, ORGS, TOTAL, num } from "../../data/publithons.mjs";
 ---
 <Base og="/og-publithon.jpg" top="#070b1a" title="Every DOI registered since 2025, and our publithons: Openscholar" description={`${num(TOTAL)} DOIs registered since January 2025 by ${ORGS.length + 1} organisations, ${BURUNDI.name} among them: who registered what, month by month and week by week, and the publithons held along the way.`}>
-  <section class="bleed pshero" data-pubs-hero>
-    {/* The row of pages is the page's subject as a picture: a few at first, then many. It is uncovered from the left as
-        the page arrives, and after that a light keeps running along it (a brighter copy, shown through a moving window). */}
-    <div class="ps-view" aria-hidden="true">
-      {["lit", "run"].map((k) => <div class={`ps-layer ps-${k}`}><img src="/img/art-pubs-row.avif" srcset="/img/art-pubs-row-960.avif 960w, /img/art-pubs-row.avif 1672w" sizes="(max-width: 700px) 220vw, 100vw" width="1672" height="557" alt="" decoding="async" fetchpriority={k === "lit" ? "high" : undefined} /></div>)}
-    </div>
-    <div class="inner ps-copy">
-      <div class="ps-say rises">
-        <h1><span class="wd">Every DOI</span> <span class="wd">since 2025</span></h1>
-        <p class="lead">Who registers research with us, and what each has registered: month by month from January 2025, and week by week since December 2026.</p>
-        <div class="acts"><a class="btn" href="#timeline">See the timeline<Arrow /></a><a class="btn ghost" href="/publithon/">How a publithon works</a></div>
-      </div>
-      <dl class="ps-stats rises">{stats.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    </div>
-  </section>
+  <DoiHero />
 
   <DoiOrgs />
   <DoiTimeline />
 
   <Close title="Host the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
 </Base>
-<script>
-  // The hero's light rests while the hero is off screen.
-  const hero = document.querySelector<HTMLElement>("[data-pubs-hero]");
-  if (hero) new IntersectionObserver(([entry]) => hero.classList.toggle("away", !entry.isIntersecting)).observe(hero);
-</script>
-<style>
-  /* The hero: the words over a calm night, the row of pages along its foot. Fixed heights that step down with the width. */
-  @property --pubs-wipe { syntax: "<percentage>"; inherits: true; initial-value: 130%; }
-  @property --pubs-run { syntax: "<percentage>"; inherits: true; initial-value: -20%; }
-  .pshero { background: var(--night); min-height: 780px; padding-block: 176px 300px; display: grid; align-content: start; }
-  .ps-view { position: absolute; inset: auto 0 0; z-index: -2; height: max(33.3vw, 360px); overflow: clip; -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 34%, #000 86%, transparent); }
-  .ps-layer { position: absolute; inset: 0; } .ps-layer img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
-  /* Uncovered from the left as the page arrives. */
-  .ps-lit { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--pubs-wipe) - 22%), transparent var(--pubs-wipe)); mask-image: linear-gradient(90deg, #000 calc(var(--pubs-wipe) - 22%), transparent var(--pubs-wipe)); }
-  :global(.js) .ps-lit { animation: pubs-wipe 2.8s cubic-bezier(.45, .05, .3, 1) .25s both; } @keyframes pubs-wipe { from { --pubs-wipe: 0%; } }
-  /* The running light: the picture again, brighter, seen only through a narrow window that crosses it. Contrast first,
-     so the dark stays dark and only the pages get brighter. */
-  .ps-run { mix-blend-mode: screen; opacity: 0; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--pubs-run) - 14%), #000 var(--pubs-run), transparent calc(var(--pubs-run) + 3%)); mask-image: linear-gradient(90deg, transparent calc(var(--pubs-run) - 14%), #000 var(--pubs-run), transparent calc(var(--pubs-run) + 3%)); } .ps-run img { filter: contrast(1.5) brightness(1.7) saturate(1.1); }
-  :global(.js) .ps-run { animation: pubs-run 7s linear 3.4s infinite; } @keyframes pubs-run { 0% { --pubs-run: -6%; opacity: 0; } 4% { opacity: .9; } 46% { --pubs-run: 116%; opacity: .9; } 50%, 100% { --pubs-run: 116%; opacity: 0; } }
-  .pshero.away .ps-run { animation-play-state: paused; }
-  .ps-copy { position: relative; display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px 48px; align-items: end; }
-  .ps-say { display: grid; gap: 22px; justify-items: start; }
-  .ps-copy h1 { font-size: 128px; line-height: .94; letter-spacing: -.045em; max-width: 7em; }
-  .ps-copy .lead { max-width: 30em; color: rgb(255 255 255 / .88); }
-  .ps-say > :nth-child(2) { animation-delay: .06s; } .ps-say > :nth-child(3) { animation-delay: .12s; } .ps-stats > :nth-child(1) { animation-delay: .18s; } .ps-stats > :nth-child(2) { animation-delay: .24s; } .ps-stats > :nth-child(3) { animation-delay: .3s; }
-  /* The page's three figures, each over its label, beside the words. */
-  .ps-stats { display: grid; gap: 18px; margin: 0; justify-self: end; } .ps-stats div { display: flex; flex-direction: column-reverse; gap: 4px; } .ps-stats dd { margin: 0; font-weight: 500; font-size: clamp(40px, 4.2vw, 60px); line-height: 1; letter-spacing: -.035em; } .ps-stats dt { font-size: 15px; line-height: 1.3; color: rgb(255 255 255 / .7); }
-  /* The headline takes the row's light: cool where the row is cool, warm toward the gold end. */
-  .wd { display: inline-block; white-space: nowrap; }
-  @supports (background-clip: text) or (-webkit-background-clip: text) { .wd { padding: .1em .06em .2em; margin: -.1em -.06em -.2em; color: transparent; background: linear-gradient(90deg, #e6ecfb, #fffaf3 62%, #ffe2c2); -webkit-background-clip: text; background-clip: text; } }
-  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
-
-  @media (max-width: 1399px) { .ps-copy h1 { font-size: 108px; } .pshero { min-height: 740px; padding-block: 164px 280px; } }
-  @media (max-width: 1199px) { .ps-copy h1 { font-size: 88px; } .pshero { min-height: 700px; padding-block: 150px 260px; } }
-  @media (max-width: 900px) { .ps-copy { grid-template-columns: minmax(0, 1fr); } .ps-stats { justify-self: start; grid-template-columns: repeat(3, minmax(0, auto)); gap: 12px 28px; } .ps-stats dd { font-size: 36px; } .ps-stats dt { max-width: 9em; } .ps-stats div { justify-content: flex-end; } }
-  @media (max-width: 699px) { .ps-copy h1 { font-size: 56px; } .pshero { min-height: 0; padding-block: 120px 250px; } .ps-view { height: 250px; } }
-</style>
