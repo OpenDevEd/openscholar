@@ -11,12 +11,12 @@ const TAU = Math.PI * 2, FLY = 760;
 type Period = { c: number[]; b: [number, number, number][]; label: string };
 // `months` of the periods are months, the rest weeks. `ids` and `colors` are the organisations' and then Burundi's.
 export type Dots = { months: number; ids: string[]; colors: string[]; periods: Period[]; whole: string };
-type Parts = { figure: HTMLElement; when: HTMLElement; again: HTMLButtonElement };
+type Parts = { figure: HTMLElement; when: HTMLElement };
 
 // The same scatter on every visit.
 function random(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export async function drawDots(canvas: HTMLCanvasElement, data: Dots, { figure, when, again }: Parts) {
+export async function drawDots(canvas: HTMLCanvasElement, data: Dots, { figure, when }: Parts) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const hero = canvas.parentElement!, reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,7 +80,6 @@ export async function drawDots(canvas: HTMLCanvasElement, data: Dots, { figure, 
     const done = clock >= LENGTH, k = clock / MONTH <= months ? clock / MONTH : months + (clock - months * MONTH) / WEEK;
     const text = done ? data.whole : periods[Math.min(periods.length - 1, Math.floor(k))].label;
     if (text !== said) when.textContent = said = text;
-    hero.classList.toggle("playing", !done);
   }
 
   function draw(c: CanvasRenderingContext2D) {
@@ -133,7 +132,6 @@ export async function drawDots(canvas: HTMLCanvasElement, data: Dots, { figure, 
 
   new ResizeObserver(() => { if (lay()) update(); }).observe(figure);
   new ResizeObserver(() => { if (lay()) update(); }).observe(canvas);
-  again.addEventListener("click", () => { clock = 0; playing = true; update(); });
   hero.addEventListener("pointermove", (e) => { const box = canvas.getBoundingClientRect(); mx = e.clientX - box.left; my = e.clientY - box.top; });
   hero.addEventListener("pointerleave", () => { mx = my = -1e4; });
   // An organisation alone: while its name in the key is under the pointer or has the keyboard, and for as long as the
