@@ -56,7 +56,7 @@ export function PublishSettingsMock() {
           />
         </ul>
       </Zone>
-      <MockPill>
+      <MockPill raised>
         <span className="shrink-0 text-muted-foreground">Nothing here is saved</span>
         <Button asChild size="sm" className="shrink-0 rounded-full">
           <NextLink href={`/publish/mock?${search}`}>

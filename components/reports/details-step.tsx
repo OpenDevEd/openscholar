@@ -455,6 +455,7 @@ export function DetailsStep({
   resend = false,
   waits = false,
   words,
+  onward,
   unread = false,
   version,
   writing: writingFor,
@@ -497,8 +498,10 @@ export function DetailsStep({
   resend?: boolean;
   /** A reviewer approves this report's changes before they go live, whatever the checks say. */
   waits?: boolean;
-  /** The form's heading, what it says under it and its button, where someone other than the author fills it in: a reviewer editing a report's details. */
-  words?: { title: string; intro: string; action: string };
+  /** The form's heading and what it says under it, where they aren't the flow's own; with `action`, its button too, where someone other than the author fills it in: a reviewer editing a report's details. */
+  words?: { title: string; intro: string; action?: string };
+  /** The step this one leads to, named on Next, where that isn't the checks. */
+  onward?: string;
   /** The details couldn't be read from the PDF, so the form starts nearly empty and says so instead of "Filled in". */
   unread?: boolean;
 }) {
@@ -1164,10 +1167,10 @@ export function DetailsStep({
         }
         next={
           // A report on its way out goes on to its next step; a live report's changes are sent.
-          words || onCancel ? (
+          words?.action || onCancel ? (
             // A long label ("Vérifier les modifications et les envoyer en relecture") wraps on a phone rather than leaving the screen.
             <Button disabled={working} onClick={tryRun} className="max-sm:h-auto max-sm:min-h-9 max-sm:shrink max-sm:py-1 max-sm:whitespace-normal">
-              <ShieldCheck /> {words ? words.action : t(waits ? "sendForReview" : "checkAndPublish")}
+              <ShieldCheck /> {words?.action ?? t(waits ? "sendForReview" : "checkAndPublish")}
             </Button>
           ) : onReturn && !touched ? (
             // Stepped back to with nothing changed, the report still waits as it did: the way on is back to its checks
@@ -1177,7 +1180,7 @@ export function DetailsStep({
               <ShieldCheck /> {t("backToChecks")}
             </Button>
           ) : (
-            <NextButton busy={working} onClick={tryRun}>{t("runChecks")}</NextButton>
+            <NextButton busy={working} onClick={tryRun}>{onward ?? t("runChecks")}</NextButton>
           )
         }
       />

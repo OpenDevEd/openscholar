@@ -256,7 +256,7 @@ function Flow({ basics, place: { step, report: sampleId, review, later, ...offer
         />
       }
     >
-      <div className="grid grid-cols-1 gap-8 p-4 pb-24 sm:p-6 sm:pb-24 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:gap-10">
+      <div className="grid grid-cols-1 gap-8 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:gap-10">
         <AutoHeight>
           <AnimatePresence mode="wait">
             <motion.div key={step} ref={fillsWindow} className="flex min-h-[max(var(--fill,0px),var(--cover-height,0px))] flex-col" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={reduce ? { duration: 0 } : { duration: 0.25, ease: EASE }}>
@@ -273,7 +273,8 @@ function Flow({ basics, place: { step, report: sampleId, review, later, ...offer
                 <DetailsStep
                   initial={m}
                   registrars={{ crossref: true, zenodo: true, docid: sample.heritage !== null }}
-                  words={{ title: "Check the details", intro: "Filled in from your PDF. Correct anything that's wrong and add what's missing. The report's page shows all of it.", action: "Choose how it's shared" }}
+                  words={{ title: "Check the details", intro: "Filled in from your PDF. Correct anything that's wrong and add what's missing. The report's page shows all of it." }}
+                  onward="Choose how it's shared"
                   onBack={() => go("upload")}
                   onRun={async (next) => {
                     setM(next);
@@ -1055,9 +1056,10 @@ function LinkRow({ id, address, kept, paired, can, review, standing, onAdd, onWi
 const SAMPLE_NAME: Record<SampleId, string> = { heritage: "A report on storytelling", other: "A report on technology in schools" };
 
 /** The mock's own bar, at the foot of the window: what it holds isn't part of the product. */
-export function MockPill({ children }: { children: ReactNode }) {
+export function MockPill({ children, raised = false }: { children: ReactNode; /** Stands above the site's footer, on a page that has one. */ raised?: boolean }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+    // In the page's own margin under the card, so a step's Back and Next keep the card's foot.
+    <div className={cn("pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4", raised ? "bottom-14" : "bottom-1")}>
       <div className="pointer-events-auto flex max-w-full items-center gap-3 overflow-x-auto rounded-full border border-border bg-popover py-1.5 ps-4 pe-1.5 text-sm shadow-lg">
         <span className="flex shrink-0 items-center gap-1.5 font-medium">
           <FlaskConical className="size-4 text-primary" /> Mock
