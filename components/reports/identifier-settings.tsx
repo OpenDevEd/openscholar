@@ -68,11 +68,6 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
   // A mode moved keeps the pick rule possible: never more picks than there are services to pick from.
   const service = (id: ServiceId, patch: Partial<Identifiers["services"][ServiceId]>) => set(clampChoose({ ...ids, services: { ...ids.services, [id]: { ...ids.services[id], ...patch } } }, ids));
   const optional = optionalOf(ids);
-  const modes: Array<{ id: ServiceMode; label: string }> = [
-    { id: "required", label: t("always") },
-    { id: "optional", label: t("authorPicks") },
-    { id: "off", label: t("off") },
-  ];
   const rules = [
     { id: "any", label: t("anyOf"), min: 0, max: optional.length },
     { id: "one", label: t("atLeastOne"), min: 1, max: optional.length },
@@ -105,45 +100,7 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
       }
     >
       <ul className={LIST}>
-        {SERVICE_IDS.map((id) => {
-          const s = ids.services[id];
-          const ready = connected[id];
-          // Zenodo keeps the copy every Crossref DOI leads to, so it stays on while Crossref is used.
-          const tied = id === "zenodo" && ready && connected.crossref && ids.services.crossref.mode !== "off";
-          const why = !ready ? t("turnOnFirst", { service: SERVICES[id].name }) : tied ? t("zenodoTied") : null;
-          return (
-            <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5">
-              <span className="min-w-0 flex-1 basis-52">
-                {/* On a phone at large text the identifier's name goes under the service's mark. */}
-                <span className="flex h-6 items-center gap-x-2 max-sm:h-auto max-sm:min-h-6 max-sm:flex-wrap">
-                  <ServiceMark id={id} />
-                  <span className="rounded bg-inset px-1.5 text-2xs text-muted-foreground">{SERVICES[id].identifier}</span>
-                </span>
-                <span className="block text-xs text-muted-foreground">{ready ? hint(id) : t("notConnected")}</span>
-              </span>
-              {why ? (
-                <span className={CONTROLS}>
-                  <Locked why={why} className="max-sm:min-w-0" inner="gap-3 max-sm:min-w-0 max-sm:flex-wrap">
-                    <Segmented label={t("when", { service: SERVICES[id].name })} value={tied ? "required" : "off"} onChange={() => undefined} options={modes} wraps />
-                  </Locked>
-                  {/* Only its mode is locked: Zenodo with Crossref still adds what its price says. */}
-                  {tied ? <AddOn id={id} price={s.price} onSave={(price) => service(id, { price })} /> : null}
-                </span>
-              ) : (
-                <span className={CONTROLS}>
-                  <Segmented label={t("when", { service: SERVICES[id].name })} value={s.mode} onChange={(mode) => void service(id, { mode })} options={modes} wraps />
-                  {/* A service that is off adds nothing: its price takes no input, from a pointer or from the keyboard,
-                      and is drawn as anything that can't be changed is. Off, beside it, is why. */}
-                  <span className={cn("transition-[opacity,filter] duration-200", s.mode === "off" && LOCKED_LOOK)}>
-                    <Shut shut={s.mode === "off"}>
-                      <AddOn id={id} price={s.price} onSave={(price) => service(id, { price })} />
-                    </Shut>
-                  </span>
-                </span>
-              )}
-            </li>
-          );
-        })}
+        <ServiceRows ids={ids} connected={connected} hint={hint} onService={service} />
         <AnimatePresence initial={false}>
           {optional.length ? (
             <motion.li key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
@@ -214,5 +171,74 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
         </li>
       </ul>
     </Zone>
+  );
+}
+
+const WITH_CROSSREF = "withCrossref";
+
+/**
+ * Each service's row: its mark, what it gives, when it is used and what it adds to the price. Zenodo is locked on
+ * while Crossref is used, unless `withCrossref` is given: then going with Crossref is one of four choices its
+ * publisher makes, beside always, the author's pick and off, as an organisation registering its own DOIs may want.
+ */
+export function ServiceRows({ ids, connected, hint, onService, withCrossref, priced = true }: { /** Whether a service can add to the price: where none can, no row has the box for it. */ priced?: boolean; ids: Identifiers; connected: Record<ServiceId, boolean>; /** What a service gives, under its mark. */ hint: (id: ServiceId) => string; onService: (id: ServiceId, patch: Partial<Identifiers["services"][ServiceId]>) => Promise<boolean>; /** Whether Zenodo goes with every Crossref DOI, where that is the publisher's to choose, and how the choice is named. */ withCrossref?: { on: boolean; onChange: (on: boolean) => void; label: string } }) {
+  const t = useTranslations("publishReports.identifiers");
+  const modes: Array<{ id: ServiceMode; label: string }> = [
+    { id: "required", label: t("always") },
+    { id: "optional", label: t("authorPicks") },
+    { id: "off", label: t("off") },
+  ];
+  return (
+    <>
+      {SERVICE_IDS.map((id) => {
+        const s = ids.services[id];
+        const ready = connected[id];
+        // Zenodo keeps the copy every Crossref DOI leads to, so it stays on while Crossref is used: unless the
+        // publisher may say otherwise (`withCrossref`), where going with Crossref is one of its choices.
+        const tied = !withCrossref && id === "zenodo" && ready && connected.crossref && ids.services.crossref.mode !== "off";
+        const follows = !!withCrossref && id === "zenodo";
+        // Off, it adds nothing; so does one that goes with a Crossref that is off.
+        const off = follows && withCrossref.on ? ids.services.crossref.mode === "off" : s.mode === "off";
+        const why = !ready ? t("turnOnFirst", { service: SERVICES[id].name }) : tied ? t("zenodoTied") : null;
+        return (
+          <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5">
+            <span className="min-w-0 flex-1 basis-52">
+              {/* On a phone at large text the identifier's name goes under the service's mark. */}
+              <span className="flex h-6 items-center gap-x-2 max-sm:h-auto max-sm:min-h-6 max-sm:flex-wrap">
+                <ServiceMark id={id} />
+                <span className="rounded bg-inset px-1.5 text-2xs text-muted-foreground">{SERVICES[id].identifier}</span>
+              </span>
+              <span className="block text-xs text-muted-foreground">{ready ? hint(id) : t("notConnected")}</span>
+            </span>
+            {why ? (
+              <span className={CONTROLS}>
+                <Locked why={why} className="max-sm:min-w-0" inner="gap-3 max-sm:min-w-0 max-sm:flex-wrap">
+                  <Segmented label={t("when", { service: SERVICES[id].name })} value={tied ? "required" : "off"} onChange={() => undefined} options={modes} wraps />
+                </Locked>
+                {/* Only its mode is locked: Zenodo with Crossref still adds what its price says. */}
+                {tied ? <AddOn id={id} price={s.price} onSave={(price) => onService(id, { price })} /> : null}
+              </span>
+            ) : (
+              <span className={CONTROLS}>
+                {follows ? (
+                  <Segmented label={t("when", { service: SERVICES[id].name })} value={withCrossref.on ? WITH_CROSSREF : s.mode} onChange={(mode) => (mode === WITH_CROSSREF ? withCrossref.onChange(true) : (withCrossref.onChange(false), void onService(id, { mode })))} options={[{ id: WITH_CROSSREF, label: withCrossref.label }, ...modes]} wraps />
+                ) : (
+                  <Segmented label={t("when", { service: SERVICES[id].name })} value={s.mode} onChange={(mode) => void onService(id, { mode })} options={modes} wraps />
+                )}
+                {/* A service that is off adds nothing: its price takes no input, from a pointer or from the keyboard,
+                    and is drawn as anything that can't be changed is. Off, beside it, is why. */}
+                {priced ? (
+                  <span className={cn("transition-[opacity,filter] duration-200", off && LOCKED_LOOK)}>
+                    <Shut shut={off}>
+                      <AddOn id={id} price={s.price} onSave={(price) => onService(id, { price })} />
+                    </Shut>
+                  </span>
+                ) : null}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </>
   );
 }

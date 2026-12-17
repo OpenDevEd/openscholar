@@ -8,25 +8,27 @@
 // Nothing is saved. The series, its prices, its agreement and the workspace's balance are read for real; the report
 // is one of two real ones (samples.ts). Every screen is drawn with the flow's own parts.
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { parseAsBoolean, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { useUser } from "@clerk/nextjs";
+import NextLink from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { copyText } from "@/components/copy-text";
 import { LibraryPageShell } from "@/components/evidence-libraries/library-page-shell";
 import { ListLoading } from "@/components/evidence-libraries/list-controls";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
-import { AiIcon, ArrowUpRight, BadgeCheck, ChevronDown, CircleCheck, Copy, FileCheck2, FileText, FileUp, FlaskConical, Globe, Library, Link2, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, Scale, Share2, ShieldCheck } from "@/components/icons";
+import { AiIcon, ArrowUpRight, BadgeCheck, ChevronDown, Settings2, CircleCheck, Copy, FileCheck2, FileText, FileUp, FlaskConical, Globe, Library, Link2, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, Scale, Share2, ShieldCheck } from "@/components/icons";
 import { MarkdownContent } from "@/components/markdown-content";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { breakable } from "@/components/reports/breakable";
 import { DetailsStep } from "@/components/reports/details-step";
-import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
+import { FileAccessChange, FileAccessChoice, embargoProblem, fileCanOpen } from "@/components/reports/file-access-choice";
 import { FieldMessage, StepNav } from "@/components/reports/form";
 import { ServiceMark } from "@/components/reports/identifier-settings";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
@@ -34,6 +36,7 @@ import { NextButton } from "@/components/reports/next-button";
 import { Bill, PaidBill, PayWithSwitch, type Funds } from "@/components/reports/payment-choice";
 import { ActivateButton, BylineChoice, COVER_SIZE, CheckRow, CoverColumn, SECTION, Seal, StepHead, Trail, fillsWindow, useOffered, type CoverFact } from "@/components/reports/publish-flow";
 import { WorkspaceChoice } from "@/components/reports/workspace-choice";
+import { Locked } from "@/components/settings/parts";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -54,6 +57,7 @@ import { CHECK_SAID, DEFAULT_LICENCE, SIGNER_NAME_MAX, fileAccessOf, fullTitle, 
 import { bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
+import { OFFER, type Mode, type Offer } from "./place";
 import { SAMPLES, SAMPLE_IDS, type Sample, type SampleId } from "./samples";
 
 type Basics = FunctionReturnType<typeof api.reports.settings.forAuthors>;
@@ -78,13 +82,24 @@ const PLACE = {
   review: parseAsBoolean.withDefault(false),
   /** A service Openscholar didn't offer when the report was published is offered now. */
   later: parseAsBoolean.withDefault(false),
+  ...OFFER,
 };
+type Place = { step: StepId; report: SampleId; review: boolean; later: boolean } & Offer;
 
 /** The permanent links a report can have. Each says what it is in plain words, who gives it and whether this report can have it. */
-type LinkId = "doi" | "docid" | "ark";
+type LinkId = "doi" | "zenodo" | "docid" | "ark";
 /** Where a link stands once the report is live. */
 type Standing = "none" | "waiting" | "registering" | "registered";
-type Picks = { doi: boolean; docid: boolean; /** A DOI the report already has, which is then kept: nothing new is registered. */ own: string | null };
+type Picks = { doi: boolean; zenodo: boolean; docid: boolean; /** A DOI the report already has, which is then kept: nothing new is registered. */ own: string | null };
+/** What a report registers with: what its publisher gives every report, and what its author picked of the rest. */
+type Gets = { crossref: boolean; zenodo: boolean; docid: boolean; /** Zenodo's copy goes with the Crossref DOI and under it: not a link of its own. */ paired: boolean };
+function getsOf(offer: Offer, picks: Picks, eligible: boolean): Gets {
+  const takes = (mode: Mode, picked: boolean) => picks.own === null && (mode === "required" || (mode === "optional" && picked));
+  const crossref = takes(offer.crossref, picks.doi);
+  return { crossref, zenodo: offer.zenodo === "with" ? crossref : takes(offer.zenodo, picks.zenodo), docid: eligible && takes(offer.docid, picks.docid), paired: offer.zenodo === "with" };
+}
+/** Where each link stands for a report that registers so: `as` right after Publish, registered on one opened later. */
+const standingOf = (gets: Gets, as: Standing): Record<LinkId, Standing> => ({ doi: gets.crossref ? as : "none", zenodo: gets.zenodo && !gets.paired ? as : "none", docid: gets.docid ? as : "none", ark: "none" });
 
 /** A workspace with nothing in its publication balance and a card saved, for someone signed out. */
 const NO_FUNDS: Funds = { balance: 0, parts: [], credit: 0, cardSaved: true, currency: null };
@@ -108,7 +123,7 @@ export function PublishMock() {
   return <Flow key={place.report} basics={basics} place={place} setPlace={(next) => void setPlace(next)} />;
 }
 
-function Flow({ basics, place: { step, report: sampleId, review, later }, setPlace }: { basics: Basics; place: { step: StepId; report: SampleId; review: boolean; later: boolean }; setPlace: (next: Partial<{ step: StepId; report: SampleId; review: boolean; later: boolean }>) => void }) {
+function Flow({ basics, place: { step, report: sampleId, review, later, ...offer }, setPlace }: { basics: Basics; place: Place; setPlace: (next: Partial<Place>) => void }) {
   const t = useTranslations("publishReports.flow");
   const format = useFormatter();
   const reduce = useReducedMotion();
@@ -127,7 +142,7 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
   // What is chosen for it, each starting on the most open choice.
   const [licence, setLicence] = useState<LicencePick>(DEFAULT_LICENCE);
   const [access, setAccess] = useState<FileAccess | null>(null);
-  const [picks, setPicks] = useState<Picks>({ doi: true, docid: sample.heritage !== null, own: null });
+  const [picks, setPicks] = useState<Picks>({ doi: true, zenodo: true, docid: sample.heritage !== null, own: null });
   // The author thinks the reader was wrong about what the report is, and asks a reviewer for a DOCiD.
   const [asked, setAsked] = useState(false);
   const [by, setBy] = useState<"added" | "self">("added");
@@ -142,17 +157,18 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
   const [activating, setActivating] = useState(false);
   // Only right after Publish does the live screen play its moment and register its links.
   const [fresh, setFresh] = useState(false);
-  const [standing, setStanding] = useState<Record<LinkId, Standing>>({ doi: "registered", docid: sample.heritage !== null ? "registered" : "none", ark: "none" });
+  const [standing, setStanding] = useState<Record<LinkId, Standing>>(() => standingOf(getsOf(offer, { doi: true, zenodo: true, docid: true, own: null }, sample.heritage !== null), "registered"));
   const [liveAccess, setLiveAccess] = useState<FileAccess | null>(null);
 
   const chosen: Licence | null = licence === ANOTHER ? null : pickedLicence(licence);
   const named = chosen ?? DEFAULT_LICENCE;
   const price = chosen ? priceOf(chosen, basics.prices) : basics.prices.other;
-  const registers = { crossref: picks.doi && !picks.own, zenodo: picks.doi && !picks.own };
+  const gets = getsOf(offer, picks, sample.heritage !== null);
+  const registers = { crossref: gets.crossref, zenodo: gets.zenodo };
   const fileAccess = fileAccessOf(named, access);
   const bylineOff = basics.series.bylineOff;
   // What the line cites the report by: the DOI it has or gets, or its DOCiD, or nothing, where it has neither.
-  const address = picks.own?.trim() ? `https://doi.org/${picks.own.trim()}` : picks.doi ? `https://doi.org/${sample.doi}` : picks.docid ? `https://hdl.handle.net/${sample.docid}` : null;
+  const address = picks.own?.trim() ? `https://doi.org/${picks.own.trim()}` : gets.crossref ? `https://doi.org/${sample.doi}` : gets.zenodo ? `https://doi.org/10.5281/zenodo.${sample.zenodo}` : gets.docid ? `https://hdl.handle.net/${sample.docid}` : null;
   const byline = address ? bylineOf(basics.series, address, named) : bylineOf({ ...basics.series, byline: basics.series.byline.replace(/,?\s*\{doi\}/, "") }, "", named);
   const authors = m.authors.filter(isAuthor).map((a) => a.name).filter(Boolean);
   const sum = payment({ price, balance: funds.balance, payWith: funds.balance === 0 ? "card" : payWith, off: 0, credit: funds.credit, cardSaved: funds.cardSaved });
@@ -195,7 +211,7 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
       setActivating(false);
       setFresh(true);
       setLiveAccess(null);
-      setStanding({ doi: picks.doi && !picks.own ? "registering" : "none", docid: picks.docid ? "registering" : asked && review ? "waiting" : "none", ark: "none" });
+      setStanding({ ...standingOf(gets, "registering"), ...(!gets.docid && asked && review && { docid: "waiting" as const }) });
       go("live");
     }, 1400);
     return () => clearTimeout(timer);
@@ -212,11 +228,12 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
   const uploaded = pdf === "read";
   const live = step === "live";
   const waiting = (Object.keys(standing) as LinkId[]).filter((id) => standing[id] === "waiting");
+  const shownAccess = live ? (liveAccess ?? fileAccess) : fileAccess;
   const facts: CoverFact[] = [
     ...(live ? [{ id: "status", label: t("status"), value: <span className="inline-flex items-center gap-1 font-medium ink-success"><BadgeCheck className="size-3.5" />{t("live")}</span> }] : []),
     ...(uploaded ? [{ id: "pdf", label: t("steps.upload"), value: t("pages", { count: sample.pages }) }] : []),
     ...(at(step) > at("agreement") ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: basics.agreement.version }), why: t("agreementVersionWhy") }] : []),
-    ...(at(step) > at("sharing") && !live ? [{ id: "file", label: t("fileAccess.short"), value: fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, fileAccess.until, "medium") }) : t(`fileAccess.${fileAccess.mode}`) }] : []),
+    ...(at(step) > at("sharing") && !(live && fileCanOpen(named, liveAccess ?? fileAccess)) ? [{ id: "file", label: t("fileAccess.short"), value: shownAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, shownAccess.until, "medium") }) : t(`fileAccess.${shownAccess.mode}`) }] : []),
   ];
   const bill = (className: string, boxed: boolean) => (price > 0 ? <Bill now={step === "checks"} boxed={boxed} className={className} licence={chosen ? licenceName(chosen) : t("licence.other")} price={price} funds={funds} owner={null} payWith={payWith} code={null} {...(step !== "checks" && { note: t("payment.later") })} /> : null);
 
@@ -274,6 +291,8 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
                   access={access}
                   onAccess={setAccess}
                   registers={registers}
+                  offer={offer}
+                  gets={gets}
                   picks={picks}
                   onPicks={setPicks}
                   asked={asked}
@@ -292,7 +311,7 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
                 />
               ) : step === "agreement" ? (
                 <Agreement
-                  text={fillAgreement(basics.agreement.text, { name, date: new Date(now), byline, licence: named, services: [...(registers.crossref ? (["crossref", "zenodo"] as const) : []), ...(picks.docid ? (["docid"] as const) : [])], ownArchive: false, title: fullTitle(m), authors, pages: sample.pages, series: basics.series.name, publisher: basics.series.publisher, bylineOff, feeOff: price === 0 })}
+                  text={fillAgreement(basics.agreement.text, { name, date: new Date(now), byline, licence: named, services: (["crossref", "zenodo", "docid"] as const).filter((id) => gets[id]), ownArchive: false, title: fullTitle(m), authors, pages: sample.pages, series: basics.series.name, publisher: basics.series.publisher, bylineOff, feeOff: price === 0 })}
                   publisher={basics.series.publisher}
                   name={name}
                   onName={setName}
@@ -350,6 +369,7 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
                   sample={sample}
                   review={review}
                   later={later}
+                  offer={offer}
                   fresh={fresh}
                   standing={standing}
                   onStanding={(id, next) => setStanding((was) => ({ ...was, [id]: next }))}
@@ -383,6 +403,7 @@ function Flow({ basics, place: { step, report: sampleId, review, later }, setPla
         sampleId={sampleId}
         review={review}
         later={later}
+        live={live}
         // What a reviewer has to decide now: the report itself, or a link asked for since it went live.
         approves={step === "checks" && stage === "review" ? "report" : live && waiting.length ? "links" : null}
         onApprove={() => {
@@ -500,7 +521,7 @@ type RowId = "access" | "licence" | "links" | "page";
  * none of the words reads four sentences and goes on; someone who does opens the one they want to change, and finds
  * the flow's own choice inside it.
  */
-function Sharing({ basics, sample, review, licence, onLicence, named, access, onAccess, registers, picks, onPicks, asked, onAsk, byline, by, onBy, again, onAgain, bill, onBack, onNext }: {
+function Sharing({ basics, sample, review, licence, onLicence, named, access, onAccess, registers, offer, gets, picks, onPicks, asked, onAsk, byline, by, onBy, again, onAgain, bill, onBack, onNext }: {
   basics: Basics;
   sample: Sample;
   review: boolean;
@@ -510,6 +531,8 @@ function Sharing({ basics, sample, review, licence, onLicence, named, access, on
   access: FileAccess | null;
   onAccess: (access: FileAccess) => void;
   registers: { crossref: boolean; zenodo: boolean };
+  offer: Offer;
+  gets: Gets;
   picks: Picks;
   onPicks: (picks: Picks) => void;
   asked: boolean;
@@ -555,15 +578,17 @@ function Sharing({ basics, sample, review, licence, onLicence, named, access, on
     private: { title: "Only people who can change the report see the PDF", why: "Its page stays public without the PDF." },
   }[fileAccess.mode];
 
-  const linkSays = picks.own !== null
-    ? { title: "It keeps the DOI it already has", why: "Openscholar registers nothing new for it." }
-    : picks.doi
-      ? picks.docid
-        ? { title: "It gets two permanent links", why: "Addresses that never change, so people can cite your report and still find it years from now. One is called a DOI and the other a DOCiD." }
-        : { title: "It gets a permanent link", why: "An address that never changes, so people can cite your report and still find it years from now. It is called a DOI." }
-      : picks.docid
-        ? { title: "It gets a permanent link", why: "An address that never changes, so people can cite your report and still find it years from now. It is called a DOCiD." }
-        : { title: "It gets no permanent link", why: "It has its page on Openscholar. You can add a permanent link later, from the report." };
+  // The links it gets by name: Zenodo's copy is under the Crossref DOI where there is one, and brings its own where there isn't.
+  const names = [...(picks.own !== null || gets.crossref || gets.zenodo ? ["DOI"] : []), ...(gets.docid ? ["DOCiD"] : [])];
+  const lasts = "so people can cite your report and still find it years from now.";
+  const linkSays =
+    picks.own !== null
+      ? { title: "It keeps the DOI it already has", why: "Openscholar registers nothing new for it." }
+      : names.length === 2
+        ? { title: "It gets two permanent links", why: `Addresses that never change, ${lasts} One is called a DOI and the other a DOCiD.` }
+        : names.length === 1
+          ? { title: "It gets a permanent link", why: `An address that never changes, ${lasts} It is called a ${names[0]}.` }
+          : { title: "It gets no permanent link", why: offer.crossref === "off" && offer.zenodo !== "optional" && offer.docid === "off" ? "It has its page on Openscholar." : "It has its page on Openscholar. You can add a permanent link later, from the report." };
 
   return (
     <div className="flex flex-1 flex-col">
@@ -582,15 +607,18 @@ function Sharing({ basics, sample, review, licence, onLicence, named, access, on
           title={linkSays.title}
           tags={
             <>
-              {picks.doi || picks.own !== null ? <span className={TAG}>DOI</span> : null}
-              {picks.docid && picks.own === null ? <span className={TAG}>DOCiD</span> : null}
+              {names.map((name) => (
+                <span key={name} className={TAG}>
+                  {name}
+                </span>
+              ))}
             </>
           }
           why={linkSays.why}
           open={opened === "links"}
           onToggle={() => toggle("links")}
         >
-          <LinkChoice sample={sample} review={review} picks={picks} onPicks={onPicks} asked={asked} onAsk={onAsk} ownId={fields.own} ownWrong={shown.own} />
+          <LinkChoice sample={sample} review={review} offer={offer} gets={gets} picks={picks} onPicks={onPicks} asked={asked} onAsk={onAsk} ownId={fields.own} ownWrong={shown.own} />
         </ChoiceRow>
         {by === null ? null : (
           <ChoiceRow
@@ -671,63 +699,79 @@ function ChoiceRow({ id, icon: Icon, title, tags, why, open, onToggle, children 
 
 /** What each link is, to someone who has never heard its name. */
 const LINKS = {
-  doi: { name: "Permanent link", tag: "DOI", what: "An address for your report that never changes. Crossref registers it, and Zenodo keeps a copy of the PDF, so the link always leads somewhere." },
+  doi: { name: "Permanent link", tag: "DOI", what: "An address for your report that never changes. Crossref registers it." },
+  zenodo: { name: "Permanent copy", tag: null, what: "A copy of the PDF kept at Zenodo, the research archive run by CERN, so the report outlasts this page." },
   docid: { name: "DOCiD", tag: null, what: "A permanent address from the Africa PID Alliance, for work on indigenous knowledge and cultural heritage." },
   ark: { name: "ARK", tag: null, what: "A permanent address that libraries and archives use for what they keep." },
 } as const;
+/** The link's own words where Zenodo's copy goes with it. */
+const DOI_PAIRED = "An address for your report that never changes. Crossref registers it, and Zenodo keeps a copy of the PDF, so the link always leads somewhere.";
 
 /** The marks of who gives a link. */
-function Marks({ id }: { id: LinkId }) {
+function Marks({ id, paired = false }: { id: LinkId; /** Zenodo's copy goes with the DOI. */ paired?: boolean }) {
   return id === "doi" ? (
     <span className="flex shrink-0 items-center gap-2">
       <ServiceMark id="crossref" className="h-4" />
-      <ServiceMark id="zenodo" className="h-4" />
+      {paired ? <ServiceMark id="zenodo" className="h-4" /> : null}
     </span>
-  ) : id === "docid" ? (
-    <ServiceMark id="docid" className="h-4" />
+  ) : id === "zenodo" || id === "docid" ? (
+    <ServiceMark id={id} className="h-4" />
   ) : (
     <Library className="size-4 shrink-0 text-muted-foreground" />
   );
 }
 
-/** The links a report gets, each a box to tick: the ones this report can have, then the one it can't, with why. */
-function LinkChoice({ sample, review, picks, onPicks, asked, onAsk, ownId, ownWrong }: { sample: Sample; review: boolean; picks: Picks; onPicks: (picks: Picks) => void; asked: boolean; onAsk: (asked: boolean) => void; ownId: string; ownWrong?: string | undefined }) {
+/** One link as a card: a box to tick where the author picks, a lock where every report gets it. */
+function LinkCard({ id, mode, on, shut, paired = false, what, onChange }: { id: "doi" | "zenodo" | "docid"; mode: Mode; on: boolean; /** The report keeps a DOI of its own, so nothing here is picked. */ shut: boolean; paired?: boolean; what: string; onChange: (on: boolean) => void }) {
+  const t = useTranslations("publishReports.flow.identifiers");
+  const link = LINKS[id];
+  const body = (
+    <span className="min-w-0 flex-1">
+      <span className="flex items-center gap-2 text-sm font-medium">
+        {link.name} {link.tag ? <span className={TAG}>{link.tag}</span> : null}
+        <span className="ms-auto">
+          <Marks id={id} paired={paired} />
+        </span>
+      </span>
+      <span className="mt-0.5 block text-sm text-muted-foreground">{what}</span>
+      {mode === "required" ? <span className="mt-1.5 block text-xs text-muted-foreground">{t("included")}</span> : null}
+    </span>
+  );
+  return mode === "required" ? (
+    // Always part of the report: a lock where its box would be, with why on hover, as the flow's own cards have.
+    <Locked reads why={t(`always_${id === "doi" ? "crossref" : id}`)} className={cn("items-start gap-3 rounded-xl border border-border px-3.5 py-3", shut && "opacity-60")} lock="mt-0.5 size-4" inner="min-w-0 flex-1">
+      {body}
+    </Locked>
+  ) : (
+    <label className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", on && !shut ? "border-primary bg-primary/[0.06]" : "border-border hover:border-foreground/25 hover:bg-muted/50", shut ? "opacity-60" : "cursor-pointer")}>
+      <Checkbox checked={on && !shut} disabled={shut} onCheckedChange={(next) => onChange(next === true)} className="mt-0.5" />
+      {body}
+    </label>
+  );
+}
+
+/**
+ * The links a report gets, as its publisher offers them: one every report gets is locked, one the author picks is a
+ * box to tick, one the publisher doesn't use isn't here. A DOCiD this report can't have says why.
+ */
+function LinkChoice({ sample, review, offer, gets, picks, onPicks, asked, onAsk, ownId, ownWrong }: { sample: Sample; review: boolean; offer: Offer; gets: Gets; picks: Picks; onPicks: (picks: Picks) => void; asked: boolean; onAsk: (asked: boolean) => void; ownId: string; ownWrong?: string | undefined }) {
   const label = useId();
   const has = picks.own !== null;
-  const card = (on: boolean) => cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", on ? "border-primary bg-primary/[0.06]" : "border-border hover:border-foreground/25 hover:bg-muted/50");
+  const none = offer.crossref === "off" && (offer.zenodo === "off" || offer.zenodo === "with") && offer.docid === "off";
   return (
     <div className="space-y-3">
       <h3 id={label} className="text-sm font-semibold">
         Permanent links
       </h3>
+      {none ? <p className="text-sm text-muted-foreground">Reports published here get their page on Openscholar and no other address.</p> : null}
       <div role="group" aria-labelledby={label} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className={cn(card(picks.doi && !has), has ? "opacity-60" : "cursor-pointer")}>
-          <Checkbox checked={picks.doi && !has} disabled={has} onCheckedChange={(on) => onPicks({ ...picks, doi: on === true })} className="mt-0.5" />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2 text-sm font-medium">
-              {LINKS.doi.name} <span className={TAG}>{LINKS.doi.tag}</span>
-              <span className="ms-auto">
-                <Marks id="doi" />
-              </span>
-            </span>
-            <span className="mt-0.5 block text-sm text-muted-foreground">{LINKS.doi.what}</span>
-          </span>
-        </label>
-        {sample.heritage !== null ? (
-          <label className={cn(card(picks.docid && !has), has ? "opacity-60" : "cursor-pointer")}>
-            <Checkbox checked={picks.docid && !has} disabled={has} onCheckedChange={(on) => onPicks({ ...picks, docid: on === true })} className="mt-0.5" />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 text-sm font-medium">
-                {LINKS.docid.name}
-                <span className="ms-auto">
-                  <Marks id="docid" />
-                </span>
-              </span>
-              <span className="mt-0.5 block text-sm text-muted-foreground">
-                {LINKS.docid.what} Openscholar read yours as being about {sample.heritage}.
-              </span>
-            </span>
-          </label>
+        {offer.crossref === "off" ? null : <LinkCard id="doi" mode={offer.crossref} on={picks.doi} shut={has} paired={gets.paired} what={gets.paired ? DOI_PAIRED : LINKS.doi.what} onChange={(doi) => onPicks({ ...picks, doi })} />}
+        {offer.zenodo === "with" || offer.zenodo === "off" ? null : (
+          // Its own to pick or to be given: with no Crossref DOI to sit under, Zenodo gives the copy a DOI of its own.
+          <LinkCard id="zenodo" mode={offer.zenodo} on={picks.zenodo} shut={has} what={gets.crossref || has ? LINKS.zenodo.what : `${LINKS.zenodo.what} Zenodo gives it a DOI.`} onChange={(zenodo) => onPicks({ ...picks, zenodo })} />
+        )}
+        {offer.docid === "off" ? null : sample.heritage !== null ? (
+          <LinkCard id="docid" mode={offer.docid} on={picks.docid} shut={has} what={`${LINKS.docid.what} Openscholar read yours as being about ${sample.heritage}.`} onChange={(docid) => onPicks({ ...picks, docid })} />
         ) : (
           // Not this report's to tick: said with why, so someone looking for it knows it wasn't forgotten.
           <div className="flex items-start gap-3 rounded-xl border border-dashed border-border px-3.5 py-3">
@@ -831,10 +875,11 @@ function Agreement({ text, publisher, name, onName, agreed, onAgreed, onBack, on
  * The report once it's live. Its permanent links are a list in the page, not a line under the cover: each says where it
  * stands, and one the report doesn't have yet can be added from here, now or when Openscholar offers a new one.
  */
-function Live({ sample, review, later, fresh, standing, onStanding, own, passed, licence, registers, access, onAccess }: {
+function Live({ sample, review, later, offer, fresh, standing, onStanding, own, passed, licence, registers, access, onAccess }: {
   sample: Sample;
   review: boolean;
   later: boolean;
+  offer: Offer;
   fresh: boolean;
   standing: Record<LinkId, Standing>;
   onStanding: (id: LinkId, next: Standing) => void;
@@ -852,9 +897,12 @@ function Live({ sample, review, later, fresh, standing, onStanding, own, passed,
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
   // Asked for, a link waits for a reviewer where a reviewer approves reports; anywhere else it is registered at once.
   const add = (id: LinkId) => onStanding(id, review ? "waiting" : "registering");
-  const rows: Array<{ id: LinkId; address: { short: string; url: string } | null; can: boolean }> = [
-    { id: "doi", address: own ? { short: `doi.org/${own}`, url: `https://doi.org/${own}` } : { short: `doi.org/${sample.doi}`, url: `https://doi.org/${sample.doi}` }, can: true },
-    { id: "docid", address: { short: `hdl.handle.net/${sample.docid}`, url: `https://hdl.handle.net/${sample.docid}` }, can: sample.heritage !== null },
+  const paired = offer.zenodo === "with";
+  // A row for each service its publisher uses, and for a DOI it brought with it.
+  const rows: Array<{ id: LinkId; address: { short: string; url: string }; can: boolean }> = [
+    ...(own ? [{ id: "doi" as const, address: { short: `doi.org/${own}`, url: `https://doi.org/${own}` }, can: true }] : offer.crossref !== "off" ? [{ id: "doi" as const, address: { short: `doi.org/${sample.doi}`, url: `https://doi.org/${sample.doi}` }, can: true }] : []),
+    ...(offer.zenodo === "required" || offer.zenodo === "optional" ? [{ id: "zenodo" as const, address: { short: `zenodo.org/records/${sample.zenodo}`, url: `https://zenodo.org/records/${sample.zenodo}` }, can: true }] : []),
+    ...(offer.docid !== "off" ? [{ id: "docid" as const, address: { short: `hdl.handle.net/${sample.docid}`, url: `https://hdl.handle.net/${sample.docid}` }, can: sample.heritage !== null }] : []),
     ...(later ? [{ id: "ark" as const, address: { short: `n2t.net/ark:/53832/${sample.key.toLowerCase()}`, url: `https://n2t.net/ark:/53832/${sample.key.toLowerCase()}` }, can: true }] : []),
   ];
   return (
@@ -876,27 +924,36 @@ function Live({ sample, review, later, fresh, standing, onStanding, own, passed,
             {t("checksPassed", { passed, total: passed })}
           </StatusChip>
         </div>
-        <ul className={LIST}>
-          {rows.map((row) => (
-            <LinkRow
-              key={row.id}
-              id={row.id}
-              address={row.address}
-              kept={row.id === "doi" && own !== null}
-              can={row.can}
-              review={review}
-              standing={row.id === "doi" && own !== null ? "registered" : standing[row.id]}
-              heritage={sample.heritage}
-              onAdd={() => add(row.id)}
-              onWithdraw={() => onStanding(row.id, "none")}
-            />
-          ))}
-        </ul>
-        <p className="mt-2.5 ps-1 text-xs text-muted-foreground">A link that is registered stays for good. One the report doesn&apos;t have can be added at any time.</p>
+        {rows.length ? (
+          <>
+            <ul className={LIST}>
+              {rows.map((row) => (
+                <LinkRow
+                  key={row.id}
+                  id={row.id}
+                  address={row.address}
+                  kept={row.id === "doi" && own !== null}
+                  paired={paired}
+                  can={row.can}
+                  review={review}
+                  standing={row.id === "doi" && own !== null ? "registered" : standing[row.id]}
+                  onAdd={() => add(row.id)}
+                  onWithdraw={() => onStanding(row.id, "none")}
+                />
+              ))}
+            </ul>
+            <p className="mt-2.5 ps-1 text-xs text-muted-foreground">A link that is registered stays for good. One the report doesn&apos;t have can be added at any time.</p>
+          </>
+        ) : (
+          <p className="rounded-2xl bg-inset px-4 py-3 text-sm text-muted-foreground">Reports published here get their page on Openscholar and no other address.</p>
+        )}
       </motion.section>
-      <motion.div className="mt-7" {...rise(0.75)}>
-        <FileAccessChange licence={licence} registers={registers} saved={access} live onSave={async (next) => onAccess(next)} />
-      </motion.div>
+      {/* Who gets its PDF, only while that can still change: one anyone can have stays so, and the cover's column says it. */}
+      {fileCanOpen(licence, access) ? (
+        <motion.div className="mt-7" {...rise(0.75)}>
+          <FileAccessChange licence={licence} registers={registers} saved={access} live onSave={async (next) => onAccess(next)} />
+        </motion.div>
+      ) : null}
       <motion.div className="mt-6 flex flex-wrap justify-end gap-2" {...rise(0.8)}>
         <Button asChild size="sm">
           <a href={`https://openscholar.ai/papers/${sample.key}`} target="_blank" rel="noopener noreferrer">
@@ -909,11 +966,12 @@ function Live({ sample, review, later, fresh, standing, onStanding, own, passed,
 }
 
 /** One permanent link of a live report: what it is, its address once it has one, where it stands and what can be done. */
-function LinkRow({ id, address, kept, can, review, standing, heritage, onAdd, onWithdraw }: { id: LinkId; address: { short: string; url: string } | null; /** A DOI the report had before it was published here. */ kept: boolean; /** Whether this report can have it. */ can: boolean; review: boolean; standing: Standing; heritage: string | null; onAdd: () => void; onWithdraw: () => void }) {
+function LinkRow({ id, address, kept, paired, can, review, standing, onAdd, onWithdraw }: { id: LinkId; address: { short: string; url: string }; /** A DOI the report had before it was published here. */ kept: boolean; /** Zenodo's copy goes with the DOI. */ paired: boolean; /** Whether this report can have it. */ can: boolean; review: boolean; standing: Standing; onAdd: () => void; onWithdraw: () => void }) {
   const t = useTranslations("publishReports.flow");
   const tToast = useTranslations("toast");
   const link = LINKS[id];
   const has = standing === "registered" || standing === "registering";
+  const called = link.tag ?? (id === "zenodo" ? "link" : link.name);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5">
       <div className="min-w-0 flex-1 basis-64">
@@ -921,16 +979,16 @@ function LinkRow({ id, address, kept, can, review, standing, heritage, onAdd, on
           <span className={cn(!has && "text-muted-foreground")}>{link.name}</span>
           {link.tag ? <span className={TAG}>{link.tag}</span> : null}
           <span className={cn(!has && "opacity-60")}>
-            <Marks id={id} />
+            <Marks id={id} paired={paired && !kept} />
           </span>
         </p>
-        {has && address ? (
+        {has ? (
           <p className="mt-1 flex min-w-0 items-center gap-1">
             <a href={address.url} target="_blank" rel="noopener noreferrer" dir="ltr" className={cn("min-w-0 font-mono text-[0.8125rem] underline-offset-4 [overflow-wrap:anywhere] hover:underline", standing === "registering" && "text-muted-foreground")}>
               {breakable(address.short)}
             </a>
-            <TooltipHint label={`Copy the ${link.tag ?? link.name}`}>
-              <Button variant="ghost" size="icon-xs" aria-label={`Copy the ${link.tag ?? link.name}`} className="shrink-0 text-muted-foreground" onClick={() => void copyText(address.url, { copied: `${link.tag ?? link.name} copied`, failed: tToast("couldntCopy"), select: tToast("copyFailedDescription") })}>
+            <TooltipHint label={`Copy the ${called}`}>
+              <Button variant="ghost" size="icon-xs" aria-label={`Copy the ${called}`} className="shrink-0 text-muted-foreground" onClick={() => void copyText(address.url, { copied: `${called.charAt(0).toUpperCase()}${called.slice(1)} copied`, failed: tToast("couldntCopy"), select: tToast("copyFailedDescription") })}>
                 <Copy />
               </Button>
             </TooltipHint>
@@ -951,18 +1009,20 @@ function LinkRow({ id, address, kept, can, review, standing, heritage, onAdd, on
               <StatusChip tone="success" icon="tone">
                 Registered with Crossref
               </StatusChip>
-              <StatusChip tone="success" icon="tone">
-                Archived on Zenodo
-              </StatusChip>
+              {paired ? (
+                <StatusChip tone="success" icon="tone">
+                  Archived on Zenodo
+                </StatusChip>
+              ) : null}
             </>
           ) : (
             <StatusChip tone="success" icon="tone">
-              Registered
+              {id === "zenodo" ? "Archived on Zenodo" : "Registered"}
             </StatusChip>
           )
         ) : standing === "registering" ? (
           <StatusChip tone="running" icon="tone">
-            Registering
+            {id === "zenodo" ? "Archiving" : "Registering"}
           </StatusChip>
         ) : standing === "waiting" ? (
           <>
@@ -987,53 +1047,76 @@ function LinkRow({ id, address, kept, can, review, standing, heritage, onAdd, on
         )}
       </div>
       {/* Said while it is on its way, as the flow does today: live and still registering left people unsure whether to wait. */}
-      <AutoHeight className="basis-full">{standing === "registering" && id === "doi" ? <p className="text-xs text-muted-foreground">{t("registering", { id: "doi" })}</p> : standing === "registering" && id === "docid" && heritage ? <p className="text-xs text-muted-foreground">{t("registering", { id: "docid" })}</p> : null}</AutoHeight>
+      <AutoHeight className="basis-full">{standing === "registering" && (id === "doi" || id === "docid") ? <p className="text-xs text-muted-foreground">{t("registering", { id })}</p> : null}</AutoHeight>
     </li>
   );
 }
 
 const SAMPLE_NAME: Record<SampleId, string> = { heritage: "A report on storytelling", other: "A report on technology in schools" };
 
-/** What isn't the author's to do, done from here: which report is walked, whether a reviewer approves, and the reviewer's own yes. */
-function MockBar({ sampleId, review, later, approves, onApprove, onPlace }: { sampleId: SampleId; review: boolean; later: boolean; approves: "report" | "links" | null; onApprove: () => void; onPlace: (next: Partial<{ step: StepId; report: SampleId; review: boolean; later: boolean }>) => void }) {
-  const bar = useRef<HTMLDivElement>(null);
+/** The mock's own bar, at the foot of the window: what it holds isn't part of the product. */
+export function MockPill({ children }: { children: ReactNode }) {
   return (
-    <div ref={bar} className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
       <div className="pointer-events-auto flex max-w-full items-center gap-3 overflow-x-auto rounded-full border border-border bg-popover py-1.5 ps-4 pe-1.5 text-sm shadow-lg">
         <span className="flex shrink-0 items-center gap-1.5 font-medium">
           <FlaskConical className="size-4 text-primary" /> Mock
         </span>
-        <Select value={sampleId} onValueChange={(next) => onPlace({ report: next as SampleId, step: "upload" })}>
-          <SelectTrigger size="sm" aria-label="The report walked" className="shrink-0 rounded-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SAMPLE_IDS.map((id) => (
-              <SelectItem key={id} value={id}>
-                {SAMPLE_NAME[id]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2">
-          <Checkbox checked={review} onCheckedChange={(on) => onPlace({ review: on === true })} /> A reviewer approves
-        </label>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** What isn't the author's to do, done from here: which report is walked, whether a reviewer approves, the reviewer's own yes, and the way to the publisher's settings. */
+function MockBar({ sampleId, review, later, live, approves, onApprove, onPlace }: { sampleId: SampleId; review: boolean; later: boolean; live: boolean; approves: "report" | "links" | null; onApprove: () => void; onPlace: (next: Partial<Place>) => void }) {
+  const search = useSearchParams();
+  // Every other choice made in the bar and in the publisher's settings is kept: only the walk starts over.
+  const again = () => {
+    const kept = new URLSearchParams(search);
+    kept.delete("step");
+    window.location.assign(`${window.location.pathname}?${kept}`);
+  };
+  return (
+    <MockPill>
+      <Select value={sampleId} onValueChange={(next) => onPlace({ report: next as SampleId, step: "upload" })}>
+        <SelectTrigger size="sm" aria-label="The report walked" className="shrink-0 rounded-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SAMPLE_IDS.map((id) => (
+            <SelectItem key={id} value={id}>
+              {SAMPLE_NAME[id]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <label className="flex shrink-0 cursor-pointer items-center gap-2">
+        <Checkbox checked={review} onCheckedChange={(on) => onPlace({ review: on === true })} /> A reviewer approves
+      </label>
+      {/* Only a live report shows a service that came after it. */}
+      {live ? (
         <label className="flex shrink-0 cursor-pointer items-center gap-2">
           <Checkbox checked={later} onCheckedChange={(on) => onPlace({ later: on === true })} /> A new service is offered
         </label>
-        <AnimatePresence initial={false}>
-          {approves ? (
-            <motion.span key="approve" className="shrink-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <Button size="sm" className="rounded-full" onClick={onApprove}>
-                <ReviewQueueIcon /> Approve as the reviewer
-              </Button>
-            </motion.span>
-          ) : null}
-        </AnimatePresence>
-        <Button size="sm" variant="ghost" className="shrink-0 rounded-full text-muted-foreground" onClick={() => window.location.assign(`${window.location.pathname}?report=${sampleId}`)}>
-          <RotateCcw /> Start again
-        </Button>
-      </div>
-    </div>
+      ) : null}
+      <AnimatePresence initial={false}>
+        {approves ? (
+          <motion.span key="approve" className="shrink-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <Button size="sm" className="rounded-full" onClick={onApprove}>
+              <ReviewQueueIcon /> Approve as the reviewer
+            </Button>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+      <Button asChild size="sm" variant="outline" className="shrink-0 rounded-full">
+        <NextLink href={`/settings/admin/publishing/mock?${search}`}>
+          <Settings2 /> Publisher&apos;s settings
+        </NextLink>
+      </Button>
+      <Button size="sm" variant="ghost" className="shrink-0 rounded-full text-muted-foreground" onClick={again}>
+        <RotateCcw /> Start again
+      </Button>
+    </MockPill>
   );
 }

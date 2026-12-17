@@ -34,6 +34,8 @@ export type Sample = {
   cover: string;
   doi: string;
   docid: string;
+  /** Its record on Zenodo. */
+  zenodo: string;
   /** What the reader found the report to be about, where that is something a DOCiD is for. */
   heritage: string | null;
   metadata: Metadata;
@@ -48,6 +50,7 @@ export const SAMPLES = {
     cover: "/mock/publish/R100018.jpg",
     doi: "10.53832/openscholar-reports.r100018",
     docid: "20.500.14351/96442d8791da9b1b3f6c",
+    zenodo: "24685329",
     heritage: "traditional African storytelling",
     metadata: details({
       title: "Using Traditional African Story Telling to Prevent and Mitigate a Wicked Problem, Sexual and Gender Based Violence (SGBV) For Rural and Low Literacy Communities in Cameroon",
@@ -70,6 +73,7 @@ export const SAMPLES = {
     cover: "/mock/publish/R100012.jpg",
     doi: "10.53832/openscholar-reports.r100012",
     docid: "20.500.14351/669ac3230dec09bfdd19",
+    zenodo: "24678785",
     heritage: null,
     metadata: details({
       title: "Perspectives on Technology, Resources and Learning",

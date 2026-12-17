@@ -73,7 +73,7 @@ import { IdentifierChoice, firstPick, showsIdentifiers } from "@/components/repo
 import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddOns, routeOf, type Identifiers, type ServiceId } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
-import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
+import { FileAccessChange, FileAccessChoice, embargoProblem, fileCanOpen } from "@/components/reports/file-access-choice";
 import { refusalOr } from "@/lib/errors/refusal";
 import { StripeIcon } from "@/components/icons/stripe-icon";
 import { Bill, PaidBill, PayWithSwitch, billOf } from "@/components/reports/payment-choice";
@@ -3431,7 +3431,7 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
         <AutoHeight>{report.archiveIn === "mine" && report.archive === "failed" ? <OwnArchiveRefused /> : null}</AutoHeight>
       </motion.div>
       {/* Who gets its PDF, which those who may change the report change here as on its agreement: its registrars take it again. */}
-      {report.mayChange ? (
+      {report.mayChange && fileCanOpen(report.licence, report.fileAccess) ? (
         <motion.div className="mt-6" {...rise(0.75)}>
           <LiveFileAccess report={report} />
         </motion.div>
@@ -3572,8 +3572,8 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
     ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}`, why: t("agreementVersionWhy") }] : []),
     ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
     // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
-    // screen shows both itself: who gets the file, and the archive's chip.
-    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, report.fileAccess.until, "medium") }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
+    // screen shows both itself: the archive's chip, and who gets the file while that can still open further.
+    ...(report && !(live && report.mayChange && fileCanOpen(report.licence, report.fileAccess)) ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, report.fileAccess.until, "medium") }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
     ...(report?.registration.zenodo && !live ? [{ id: "archive", label: t("archive.label"), value: t(report.archiveIn === "openscholar" ? "archive.openscholar" : report.archiveIn === "mine" ? "archive.own" : "archive.signers") }] : []),
   ];
   return (

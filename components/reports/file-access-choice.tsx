@@ -132,6 +132,13 @@ export function FileAccessChoice({ licence, registers, value, onChange, disabled
  * Who gets a report's file, changed after signing: picked here, then confirmed, so a change is meant and the
  * registrars aren't sent one for every click. Live, the file only ever opens further, which the prompt says.
  */
+/**
+ * Whether a live report's file has anywhere left to go: a private one can open, an embargo can end sooner. One that
+ * readers already have stays theirs, so there is nothing to choose and its choice isn't drawn: two cards, one picked
+ * and one shut, asked a question that had a single answer.
+ */
+export const fileCanOpen = (licence: Licence, saved: FileAccess) => saved.mode === "embargo" || fileAccessModes(licence).some((mode) => mode !== saved.mode && reachable(saved, mode) && (MORE_REPORT_CHOICES || mode !== "private"));
+
 export function FileAccessChange({ licence, registers, saved, live, onSave, disabled = false }: { licence: Licence; registers: Registers; saved: FileAccess; /** Readers may have had the file: it only opens further. */ live: boolean; onSave: (access: FileAccess) => Promise<unknown>; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.fileAccess");
   const [picked, setPicked] = useState<FileAccess | null>(null);
@@ -150,6 +157,8 @@ export function FileAccessChange({ licence, registers, saved, live, onSave, disa
       setAsking(false);
     }
   };
+  // Live with nowhere further to open, there is no choice to show.
+  if (live && !fileCanOpen(licence, saved)) return null;
   return (
     <div className="space-y-3">
       <FileAccessChoice licence={licence} registers={registers} value={picked ?? saved} onChange={setPicked} disabled={disabled || saving} from={live ? saved : null} dateId={date} />
