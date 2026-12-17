@@ -13,6 +13,7 @@ import { guestRole } from "../sharing/items";
 import { ASKS_FIRST, actingAs, assistantMutation, defineUserMutation, reversal, reversedBy, userMutation, type Acting, type Author } from "../lib/userActions";
 import { requireMakerOrAdmin, type InWorkspace } from "../workspaces/actor";
 import { noteActivity } from "../activity/notes";
+import { captureForLater, doerOf } from "../lib/analyticsEvents";
 import { undoCommandValidator } from "../../lib/research/records";
 import { findItem, placeOf, requirePaperKey } from "./find";
 import { libraryCountRow } from "./counter";
@@ -150,7 +151,7 @@ export async function checkSave(ctx: QueryCtx, { userId, workspaceId }: InWorksp
   return before;
 }
 
-async function savePaper(ctx: MutationCtx, writer: InWorkspace, given: Infer<typeof libraryPaper>, rating: number | undefined, author: Author): Promise<{ id: Id<"libraryItems">; undo?: Infer<typeof saveUndo> }> {
+async function savePaper(ctx: MutationCtx, writer: InWorkspace & { accessCall?: unknown }, given: Infer<typeof libraryPaper>, rating: number | undefined, author: Author): Promise<{ id: Id<"libraryItems">; undo?: Infer<typeof saveUndo> }> {
   const { userId } = writer;
   if (rating !== undefined) requireRating(rating);
   const key = requirePaperKey(given.paper);
@@ -162,6 +163,7 @@ async function savePaper(ctx: MutationCtx, writer: InWorkspace, given: Infer<typ
   // What reverses it: a paper it added is removed again, with the person's rating back as it was;
   // a rating it changed goes back. A save that changed neither has nothing to undo.
   if (!before) {
+    await captureForLater(ctx, doerOf({ ...writer, author }, writer.workspaceId), "paper_saved", { rated: rating !== undefined, undo: false });
     const saved = (await ctx.db.get("libraryItems", id))!;
     return { id, undo: { path: REMOVE, args: { paper: key, expect: { savedAt: saved.savedAt, rating: rating ?? was }, ...(rated ? { rating: was } : {}) } } };
   }
@@ -372,7 +374,9 @@ export const removeFromLibraryAction = defineUserMutation({
     await countedWrite(ctx, { userId, workspaceId }, -1, () => ctx.db.delete("libraryItems", item._id));
     if (args.rating !== undefined) await setPersonalRating(ctx, userId, item.paperKey, args.rating);
     await ctx.scheduler.runAt(expiresAt, internal.library.mutations.forgetRemoval, { removalId });
-    await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, left.map(({ collectionId }) => placeNote(collectionId, "removed", item.title)));
+    await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant", viaConnection: actor.accessCall !== undefined }, left.map(({ collectionId }) => placeNote(collectionId, "removed", item.title)));
+    // An undo of a save takes the paper back out, counted as one: saves less removals is what the library kept.
+    await captureForLater(ctx, doerOf(actor, workspaceId), "paper_removed_from_library", { collections: left.length, undo: args.expect !== undefined });
     return { undo: { path: RESTORE, args: { removalId } } };
   },
 });
@@ -479,7 +483,7 @@ export const restoreLibraryItemAction = defineUserMutation({
     return removal?.moving === true && (await inFollowedCollection(ctx, removal.itemId));
   },
   seenOutside: true,
-  run: async (ctx, { userId, workspaceId, author }, { removalId }) => {
+  run: async (ctx, { userId, workspaceId, author, accessCall }, { removalId }) => {
     const removal = await ctx.db.get("libraryRemovals", removalId);
     // Its day is over even if the cleanup hasn't reached it yet.
     if (!removal || removal.workspaceId !== workspaceId || removal.restoredAs !== undefined || removal.expiresAt <= Date.now()) throw createError("NOT_FOUND", "This removal can no longer be undone.");
@@ -501,7 +505,9 @@ export const restoreLibraryItemAction = defineUserMutation({
     // Its places: this batch now, the rest in the batches it schedules.
     if (await restorePlaces(ctx, removalId)) await ctx.scheduler.runAfter(0, internal.library.mutations.restorePlacesLater, { removalId });
     const kept = await Promise.all(back.map(async ({ collectionId }) => ((await ctx.db.get("collections", collectionId))?.workspaceId === workspaceId ? collectionId : null)));
-    await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, kept.filter((id) => id !== null).map((id) => placeNote(id, "added", item.title)));
+    await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant", viaConnection: accessCall !== undefined }, kept.filter((id) => id !== null).map((id) => placeNote(id, "added", item.title)));
+    // Undo of a removal: the paper is saved again, counted as an undone save, unless a copy saved since stood in for it.
+    if (!existing) await captureForLater(ctx, doerOf({ userId, author, accessCall }, workspaceId), "paper_saved", { rated: false, undo: true });
     return { id: libraryItemId };
   },
 });
@@ -536,6 +542,7 @@ export const setPaperInCollectionAction = defineUserMutation({
     // A guest's record of a paper never rewrites the one that library already has: they change what's in the collection, not its papers.
     const saves = whole && inCollection && !(held && workspaceId !== actor.workspaceId);
     const item = saves ? await ctx.db.get("libraryItems", await upsertLibraryItem(ctx, { userId, workspaceId }, paper)) : held;
+    if (saves && !held) await captureForLater(ctx, doerOf(actor, workspaceId), "paper_saved", { rated: false, into_collection: true, undo: false });
     if (!whole && paper.savedAt !== undefined && item && item.savedAt !== paper.savedAt) throw createError("CONFLICT", "This paper was removed and saved again since then, so the collection was left as it is.");
     // Only a change has an undo, so undoing never touches a paper that was already in, or already
     // out. It names the save and the place in the collection it's for.

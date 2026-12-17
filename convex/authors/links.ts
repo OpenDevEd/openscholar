@@ -81,10 +81,10 @@ export const addAction = defineUserMutation({
   spendsCredits: false,
   outsideEffect: true,
   undoable: false,
-  run: async (ctx, { userId, author }, { profileId, authorId }) => {
+  run: async (ctx, { userId, author, accessCall }, { profileId, authorId }) => {
     const { profile } = await requireProfileAccess(await signedInAs(ctx, userId), profileId);
     await linkRecord(ctx, profileId, authorIdOf(authorId));
-    if (profile.workspaceId) await noteActivity(ctx, { workspaceId: profile.workspaceId, by: userId, viaAssistant: author === "assistant" }, { kind: "author", id: profileId, happened: "edited" });
+    if (profile.workspaceId) await noteActivity(ctx, { workspaceId: profile.workspaceId, by: userId, viaAssistant: author === "assistant", viaConnection: accessCall !== undefined }, { kind: "author", id: profileId, happened: "edited" });
     return null;
   },
 });
@@ -99,14 +99,14 @@ export const removeAction = defineUserMutation({
   spendsCredits: false,
   outsideEffect: true,
   undoable: false,
-  run: async (ctx, { userId, author }, { profileId, authorId }) => {
+  run: async (ctx, { userId, author, accessCall }, { profileId, authorId }) => {
     const { profile } = await requireProfileAccess(await signedInAs(ctx, userId), profileId);
     const id = authorIdOf(authorId);
     if (id === profile.openalex) throw createError("VALIDATION_ERROR", "That's this profile's main record: change it in the profile's settings.");
     const link = await linkOf(ctx, id);
     if (link?.profileId !== profileId) return null;
     await ctx.db.delete("authorRecordLinks", link._id);
-    if (profile.workspaceId) await noteActivity(ctx, { workspaceId: profile.workspaceId, by: userId, viaAssistant: author === "assistant" }, { kind: "author", id: profileId, happened: "edited" });
+    if (profile.workspaceId) await noteActivity(ctx, { workspaceId: profile.workspaceId, by: userId, viaAssistant: author === "assistant", viaConnection: accessCall !== undefined }, { kind: "author", id: profileId, happened: "edited" });
     return null;
   },
 });

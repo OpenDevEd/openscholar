@@ -115,3 +115,22 @@ it("refuses a reviewer the screening doesn't have, a way of voting with no revie
   const outsider = await made.t.run(async (ctx) => ctx.db.insert("users", { clerkId: "out", email: "out@test", state: "active", createdAt: 1, updatedAt: 1 }));
   await expect(made.t.action(internal.screening.exports.fileForAccess, { userId: outsider, workspaceId: made.workspaceId, jobId, what: "papers" })).rejects.toThrow();
 });
+
+it("counts each file a connection writes as the Export page's download of it", async () => {
+  const made = await team(["ann"]);
+  const { jobId } = await started(made, ["ann"], 3, { rule: { each: 1, settle: "one", blind: "always" } });
+  vi.stubEnv("POSTHOG_KEY", "phc_test");
+  try {
+    await fileFor(made, "ann", { jobId, what: "papers", format: "bib", result: "include" });
+    await fileFor(made, "ann", { jobId, what: "votes" });
+    await fileFor(made, "ann", { jobId, what: "flow" });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  const sent = await made.t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name === "lib/analytics:capture").flatMap((job) => (job.args[0] as { events: Array<{ event: string; properties: string }> }).events));
+  expect(sent.filter((one) => one.event === "export_completed").map((one) => JSON.parse(one.properties))).toEqual([
+    { export: "screening_papers", format: "bibtex", delivery: "download", subset: "include", count: 0, via_assistant: false, via_connection: true },
+    { export: "screening_votes", format: "csv", delivery: "download", subset: "all", count: 3, via_assistant: false, via_connection: true },
+    { export: "screening_flow", format: "svg", delivery: "download", via_assistant: false, via_connection: true },
+  ]);
+});

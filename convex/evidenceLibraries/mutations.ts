@@ -1,3 +1,4 @@
+import { captureForLater } from "../lib/analyticsEvents";
 import { hasPublicationProviderChanges } from "./publicationProviders";
 import { modelBySlug } from "../models/catalog";
 import { readTopicsEnabled } from "./activeTopics";
@@ -173,6 +174,7 @@ export async function createEvidenceLibrarySetup(
     createdAt: now,
     updatedAt: now,
   });
+  await captureForLater(ctx, { userId: creator._id, workspaceId }, "community_started", { item_id: libraryId });
   const revisionId = await ctx.db.insert("evidenceLibraryConfigRevisions", {
     libraryId,
     revisionKey: "r1",

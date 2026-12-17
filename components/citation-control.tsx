@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { CitationStylePicker } from "@/components/citation-style-picker";
+import { trackExport } from "@/lib/posthog-exports";
 import { CitationText } from "@/components/citation-text";
 import { Spinner } from "@/components/ui/spinner";
 import { AutoHeight } from "@/components/ui/auto-height";
@@ -120,6 +121,7 @@ function CitationPanel({ data }: { data: CitationData }) {
             try {
               await navigator.clipboard.writeText(text);
               setCopied(text);
+              trackExport({ export: "citation", format: "text", delivery: "copy" });
             } catch {
               toast.clipboard.copyFailed(t("citation"));
             }
@@ -181,6 +183,7 @@ function CitationFiles({ data }: { data: CitationData }) {
       link.download = file.name;
       link.click();
       URL.revokeObjectURL(link.href);
+      trackExport({ export: "citation", format: kind, delivery: "download" });
     } catch {
       toast.clipboard.copyFailed(t("citation"));
     }
@@ -278,6 +281,7 @@ export function useCopyCitation() {
       if (!citation?.text) throw new Error("No citation in that style");
       await navigator.clipboard.writeText(citation.text);
       sonner.success(t("copiedIn", { style: style.label }));
+      trackExport({ export: "citation", format: "text", delivery: "copy" });
     } catch {
       toast.clipboard.copyFailed(t("citation"));
     }

@@ -14,6 +14,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { captureForLater, doerOf } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { sentFile } from "../files/sent";
 import { internalMutation, internalQuery, withAppWrites } from "../lib/functions";
@@ -83,6 +84,7 @@ export const { browser: add, delegated: addForAccess } = sharedMutation({
       if (at < LANES || (await placed(ctx, batch, at - LANES))?.state !== "waiting") starting.push(fileId);
     }
     await start(ctx, starting);
+    await captureForLater(ctx, doerOf(actor, actor.workspaceId), "screening_pdfs_added", { count: files.length, bytes: files.reduce((sum, one) => sum + one.bytes, 0) });
     return null;
   },
 });

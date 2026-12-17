@@ -15,6 +15,7 @@ import { SORTS, libraryOf, narrowing, ordering, readLibraryPage, viewOf } from "
 import { shortcutExpansions } from "./research/records";
 
 import { forConnections, workspaceMutation } from "./lib/userActions";
+import { captureExportsLater } from "./lib/analyticsEvents";
 import { currentSearch } from "../lib/research/records";
 
 /** Rows one export read takes; a library search reads its every match at once. */
@@ -244,6 +245,9 @@ export const dropFile = internalMutation({
  * that lapses in two minutes (`start`, `download`), which suits a browser that fetches at once and not an agent that
  * may wait on its person between two calls.
  */
+/** What a connection's file of the workspace counts as in analytics, as the pages' own downloads do. */
+const EXPORTED_AS = { library: "library", history: "search_history", shortcuts: "bookmarks" } as const;
+
 export const fileForAccess = forConnections(
   {
     path: "exports:file",
@@ -266,6 +270,7 @@ export const fileForAccess = forConnections(
       const text = file.start(at) + read.text + file.end(read.count);
       const { count: rows, cursor } = read;
       const { url, bytes } = await keepFile(ctx, new Blob([text], { type: file.contentType }));
+      await captureExportsLater(ctx, { userId, workspaceId, viaConnection: true }, [{ export: EXPORTED_AS[what], format, delivery: "download", count: rows }]);
       return { url, name: exportFilename(files.name(at), format), rows, bytes, ...(cursor === null ? {} : { next: cursor }) };
     },
   }),

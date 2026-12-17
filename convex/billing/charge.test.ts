@@ -73,7 +73,10 @@ describe("settling a charge", () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test";
     fakeAutumn.reset();
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   it("charges above the reservation, stopping at a zero balance", async () => {
     vi.stubGlobal("fetch", fakeAutumnFetch(openRouterGeneration(0.1)));
@@ -116,6 +119,8 @@ describe("settling a charge", () => {
   });
 
   it("sends a stopped request's $ai_generation once, with OpenRouter's tokens and what it was charged", async () => {
+    // A deployment with a PostHog key: one without schedules no events.
+    vi.stubEnv("POSTHOG_KEY", "phc_test");
     vi.stubGlobal("fetch", fakeAutumnFetch(openRouterGeneration(0.01)));
     const t = convexTest(schema);
     const { userId } = await seedChat(t, 1_000);

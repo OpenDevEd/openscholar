@@ -103,6 +103,26 @@ describe("analytics.capture", () => {
     }
   });
 
+  it("keeps the codes of what everyone else did and exported, and drops the IDs of what they did it to", async () => {
+    vi.stubEnv("POSTHOG_KEY", "phc_test");
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status: 1 })));
+    vi.stubGlobal("fetch", fetchMock);
+    const t = convexTest(schema);
+    await addUser(t, "user_unanswered");
+    const codes = { export: "screening_papers", format: "bibtex", delivery: "email", subset: "include", activity_parts: ["reviewers"], settings_changed: ["criteria"], vote_result: "exclude", reviewer_kind: "model", invite_role: "member", resume_source: "manual" };
+    const sent = [
+      { event: "export_completed", properties: { ...codes, files: 2 } },
+      { event: "screening_settings_changed", properties: { item_id: "job_1", count: 1 } },
+    ];
+
+    await t.action(internal.lib.analytics.capture, { events: sent.map(({ event, properties }) => ({ distinctId: "user_unanswered", event, properties: JSON.stringify(properties), timestamp: 1 })) });
+
+    const [exported, changed] = await sentEvents(fetchMock);
+    expect(exported.properties).toMatchObject({ ...codes, files: 2 });
+    expect(changed.properties).toMatchObject({ count: 1 });
+    expect(changed.properties).not.toHaveProperty("item_id");
+  });
+
   it("takes a new banner answer as it comes, and at sign-in lets a rejection hold over an older acceptance", async () => {
     const t = convexTest(schema);
     const person = t.withIdentity({ subject: "user_a" });
@@ -128,6 +148,8 @@ describe("analytics.capture", () => {
   });
 
   it("records a sign-up, a first payment and a change of plan, each once", async () => {
+    // A deployment with a PostHog key: one without schedules no events.
+    vi.stubEnv("POSTHOG_KEY", "phc_test");
     const t = convexTest(schema);
     const person = t.withIdentity({ subject: "user_a" });
     await person.mutation(api.users.mutations.ensureUser, {});

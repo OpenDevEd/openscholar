@@ -13,6 +13,7 @@ import { requireAppUrl } from "../lib/env";
 import { MAX_ORGANIZATION_MEMBERS } from "../lib/queryBounds";
 import { FREE_MEMBERS, INVITES_AT_ONCE } from "../../lib/billing/plans";
 import { setSeats } from "../billing/seats";
+import { captureUserLater, doerOf } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { notSent } from "../files/sent";
 import { refuseApps, requireActionAuth } from "../lib/auth";
@@ -116,7 +117,8 @@ export const createAction = defineChangingAction({
   spendsCredits: false,
   outsideEffect: true,
   undoable: false,
-  run: async (ctx, { userId, workspaceId }, { name }): Promise<{ workspaceId: Id<"workspaces">; slug: string }> => {
+  run: async (ctx, actor, { name }): Promise<{ workspaceId: Id<"workspaces">; slug: string }> => {
+    const { userId, workspaceId } = actor;
     const key = clerkSecretKey();
     const { clerkUserId }: Context = await ctx.runQuery(internal.organizations.read.context, { userId, workspaceId });
     // While seats aren't on sale it takes its members from the start: Clerk's default would refuse an invitation before its first sync.
@@ -135,6 +137,7 @@ export const createAction = defineChangingAction({
     }
     const made: { workspaceId: Id<"workspaces">; slug: string } | null = await ctx.runQuery(internal.organizations.read.workspaceOf, { clerkOrganizationId: organization.id });
     if (!made) throw new Error("The organization Clerk made isn't kept");
+    await captureUserLater(ctx, doerOf(actor), "organization_created", { seat_billing: seatBilling });
     return made;
   },
 });
@@ -186,7 +189,9 @@ export const inviteAction = defineChangingAction({
       const confirm = await setSeats(ctx, actor.workspaceId, counted!.seats + short);
       if (confirm) throw createError("BILLING_PAYMENT_ACTION_REQUIRED", "The bank asks to confirm this charge. Confirm it, then send the invitation again.", { url: confirm });
     }
-    return { invited: await sendInvitations(ctx, key, actor.workspaceId, clerkUserId, organization, fresh, clerkRole(role)) };
+    const invited = await sendInvitations(ctx, key, actor.workspaceId, clerkUserId, organization, fresh, clerkRole(role));
+    await captureUserLater(ctx, doerOf(actor), "organization_members_invited", { count: invited, invite_role: role, seats_added: short > 0 && addSeat === true });
+    return { invited };
   },
 });
 
@@ -359,6 +364,7 @@ export const removeMemberAction = defineChangingAction({
   run: async (ctx, actor, { memberId }) => {
     if (actor.role !== "admin") throw createError("FORBIDDEN", "Only an admin of the organization removes its members.");
     await endMembership(ctx, actor, memberId);
+    await captureUserLater(ctx, doerOf(actor), "organization_member_removed");
     return null;
   },
 });
@@ -375,6 +381,7 @@ export const leaveAction = defineChangingAction({
   undoable: false,
   run: async (ctx, actor) => {
     await endMembership(ctx, actor, actor.userId);
+    await captureUserLater(ctx, doerOf(actor), "organization_left");
     return null;
   },
 });
@@ -435,6 +442,7 @@ export const deleteOrganizationAction = defineChangingAction({
     }
     // Clerk has deleted it: it's closed here before anything else can fail.
     await ctx.runMutation(internal.organizations.read.deletedInClerk, { organizationId: organization.organizationId });
+    await captureUserLater(ctx, doerOf(actor), "organization_deleted");
     try {
       await keep(ctx, key, "organization.deleted", { id: organization.clerkOrganizationId }, sentAt);
     } catch (error) {

@@ -781,7 +781,7 @@ export const changeAction = defineUserMutation({
       const after = await findSearch(ctx, workspaceId, note.id);
       // Answers are kept apart from the search, so its revision doesn't move with them.
       if (after && (note.happened === "answered" || !before || changedSearch(before.data, after.data))) {
-        await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant" }, note);
+        await noteActivity(ctx, { workspaceId, by: userId, viaAssistant: author === "assistant", viaConnection: actor.accessCall !== undefined }, note);
       }
     }
     return undo ? { undo: { path: "research/records:change" as const, args: { command: undo } } } : {};

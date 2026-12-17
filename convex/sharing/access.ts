@@ -55,14 +55,14 @@ export async function holds(ctx: Read, shared: Shared, person: Doc<"users">) {
 export const listedBy = (shared: Shared) => (shared.lastMessageAt === undefined ? {} : { lastMessageAt: shared.lastMessageAt });
 
 /** Writes to an item's Activity that `by` shared it with someone, named as given. */
-export const noteShared = async (ctx: Pick<MutationCtx, "db">, shared: Shared, by: Pick<Acting, "userId" | "author">, withWhom: string) => {
+export const noteShared = async (ctx: Pick<MutationCtx, "db" | "scheduler">, shared: Shared, by: Pick<Acting, "userId" | "author">, withWhom: string) => {
   // A chat keeps no activity.
   if (shared.kind === "chat") return;
   await noteActivity(ctx, { workspaceId: shared.workspaceId, by: by.userId, viaAssistant: by.author === "assistant" }, { kind: shared.kind, id: shared.pageId ?? shared.id, happened: "shared", detail: withWhom });
 };
 
 /** Writes to an item's Activity that `by` took it back from someone, or took back the invitation to them, named as given. */
-export const noteUnshared = async (ctx: Pick<MutationCtx, "db">, shared: Shared, by: Pick<Acting, "userId" | "author">, fromWhom: string) => {
+export const noteUnshared = async (ctx: Pick<MutationCtx, "db" | "scheduler">, shared: Shared, by: Pick<Acting, "userId" | "author">, fromWhom: string) => {
   if (shared.kind === "chat") return;
   await noteActivity(ctx, { workspaceId: shared.workspaceId, by: by.userId, viaAssistant: by.author === "assistant" }, { kind: shared.kind, id: shared.pageId ?? shared.id, happened: "unshared", detail: fromWhom });
 };

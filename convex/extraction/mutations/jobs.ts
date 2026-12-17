@@ -15,6 +15,7 @@ import { extractionPricing, extractionStamp } from "../../ai/serverModel";
 import { rateLimit } from "../../lib/rateLimit";
 import { createError } from "../../lib/errors";
 import { noteActivity } from "../../activity/notes";
+import { captureForLater, doerOf } from "../../lib/analyticsEvents";
 import { assertBucketWithinLimits } from "../bucket/limits";
 import { planLimit } from "../../billing/accounts";
 import { capReached, spendingRoom } from "../../billing/memberCaps";
@@ -312,7 +313,7 @@ export const cancelExtractionAction = defineUserMutation({
     await ctx.scheduler.runAfter(0, internal.paperSets.libraryKeys.drop, { job: args.jobId });
     // Its papers no longer count against the person's limit; their other jobs start in it.
     await refillWorkspace(ctx, job.workspaceId);
-    await noteActivity(ctx, { workspaceId: job.workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant" }, { kind: "extraction", id: args.jobId, happened: "stopped" });
+    await noteActivity(ctx, { workspaceId: job.workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant", viaConnection: actor.accessCall !== undefined }, { kind: "extraction", id: args.jobId, happened: "stopped" });
 
     // Any in-flight paper action sees the cancelled job on its next
     // status check and returns without persisting.
@@ -340,6 +341,8 @@ export const deleteExtractionAction = defineUserMutation({
     // Schedule the cascade delete as an independent mutation to avoid
     // transaction limits on a large job's child tables.
     await ctx.scheduler.runAfter(0, internal.extraction.mutations.internal.admin.deleteExtractionInternal, { jobId: args.jobId });
+    // Gone with its Activity, so counted here.
+    await captureForLater(ctx, doerOf(actor, actor.workspaceId), "extraction_job_deleted", { item_id: args.jobId });
     return null;
   },
 });
