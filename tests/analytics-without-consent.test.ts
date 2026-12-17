@@ -98,4 +98,9 @@ describe("analytics without consent, names from a fixed list", () => {
       utm_campaign: "launch-2026",
     });
   });
+
+  it("counts an export by what it took out, the format and how it left", () => {
+    const reduced = reduceWithoutConsent(event("export_completed", { $cookieless_mode: true, export: "screening_papers", format: "csv", delivery: "download", subset: "include", count: 12 }));
+    expect(reduced?.properties).toEqual({ $cookieless_mode: true, export: "screening_papers", format: "csv", delivery: "download", subset: "include", count: 12 });
+  });
 });

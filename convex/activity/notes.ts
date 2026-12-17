@@ -34,15 +34,19 @@ export function activityEvent(note: Noted) {
     properties: {
       item_id: note.id,
       ...(note.count === undefined ? {} : { count: note.count }),
-      ...(note.more?.length ? { parts: note.more.map((line) => line.code) } : {}),
+      ...(note.more?.length ? { activity_parts: note.more.map((line) => line.code) } : {}),
       ...counts,
       ...note.properties,
     },
   };
 }
 
-/** Writes the rows for what a change did, as `by` in `workspaceId`, and counts each in analytics once the change is kept. */
-export async function noteActivity(ctx: Pick<MutationCtx, "db" | "scheduler">, who: { workspaceId: Id<"workspaces">; by: Id<"users">; viaAssistant: boolean }, notes: Noted | Noted[] | null | undefined) {
+/**
+ * Writes the rows for what a change did, as `by` in `workspaceId`, and counts each in analytics once the change is kept.
+ * `viaConnection`: an outside agent's connection made it, which the row shows as the assistant's and analytics apart.
+ * `automatic`: nobody made it, as a scheduled check, so analytics counts it under no person.
+ */
+export async function noteActivity(ctx: Pick<MutationCtx, "db" | "scheduler">, who: { workspaceId: Id<"workspaces">; by: Id<"users">; viaAssistant: boolean; viaConnection?: boolean; automatic?: boolean }, notes: Noted | Noted[] | null | undefined) {
   const all = [notes ?? []].flat();
   for (const note of all) {
     await ctx.db.insert("activity", {
@@ -58,5 +62,5 @@ export async function noteActivity(ctx: Pick<MutationCtx, "db" | "scheduler">, w
       ...(note.more?.length ? { more: note.more.slice(0, MORE_MAX).map((line) => ({ ...line, ...(line.detail ? { detail: [...line.detail].slice(0, DETAIL_MAX).join("") } : {}) })) } : {}),
     });
   }
-  await captureLater(ctx, await eventsFor(ctx, { userId: who.by, workspaceId: who.workspaceId, viaAssistant: who.viaAssistant }, all.map(activityEvent)));
+  await captureLater(ctx, await eventsFor(ctx, { userId: who.by, workspaceId: who.workspaceId, viaAssistant: who.viaAssistant && !who.viaConnection, viaConnection: who.viaConnection, automatic: who.automatic }, all.map(activityEvent)));
 }

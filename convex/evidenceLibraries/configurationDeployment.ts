@@ -4,6 +4,7 @@ import {
   requireUnchangedPublicationProviders,
   zenodoOwnerOfSource,
 } from "./publicationProviders";
+import { captureLater, UNNAMED_ACCOUNT } from "../lib/analyticsEvents";
 import { noteLive, publishesSettings } from "./directory";
 import { publicationPayloadValidator } from "./publicationValidators";
 import { internal } from "../_generated/api";
@@ -1466,6 +1467,11 @@ export const completeConfigurationDeployment = internalMutation({
     });
     // Its directory card follows the version it now runs.
     await noteLive(ctx, deployment.library, deployment.revision._id, now, publishesSettings(deployment.operation));
+    // An owner's settings, live now: counted here, once they are, never when they were only sent. A software update
+    // or an address changed straight away carries no activation of theirs.
+    if (deployment.operation.activationEditVersion !== undefined) {
+      await captureLater(ctx, [{ distinctId: deployment.operation.requestedByClerkUserId ?? UNNAMED_ACCOUNT, event: "community_settings_published", properties: { item_id: deployment.library._id, domain_change: Boolean(deployment.operation.domainChange) }, timestamp: now }]);
+    }
     // A custom domain change finishes here, and only here.
     const domainChange = deployment.operation.domainChange;
     let domainsToActivate: Id<"evidenceLibraryDomains">[] = [];

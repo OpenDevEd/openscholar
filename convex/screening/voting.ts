@@ -6,7 +6,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { captureForLater } from "../lib/analyticsEvents";
+import { captureForLater, doerOf } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { sharedMutation, type Calling } from "../lib/userActions";
 import { givenReason, NAMED_REASONS, NO_REASON, type Answer } from "../../lib/screening/rules";
@@ -84,7 +84,7 @@ async function cast(ctx: MutationCtx, { job, reviewer }: { job: Doc<"screeningJo
  */
 async function countVotes(ctx: MutationCtx, actor: Calling, job: Doc<"screeningJobs">, { decision, answers, note, answered, onlyAt }: { decision: "include" | "maybe" | "exclude" | null; answers?: unknown; note?: string; answered?: unknown; onlyAt?: number }, count: number, selection = false) {
   const event = answered ? "screening_vote_answer_changed" : decision ? "screening_vote_cast" : "screening_vote_taken_back";
-  await captureForLater(ctx, { ...actor, workspaceId: job.workspaceId, viaConnection: actor.delegated }, event, { item_id: job._id, count, selection, undo: onlyAt !== undefined, ...(decision && !answered ? { result: decision, with_note: Boolean(note?.trim()), with_answers: Boolean(answers && Object.keys(answers).length) } : {}) });
+  await captureForLater(ctx, doerOf(actor, job.workspaceId), event, { item_id: job._id, count, selection, undo: onlyAt !== undefined, ...(decision && !answered ? { vote_result: decision, with_note: Boolean(note?.trim()), with_answers: Boolean(answers && Object.keys(answers).length) } : {}) });
 }
 
 /**
@@ -178,7 +178,8 @@ export const { browser: resolve, delegated: resolveForAccess } = sharedMutation(
     await ctx.db.patch("screeningResults", paperId, { resolved: decision ? { decision, by: actor.userId, at, ...(note?.trim() ? { note: note.trim() } : {}), ...(decision === "exclude" && reason ? { reason } : {}) } : undefined });
     await stamp(ctx, paperId);
     await bookkeepLater(ctx);
-    await captureForLater(ctx, { ...actor, workspaceId: job.workspaceId, viaConnection: actor.delegated }, decision ? "screening_conflict_resolved" : "screening_resolution_taken_back", { item_id: jobId, undo: onlyAt !== undefined, ...(decision ? { result: decision, with_note: Boolean(note?.trim()) } : {}) });
+    // Taking back a settlement that was never made changed nothing, and isn't counted.
+    if (decision || paper.resolved) await captureForLater(ctx, doerOf(actor, job.workspaceId), decision ? "screening_conflict_resolved" : "screening_resolution_taken_back", { item_id: jobId, undo: onlyAt !== undefined, ...(decision ? { vote_result: decision, with_note: Boolean(note?.trim()) } : {}) });
     return at;
   },
 });

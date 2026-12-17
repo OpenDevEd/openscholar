@@ -9,6 +9,7 @@ import {
   type ServerAIGenerationParams,
 } from "../../lib/posthog-ai-shared";
 import type { AIProvider } from "../../lib/types/ai.types";
+import type { ExportEvent } from "../../lib/export-events";
 
 export const analyticsEventValidator = v.object({
   distinctId: v.string(),
@@ -25,10 +26,11 @@ export const UNNAMED_ACCOUNT = "no-analytics-consent";
 const LEADS_TO_ACCOUNT = new Set(["$ai_session_id", "$ai_trace_id", "credits_remaining"]);
 /**
  * Text we write ourselves from a short list, so it's safe in a total: besides the plan and the feature, the codes of the
- * lines under an Activity row (`parts`), a vote's result, which kind of reviewer was added, the role people were invited
- * as, and what resumed an extraction.
+ * lines under an Activity row, the parts of a screening's settings changed, a vote's result, which kind of reviewer was
+ * added, the role people were invited as, what resumed an extraction, and what an export took out, as what and how
+ * (lib/export-events.ts). Each name is its event's own, so no other event's text passes under it.
  */
-const KNOWN_TEXT = new Set(["feature", "plan", "from_plan", "to_plan", "workspace_kind", "parts", "result", "reviewer_kind", "role", "source"]);
+const KNOWN_TEXT = new Set(["feature", "plan", "from_plan", "to_plan", "workspace_kind", "activity_parts", "settings_changed", "vote_result", "reviewer_kind", "invite_role", "resume_source", "export", "format", "delivery", "subset"]);
 
 /**
  * An event from someone who hasn't accepted analytics: it keeps cost, tokens, timings, the feature and the plan, for
@@ -57,18 +59,32 @@ export async function captureLater(
     .catch((error) => console.error("[analytics] scheduling events failed", { events: events.length, error }));
 }
 
-/** Who did something, where, and whether the assistant or an outside agent's connection did it for them. */
-export type Doer = { userId: Id<"users">; workspaceId?: Id<"workspaces">; viaAssistant?: boolean; viaConnection?: boolean };
+/**
+ * Who did something, where, and how: themselves, through the assistant, or through an outside agent's connection. An
+ * `automatic` change, such as a scheduled check, is the system's: it is counted under no person, so it never makes the
+ * person it was for look active.
+ */
+export type Doer = { userId: Id<"users">; workspaceId?: Id<"workspaces">; viaAssistant?: boolean; viaConnection?: boolean; automatic?: boolean };
 
-/** One event for what someone did, as PostHog knows them (their Clerk ID), with the kind of workspace they did it in. */
-export async function eventsFor(ctx: Pick<MutationCtx, "db">, { userId, workspaceId, viaAssistant, viaConnection }: Doer, events: Array<{ event: string; properties?: Record<string, unknown> }>): Promise<AnalyticsEvent[]> {
+/**
+ * The doer of a change from whoever its function runs as: a page's or a connection's caller (`delegated`, or the call
+ * of a connection it carries, `accessCall`), or the assistant (`author`). A connection's call reaches the assistant's
+ * twin of an action, so it is a connection's whatever author it carries. Every event counts it this one way.
+ */
+export function doerOf(actor: { userId: Id<"users">; author?: "user" | "assistant"; delegated?: true; accessCall?: unknown }, workspaceId?: Id<"workspaces">): Doer {
+  const viaConnection = actor.delegated === true || actor.accessCall !== undefined;
+  return { userId: actor.userId, ...(workspaceId ? { workspaceId } : {}), viaConnection, viaAssistant: !viaConnection && actor.author === "assistant" };
+}
+
+/** Events for what someone did, as PostHog knows them (their Clerk ID), with the kind of workspace they did it in and how. */
+export async function eventsFor(ctx: Pick<MutationCtx, "db">, { userId, workspaceId, viaAssistant, viaConnection, automatic }: Doer, events: Array<{ event: string; properties?: Record<string, unknown> }>): Promise<AnalyticsEvent[]> {
   if (!events.length || !process.env.POSTHOG_KEY) return [];
-  const [user, workspace] = await Promise.all([ctx.db.get("users", userId), workspaceId ? ctx.db.get("workspaces", workspaceId) : null]);
+  const [user, workspace] = await Promise.all([automatic ? null : ctx.db.get("users", userId), workspaceId ? ctx.db.get("workspaces", workspaceId) : null]);
   const timestamp = Date.now();
   return events.map(({ event, properties }) => ({
     distinctId: user?.clerkId ?? UNNAMED_ACCOUNT,
     event,
-    properties: { ...properties, ...(workspace ? { workspace_kind: workspace.kind } : {}), via_assistant: viaAssistant === true, via_connection: viaConnection === true },
+    properties: { ...properties, ...(workspace ? { workspace_kind: workspace.kind } : {}), via_assistant: viaAssistant === true, via_connection: viaConnection === true, ...(automatic ? { automatic: true } : {}) },
     timestamp,
   }));
 }
@@ -78,11 +94,22 @@ export async function captureForLater(ctx: Pick<MutationCtx, "db" | "scheduler">
   await captureLater(ctx, await eventsFor(ctx, doer, [{ event, properties }]));
 }
 
-/** Schedules one event for what `userId` did in an action, which has no database of its own to read who they are from. */
-export async function captureUserLater(ctx: Pick<ActionCtx, "scheduler" | "runQuery">, userId: Id<"users">, event: string, properties: Record<string, unknown> = {}) {
-  if (!process.env.POSTHOG_KEY) return;
+/** Schedules one event for what someone did in an action, which has no database of its own to read who they are from. */
+export async function captureUserLater(ctx: Pick<ActionCtx, "scheduler" | "runQuery">, doer: Doer, event: string, properties: Record<string, unknown> = {}) {
+  await captureAllLater(ctx, doer, event, [properties]);
+}
+
+/** Schedules one event of the same name for each of `many`, from an action run as `doer`. */
+export async function captureAllLater(ctx: Pick<ActionCtx, "scheduler" | "runQuery">, { userId, viaAssistant, viaConnection }: Doer, event: string, many: Array<Record<string, unknown>>) {
+  if (!many.length || !process.env.POSTHOG_KEY) return;
   const user = await ctx.runQuery(internal.users.internal.getUserById, { userId }).catch(() => null);
-  await captureLater(ctx, [{ distinctId: user?.clerkId ?? UNNAMED_ACCOUNT, event, properties: { via_assistant: false, via_connection: false, ...properties }, timestamp: Date.now() }]);
+  const distinctId = user?.clerkId ?? UNNAMED_ACCOUNT;
+  await captureLater(ctx, many.map((properties) => ({ distinctId, event, properties: { ...properties, via_assistant: viaAssistant === true, via_connection: viaConnection === true }, timestamp: Date.now() })));
+}
+
+/** Schedules an `export_completed` for each file the server wrote or emailed (lib/export-events.ts). */
+export async function captureExportsLater(ctx: Pick<ActionCtx, "scheduler" | "runQuery">, doer: Doer, exports: ExportEvent[]) {
+  await captureAllLater(ctx, doer, "export_completed", exports);
 }
 
 /** Schedules one `$ai_generation` event. */

@@ -316,7 +316,7 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
     })() : []),
     ...plan.leaving.flatMap(({ discard }) => (discard ? [{ code: "votesDiscarded" }] : [])),
   ];
-  await logChange(ctx, actor, job, "settings", { more });
+  await logChange(ctx, actor, job, "settings", { more, properties: { settings_changed: partsOf(change) } });
   return null;
 }
 

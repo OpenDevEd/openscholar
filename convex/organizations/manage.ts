@@ -13,7 +13,7 @@ import { requireAppUrl } from "../lib/env";
 import { MAX_ORGANIZATION_MEMBERS } from "../lib/queryBounds";
 import { FREE_MEMBERS, INVITES_AT_ONCE } from "../../lib/billing/plans";
 import { setSeats } from "../billing/seats";
-import { captureLater, captureUserLater } from "../lib/analyticsEvents";
+import { captureUserLater, doerOf } from "../lib/analyticsEvents";
 import { createError } from "../lib/errors";
 import { notSent } from "../files/sent";
 import { refuseApps, requireActionAuth } from "../lib/auth";
@@ -117,7 +117,8 @@ export const createAction = defineChangingAction({
   spendsCredits: false,
   outsideEffect: true,
   undoable: false,
-  run: async (ctx, { userId, workspaceId }, { name }): Promise<{ workspaceId: Id<"workspaces">; slug: string }> => {
+  run: async (ctx, actor, { name }): Promise<{ workspaceId: Id<"workspaces">; slug: string }> => {
+    const { userId, workspaceId } = actor;
     const key = clerkSecretKey();
     const { clerkUserId }: Context = await ctx.runQuery(internal.organizations.read.context, { userId, workspaceId });
     // While seats aren't on sale it takes its members from the start: Clerk's default would refuse an invitation before its first sync.
@@ -136,7 +137,7 @@ export const createAction = defineChangingAction({
     }
     const made: { workspaceId: Id<"workspaces">; slug: string } | null = await ctx.runQuery(internal.organizations.read.workspaceOf, { clerkOrganizationId: organization.id });
     if (!made) throw new Error("The organization Clerk made isn't kept");
-    await captureLater(ctx, [{ distinctId: clerkUserId, event: "organization_created", properties: { seat_billing: seatBilling }, timestamp: Date.now() }]);
+    await captureUserLater(ctx, doerOf(actor), "organization_created", { seat_billing: seatBilling });
     return made;
   },
 });
@@ -189,7 +190,7 @@ export const inviteAction = defineChangingAction({
       if (confirm) throw createError("BILLING_PAYMENT_ACTION_REQUIRED", "The bank asks to confirm this charge. Confirm it, then send the invitation again.", { url: confirm });
     }
     const invited = await sendInvitations(ctx, key, actor.workspaceId, clerkUserId, organization, fresh, clerkRole(role));
-    await captureLater(ctx, [{ distinctId: clerkUserId, event: "organization_members_invited", properties: { count: invited, role, seats_added: short > 0 && addSeat === true, via_assistant: actor.author === "assistant" }, timestamp: Date.now() }]);
+    await captureUserLater(ctx, doerOf(actor), "organization_members_invited", { count: invited, invite_role: role, seats_added: short > 0 && addSeat === true });
     return { invited };
   },
 });
@@ -363,7 +364,7 @@ export const removeMemberAction = defineChangingAction({
   run: async (ctx, actor, { memberId }) => {
     if (actor.role !== "admin") throw createError("FORBIDDEN", "Only an admin of the organization removes its members.");
     await endMembership(ctx, actor, memberId);
-    await captureUserLater(ctx, actor.userId, "organization_member_removed", { via_assistant: actor.author === "assistant" });
+    await captureUserLater(ctx, doerOf(actor), "organization_member_removed");
     return null;
   },
 });
@@ -380,7 +381,7 @@ export const leaveAction = defineChangingAction({
   undoable: false,
   run: async (ctx, actor) => {
     await endMembership(ctx, actor, actor.userId);
-    await captureUserLater(ctx, actor.userId, "organization_left", { via_assistant: actor.author === "assistant" });
+    await captureUserLater(ctx, doerOf(actor), "organization_left");
     return null;
   },
 });
@@ -441,7 +442,7 @@ export const deleteOrganizationAction = defineChangingAction({
     }
     // Clerk has deleted it: it's closed here before anything else can fail.
     await ctx.runMutation(internal.organizations.read.deletedInClerk, { organizationId: organization.organizationId });
-    await captureUserLater(ctx, actor.userId, "organization_deleted", { via_assistant: actor.author === "assistant" });
+    await captureUserLater(ctx, doerOf(actor), "organization_deleted");
     try {
       await keep(ctx, key, "organization.deleted", { id: organization.clerkOrganizationId }, sentAt);
     } catch (error) {

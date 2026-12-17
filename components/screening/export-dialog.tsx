@@ -42,7 +42,8 @@ import { useWords } from "./words";
 
 import type { ExportTab } from "./dialogs";
 import { isEmail } from "@/lib/emails/address";
-import { trackExport, type Exported, type ExportFormat } from "@/lib/posthog-exports";
+import { trackExport } from "@/lib/posthog-exports";
+import type { ExportFormat, ExportSubset, ScreeningFile } from "@/lib/export-events";
 /** Which papers the first tab takes out: the ones with one result, every paper, or the person's own includes. */
 const GROUPS = [...RESULTS, "all", "mine"] as const;
 type Group = (typeof GROUPS)[number];
@@ -52,7 +53,7 @@ const GROUP_FILE: Record<Group, string> = { include: "included", maybe: "maybe",
 const VOTE_COLUMNS = ["paper", "reviewer", "vote", "reason", "note", "result", "voted"] as const;
 
 /** What a file of the dialog is to analytics: what it takes out, in which format, and which papers or votes. */
-type Tracked = { export: Exported; format: ExportFormat; subset?: string };
+type Tracked = { export: ScreeningFile; format: ExportFormat; subset?: ExportSubset };
 
 /** The paragraph on the Methods tab, which a refused copy selects for copying by hand. */
 const METHODS_ID = "screening-methods-paragraph";
@@ -419,6 +420,7 @@ function SendFiles({ jobId, files }: { jobId: string; files: Array<{ format: str
       // Files too large for one email together are said to be before they go: the server would refuse them, or the request never reach it.
       if (new TextEncoder().encode(JSON.stringify(made)).length > EMAILED_FILES_BYTES) return void showStyledToast("error", t("send.tooLarge", { count: made.length }));
       await sendFiles({ jobId: jobId as Id<"screeningJobs">, to: to.trim(), files: made, ...(note.trim() ? { note: note.trim() } : {}) });
+      // A connection's email is counted by the server (convex/screening/sending.ts), and the page's here.
       for (const one of chosen) trackExport({ ...one.what, delivery: "email", files: made.length });
       toast(t("send.sent", { to: to.trim(), count: made.length }));
       setOpen(false);

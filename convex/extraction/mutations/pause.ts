@@ -58,7 +58,7 @@ export const pauseExtractionAction = defineUserMutation({
     });
     // Noted here rather than by the entry's `activity`, which can't read the job: analytics counts how far it had come.
     const { processed } = await readJobCounters(ctx, jobId);
-    await noteActivity(ctx, { workspaceId: job.workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant" }, { kind: "extraction", id: jobId, happened: "paused", properties: { duration_so_far_ms: Date.now() - job.createdAt, processed_papers: processed } });
+    await noteActivity(ctx, { workspaceId: job.workspaceId, by: actor.userId, viaAssistant: actor.author === "assistant", viaConnection: actor.accessCall !== undefined }, { kind: "extraction", id: jobId, happened: "paused", properties: { duration_so_far_ms: Date.now() - job.createdAt, processed_papers: processed } });
     return { paused: true, undo: { path: "extraction/mutations/resume:resumeExtraction" as const, args: { jobId } } };
   },
 });

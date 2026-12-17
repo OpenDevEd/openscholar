@@ -1,4 +1,4 @@
-import { captureForLater, captureLater } from "../lib/analyticsEvents";
+import { captureForLater } from "../lib/analyticsEvents";
 import { hasPublicationProviderChanges } from "./publicationProviders";
 import { modelBySlug } from "../models/catalog";
 import { readTopicsEnabled } from "./activeTopics";
@@ -687,8 +687,6 @@ export async function activateEvidenceLibraryConfiguration(
     if (completed) return completed;
     nextDraftEditVersion(draft.editVersion, args.expectedEditVersion);
   }
-  // A live community's settings put live; its first launch is counted when its setup succeeds (./setupOperation.ts).
-  if (access.library.state === "active") await captureLater(ctx, [{ distinctId: access.clerkUserId, event: "community_settings_published", properties: { item_id: args.libraryId }, timestamp: Date.now() }]);
   const loaded = await loadDraftConfigurationSnapshot(ctx, draft._id, {
     requireComplete: false,
   });

@@ -17,11 +17,15 @@ import { nameOf } from "./dealing";
 import { EMAILED_FILES_BYTES } from "../../lib/export";
 import { screeningPath } from "../../lib/screening/links";
 import { isEmail } from "../../lib/emails/address";
+import { EXPORT_SUBSETS, FORMAT_BY_ENDING, SCREENING_FILES } from "../../lib/export-events";
+import { captureExportsLater, doerOf } from "../lib/analyticsEvents";
 
 /** Files one email carries at most, and how long a note may be. How large they may be together is `EMAILED_FILES_BYTES`. */
 const FILES_MAX = 6;
 const NOTE_MAX = 2_000;
-const fileValidator = v.object({ name: v.string(), type: v.string(), body: v.string(), base64: v.optional(v.boolean()) });
+/** Which of Export's files it is, for counting what is sent (lib/export-events.ts). */
+const sentValidator = v.object({ export: v.union(...SCREENING_FILES.map((one) => v.literal(one))), subset: v.optional(v.union(...EXPORT_SUBSETS.map((one) => v.literal(one)))) });
+const fileValidator = v.object({ name: v.string(), type: v.string(), body: v.string(), base64: v.optional(v.boolean()), what: v.optional(sentValidator) });
 /** The files Export makes, by their ending: nothing else goes out under Openscholar's name. Only a PNG comes as bytes, in base64. */
 const KINDS: Record<string, string> = { csv: "text/csv", bib: "application/x-bibtex", ris: "application/x-research-info-systems", json: "application/json", svg: "image/svg+xml", png: "image/png", txt: "text/plain" };
 const exported = (one: { name: string; type: string; base64?: boolean }) => { const ending = one.name.split(".").pop()?.toLowerCase() ?? ""; return KINDS[ending] === one.type && Boolean(one.base64) === (ending === "png"); };
@@ -34,7 +38,7 @@ export const { browser: sendFiles, delegated: sendFilesForAccess } = sharedActio
     path: "screening/sending:sendFiles",
     description:
       "Emails files about a screening to one person, from Openscholar in the person's name and with their address to reply to: its papers or its figures as you have written them out, for someone who wants them outside Openscholar. `to` is one email address, and `note` up to 2,000 characters shown above the files. " +
-      "Each of `files` is { name, type, body }, 1 to 6 of them and 4 MB together: CSV (text/csv), BibTeX (.bib, application/x-bibtex), RIS (application/x-research-info-systems), JSON (application/json), SVG (image/svg+xml), plain text (.txt, text/plain), or a PNG (image/png) with `body` in base64 and `base64` true. Each `name` ends as its type does. " +
+      "Each of `files` is { name, type, body }, 1 to 6 of them and 4 MB together: CSV (text/csv), BibTeX (.bib, application/x-bibtex), RIS (application/x-research-info-systems), JSON (application/json), SVG (image/svg+xml), plain text (.txt, text/plain), or a PNG (image/png) with `body` in base64 and `base64` true. Each `name` ends as its type does. Say which file each is in `what`: { export } as screening_papers, screening_votes, screening_flow, screening_record or screening_methods, and for papers or votes the `subset` they are (include, maybe, exclude, conflict, waiting or all papers; all or one reviewer's votes). " +
       "The email links to the screening only where the person it goes to can open it. A person sends 20 such emails a day at most.",
     outsideEffect: true,
   },
@@ -51,6 +55,9 @@ export const { browser: sendFiles, delegated: sendFilesForAccess } = sharedActio
     const about: { name: string; path: string; by: string; replyTo?: string; opens: boolean } = await ctx.runQuery(internal.screening.sending.about, { jobId, userId: actor.userId, workspaceId: actor.workspaceId, to: address });
     await ctx.runMutation(internal.screening.sending.spend, { userId: actor.userId });
     await ctx.runAction(internal.screening.filesMail.send, { ...about, to: address, files: files.map((one) => ({ name: shortName(one.name), type: one.type, body: one.body, ...(one.base64 ? { base64: true } : {}) })), ...(note?.trim() ? { note: note.trim() } : {}) });
+    // The Export page counts its own emails, knowing which file each is. A connection says so in `what`.
+    const doer = doerOf(actor);
+    if (doer.viaConnection) await captureExportsLater(ctx, doer, files.map((one) => ({ export: one.what?.export ?? "screening_file", format: FORMAT_BY_ENDING[one.name.split(".").pop()!.toLowerCase()]!, delivery: "email", ...(one.what?.subset ? { subset: one.what.subset } : {}), files: files.length })));
     return null;
   },
 });

@@ -35,10 +35,11 @@ export type Code = keyof typeof CODES;
 export type Line = { code: string; count?: number; detail?: string };
 
 /**
- * Notes one change to a screening, as whoever made it, or for a scheduled one as whoever started the screening.
- * `properties` says more about it to analytics only, as which kind of reviewer was added.
+ * Notes one change to a screening, as whoever made it (through the assistant, or a connection: `delegated`), or for a
+ * scheduled one as whoever started the screening, which analytics counts as nobody's (`automatic`). `properties` says
+ * more about it to analytics only, as which kind of reviewer was added.
  */
-export async function logChange(ctx: Pick<MutationCtx, "db" | "scheduler">, by: { userId: Id<"users">; author?: "user" | "assistant" }, job: Pick<Doc<"screeningJobs">, "_id" | "workspaceId">, code: Code, about: { count?: number; detail?: string; more?: Line[]; properties?: Record<string, unknown> } = {}) {
+export async function logChange(ctx: Pick<MutationCtx, "db" | "scheduler">, by: { userId: Id<"users">; author?: "user" | "assistant"; delegated?: true; accessCall?: unknown; automatic?: true }, job: Pick<Doc<"screeningJobs">, "_id" | "workspaceId">, code: Code, about: { count?: number; detail?: string; more?: Line[]; properties?: Record<string, unknown> } = {}) {
   const [happened, event] = CODES[code];
-  await noteActivity(ctx, { workspaceId: job.workspaceId, by: by.userId, viaAssistant: by.author === "assistant" }, { kind: "screening", id: job._id, happened, code, event, ...(about.count === undefined ? {} : { count: about.count }), ...(about.detail ? { detail: about.detail } : {}), ...(about.more?.length ? { more: about.more } : {}), ...(about.properties ? { properties: about.properties } : {}) });
+  await noteActivity(ctx, { workspaceId: job.workspaceId, by: by.userId, viaAssistant: by.author === "assistant", viaConnection: by.delegated === true || by.accessCall !== undefined, automatic: by.automatic === true }, { kind: "screening", id: job._id, happened, code, event, ...(about.count === undefined ? {} : { count: about.count }), ...(about.detail ? { detail: about.detail } : {}), ...(about.more?.length ? { more: about.more } : {}), ...(about.properties ? { properties: about.properties } : {}) });
 }

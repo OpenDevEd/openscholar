@@ -3,7 +3,7 @@
  * message; its owners and editors accept them as a Creator or decline them with a reason, and both sides get an email.
  * One row a person and community (`libraryApplications`), replaced when they apply again, so a decline's wait outlives it.
  */
-import { captureForLater } from "../lib/analyticsEvents";
+import { captureForLater, doerOf } from "../lib/analyticsEvents";
 import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { internal } from "../_generated/api";
@@ -141,7 +141,7 @@ export const applyAction = defineUserMutation({
     const applicationId = existing?._id ?? (await ctx.db.insert("libraryApplications", values));
     if (existing) await ctx.db.replace("libraryApplications", existing._id, values);
     await ctx.scheduler.runAfter(0, internal.evidenceLibraries.applicationEmails.toReviewers, { applicationId });
-    await captureForLater(ctx, { ...actor, viaAssistant: actor.author === "assistant" }, "community_application_sent", { item_id: library._id, again: Boolean(existing) });
+    await captureForLater(ctx, doerOf(actor, actor.workspaceId), "community_application_sent", { item_id: library._id, again: Boolean(existing) });
     return applicationId;
   },
 });
@@ -351,7 +351,7 @@ export const acceptAction = defineUserMutation({
       if (invited) await ctx.db.patch("itemInvitations", invited._id, { state: "accepted" });
     }
     await ctx.db.patch("libraryApplications", application._id, { state: "accepted", listed: false, decidedAt: Date.now(), decidedBy: reviewer._id });
-    await captureForLater(ctx, { ...actor, viaAssistant: actor.author === "assistant" }, "community_application_accepted", { item_id: application.libraryId, waited_ms: Date.now() - application.createdAt });
+    await captureForLater(ctx, doerOf(actor, actor.workspaceId), "community_application_accepted", { item_id: application.libraryId, waited_ms: Date.now() - application.createdAt });
     await ctx.scheduler.runAfter(0, internal.evidenceLibraries.applicationEmails.toApplicant, { applicationId });
     return null;
   },
@@ -375,7 +375,7 @@ export const declineAction = defineUserMutation({
     if (application.state !== "waiting") throw createError("CONFLICT", "This application was answered already.");
     const why = reason === undefined ? "" : text(reason, "reason");
     await ctx.db.patch("libraryApplications", application._id, { state: "declined", listed: true, decidedAt: Date.now(), decidedBy: reviewer._id, ...(preset ? { reasonPreset: preset } : {}), ...(why ? { reason: why } : {}) });
-    await captureForLater(ctx, { ...actor, viaAssistant: actor.author === "assistant" }, "community_application_declined", { item_id: application.libraryId, waited_ms: Date.now() - application.createdAt, with_reason: Boolean(preset || why) });
+    await captureForLater(ctx, doerOf(actor, actor.workspaceId), "community_application_declined", { item_id: application.libraryId, waited_ms: Date.now() - application.createdAt, with_reason: Boolean(preset || why) });
     await ctx.scheduler.runAfter(0, internal.evidenceLibraries.applicationEmails.toApplicant, { applicationId });
     return null;
   },

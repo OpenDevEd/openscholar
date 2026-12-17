@@ -23,7 +23,7 @@ const ADDRESSES = ["$current_url", "$pathname", "$prev_pageview_pathname", "$ref
 const REQUIRED = new Set(["token", "distinct_id"]);
 /**
  * Text from a fixed list, never typed: where on a page something was clicked, what it led to, which campaign a
- * link of ours belongs to, and what an export took out, in which format and how (lib/posthog-exports.ts). Not
+ * link of ours belongs to, and what an export took out, in which format and how (lib/export-events.ts). Not
  * `utm_content` or `utm_term`, which a mailing can fill per recipient. A value that doesn't look like one of those
  * names is dropped like any other text.
  */

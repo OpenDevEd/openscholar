@@ -423,7 +423,7 @@ export const moveAction = defineUserMutation({
     // Chats and communities keep no activity.
     if (followed && kind !== "chat" && kind !== "community") {
       await ctx.scheduler.runAfter(0, internal.workspaces.move.moveActivity, { from: actor.workspaceId, item: itemKey(kind, id), ...followed });
-      await noteActivity(ctx, { workspaceId: to, by: actor.userId, viaAssistant: actor.author === "assistant" }, { kind, id, happened: "moved", detail: await workspaceName(ctx, actor.workspaceId) });
+      await noteActivity(ctx, { workspaceId: to, by: actor.userId, viaAssistant: actor.author === "assistant", viaConnection: actor.accessCall !== undefined }, { kind, id, happened: "moved", detail: await workspaceName(ctx, actor.workspaceId) });
     }
     return { to };
   },
