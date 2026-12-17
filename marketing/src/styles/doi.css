@@ -12,3 +12,8 @@
 .doi-dot.hollow { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
 /* The one tag. */
 .doi-tag { display: inline-flex; align-items: center; height: 24px; padding-inline: 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 400 var(--doi-t3)/1 var(--sans); color: #fff; white-space: nowrap; }
+/* A link down the page glides to its section, as on the home page. */
+@media (prefers-reduced-motion: no-preference) { html:not(.handing) { scroll-behavior: smooth; } }
+/* The page's white shows through the gap between sections (global.css, .strip). Where the last section before the
+   closing one is a night one, the closing section is drawn up to it, so that no white band parts the two. */
+main > .bleed:not(.close):not(:has(~ :not(script, style, .follow, .close))) ~ .close { margin-top: calc(var(--gap) * -1); }

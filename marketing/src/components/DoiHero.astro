@@ -1,68 +1,108 @@
 ---
 // How /publithons/ opens: its figure, the number of DOIs registered since January 2025, written across the page in
 // that many dots (scripts/doi-dots.ts). Each dot is one DOI in the colour of the organisation that registered it, and
-// they arrive in the order they were registered. The picture does the explaining, so the words are few: under the
-// figure are how far the opening has got, the page's other two figures, and the organisations by name with what each
-// registered. A name shows its dots alone, and following one (scripts/doi-follow.ts) keeps
-// them so. Without scripts the figure is plain type.
+// they arrive in the order they were registered. On a narrow screen the dots would be too small to see in the
+// figure's shape, so there it is type and they fill a field under it. The picture does the explaining, so the words
+// are few: under the figure are how far the opening has got, the page's other two figures, and the organisations by
+// name with what each registered. A name shows its dots alone, and following one (scripts/doi-follow.ts) keeps them
+// so. Only the figure is as wide as the bar above it; the words keep the page's own edges. Without scripts the
+// figure is plain type.
 import Arrow from "./Arrow.astro";
 import { AS_OF, BURUNDI, ORGS, PERIODS, PUBLITHONS, SINCE, TOTAL, num, say, span, utc } from "../data/publithons.mjs";
-const months = PERIODS.findIndex((p) => p.kind === "week");
-const DAY = 864e5, days = (p) => (utc(p.to) - utc(p.from)) / DAY + 1;
-const dots = { months, ids: [...ORGS.map((org) => org.id), BURUNDI.id], colors: [...ORGS.map((org) => org.color), BURUNDI.color], whole: `${say(SINCE, { day: "numeric", month: "long", year: "numeric" })} to ${say(AS_OF, { day: "numeric", month: "long", year: "numeric" })}`,
+const DAY = 864e5, days = (p) => (utc(p.to) - utc(p.from)) / DAY + 1, long = { day: "numeric", month: "long", year: "numeric" };
+const whole = `${say(SINCE, long)} to ${say(AS_OF, long)}`, all = [...ORGS, BURUNDI];
+// The field the dots fill on a narrow screen: as near square as divides the count into full rows, where it can be.
+let cols = Math.ceil(Math.sqrt(TOTAL)); while (TOTAL % cols && cols < Math.sqrt(TOTAL) * 1.25) cols++;
+if (TOTAL % cols) cols = Math.ceil(Math.sqrt(TOTAL * 1.1));
+const rows = Math.ceil(TOTAL / cols);
+const dots = { ids: all.map((org) => org.id), colors: all.map((org) => org.color), whole, cols, rows,
   periods: PERIODS.map((p) => ({ c: ORGS.map((org) => p.counts[org.id]), label: p.kind === "month" ? say(p.from, { month: "long", year: "numeric" }) : span(p.from, p.to < AS_OF ? p.to : AS_OF),
     b: Object.entries(BURUNDI.days).filter(([date]) => date >= p.from && date <= p.to).map(([date, n]) => [(utc(date) - utc(p.from)) / DAY / days(p), 1 / days(p), n]) })) };
-const key = [...ORGS.map((org) => ({ ...org, pick: true, sum: PERIODS.reduce((a, p) => a + p.counts[org.id], 0) })), { ...BURUNDI, sum: BURUNDI.total }];
-const stats = [[String(ORGS.length + 1), "organisations"], [String(PUBLITHONS), "publithons"]];
-// How wide the figure is in its own type, in ems (Ubuntu Medium: a digit, and the comma between thousands), so the
-// type can be sized to fill the column before any script has measured it.
-const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ? .24 : .575), 0);
+const key = all.map((org) => ({ ...org, sum: org === BURUNDI ? BURUNDI.total : PERIODS.reduce((a, p) => a + p.counts[org.id], 0) }));
+const stats = [[String(all.length), "organisations"], [String(PUBLITHONS), "publithons"]];
+// The figure's measure in its own type, Ubuntu Medium, in thousandths of an em: how far a digit and a comma advance,
+// the space each digit leaves to its left and to its right, how tall the digits stand and how far a comma hangs. The
+// type is sized from these to fill its column before any script has measured it, and the room the dots will take,
+// which fill the bar from edge to edge of the ink, is kept from the first paint.
+const DIGIT = 568, COMMA = 268, LEFT = [43, 90, 45, 48, 33, 57, 52, 53, 48, 43], RIGHT = [43, 173, 65, 63, 35, 62, 43, 52, 48, 51], TALL = 709, HANG = 161;
+const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ? COMMA : DIGIT), 0) / 1000;
+const ink = ems - (LEFT[+figure[0]] + RIGHT[+figure.at(-1)]) / 1000, hang = figure.includes(",") ? HANG : 15;
+const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT[+figure[0]] / 1000}em;--rise:${(TALL / 1000 / ink).toFixed(4)};--drop:${(hang / 1000 / ink).toFixed(4)};--tall:${TALL / 1000}em;--hang:${hang / 1000}em;--field:${(cols + .14).toFixed(2)} / ${((rows - 1) * .866 + .64).toFixed(3)}`;
 ---
 <section class="bleed dh" data-doi-hero>
-  <canvas aria-hidden="true" data-dots={JSON.stringify(dots)}></canvas>
-  <div class="inner dh-in">
+  <div class="inner dh-in" style={measure}>
     <div class="dh-say rises">
       <h1>Every DOI since 2025</h1>
-      <div class="acts"><a class="btn" href="#timeline">See the timeline<Arrow /></a><a class="btn ghost" href="/publithon/">How a publithon works</a></div>
+      <div class="acts"><a class="btn" href="#record" data-doi-record>See the timeline<Arrow /></a><a class="btn ghost" href="/publithon/">How a publithon works</a></div>
     </div>
-    <p class="dh-num" data-dots-figure style={`--ems:${ems.toFixed(3)}`} aria-label={`${figure} DOIs registered, ${dots.whole}`}>{figure}</p>
+    <div class="dh-fig">
+      <p class="dh-num" data-dots-figure aria-label={`${figure} DOIs registered, ${whole}`}>{figure}</p>
+      <div class="dh-field" data-dots={JSON.stringify(dots)} aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas></div>
+    </div>
     <div class="dh-under rise">
-      <p class="dh-when"><b data-dots-when>{dots.whole}</b></p>
+      <p class="dh-when"><span data-dots-when>{whole}</span><span class="dh-hold" aria-hidden="true">{whole}</span></p>
       <dl class="dh-stats">{stats.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </div>
-    <ul class="dh-key rise">{key.map((org) => <li style={`--c:${org.color}`}>{org.pick
-      ? <button type="button" aria-pressed="false" data-follow={org.id} data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></button>
-      : <span data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></span>}</li>)}</ul>
+    <ul class="dh-key rise" data-dots-keys>{key.map((org) => <li data-org={org.id} style={`--c:${org.color}`}>
+      <button type="button" aria-pressed="false" data-follow={org.id} data-dots-org={org.id}><i class="doi-dot"></i><span>{org.name}</span><b>{num(org.sum)}<span class="sr"> DOIs</span></b></button>
+    </li>)}</ul>
   </div>
 </section>
 <script>
   import { drawDots } from "../scripts/doi-dots";
   const hero = document.querySelector<HTMLElement>("[data-doi-hero]");
-  if (hero) { const canvas = hero.querySelector("canvas")!; drawDots(canvas, JSON.parse(canvas.dataset.dots!), { figure: hero.querySelector<HTMLElement>("[data-dots-figure]")!, when: hero.querySelector<HTMLElement>("[data-dots-when]")! }); }
+  if (hero) {
+    const field = hero.querySelector<HTMLElement>("[data-dots]")!;
+    drawDots(JSON.parse(field.dataset.dots!), { field, figure: hero.querySelector<HTMLElement>("[data-dots-figure]")!, when: hero.querySelector<HTMLElement>("[data-dots-when]")!, keys: hero.querySelector<HTMLElement>("[data-dots-keys]")! });
+    // The timeline is the section called #record; a page that still calls it #timeline is led there instead.
+    const to = hero.querySelector<HTMLAnchorElement>("[data-doi-record]");
+    if (to && !document.getElementById("record") && document.getElementById("timeline")) to.hash = "timeline";
+  }
 </script>
 <style>
-  .dh { background: var(--night); padding-block: 136px 80px; }
-  .dh canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-  /* As wide as the bar above it. */
-  .dh-in { display: grid; gap: 0; padding-inline: var(--gap); container-type: inline-size; }
-  .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 48px; align-items: center; }
-  .dh h1 { font-size: clamp(40px, 4.6vw, 66px); line-height: 1; letter-spacing: -.035em; }
-  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .dh { background: var(--night); padding-block: 116px 48px; }
+  /* The words keep the page's edges. --bar is the width of the bar above, which only the figure takes. */
+  .dh-in { --bar: calc(100cqi + 2 * var(--pad)); display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+  .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 48px; align-items: center; }
+  .dh h1 { font-size: var(--doi-d1); line-height: 1.05; letter-spacing: -.035em; }
+  .acts { display: flex; flex-wrap: wrap; gap: 12px; }
   .dh-say > :nth-child(2) { animation-delay: .06s; } .dh-under { animation-delay: .2s; } .dh-key { animation-delay: .26s; }
-  /* The figure: as wide as the page's column, whatever it says. With scripts its type gives way to the dots, which
-     stand in its place; the type stays for people who cannot see them, and for a browser without scripts. */
-  .dh-num { min-width: 0; height: .89em; margin: clamp(32px, 4.4vw, 64px) 0 clamp(26px, 3.4vw, 48px); font-weight: 500; font-size: calc(100cqi / var(--ems)); line-height: .8; letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fde047; }
+  /* The figure: its box is the digits themselves, from their tops to the line they stand on, and under it is kept as
+     much as the comma hangs. With scripts the type gives way to the dots, which stand in its place; the type stays for
+     people who cannot see them, and for a browser without scripts. */
+  .dh-fig { position: relative; margin: 32px calc(var(--pad) * -1) 0; padding-bottom: calc(var(--bar) * var(--drop)); font: 500 calc(var(--bar) / var(--ems)) / .675 var(--sans); }
+  .dh-num { height: calc(var(--bar) * var(--rise)); letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fff; }
   :global(.has-js) .dh-num { color: transparent; -webkit-user-select: none; user-select: none; }
-  .dh-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 40px; }
-  .dh-when { margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.3; } .dh-when b { font-weight: 500; color: #fff; }
-  .dh-stats { display: flex; gap: 0; margin: 0; } .dh-stats div { display: flex; align-items: baseline; gap: 10px; padding-inline: clamp(14px, 2vw, 26px); border-left: 1px solid rgb(255 255 255 / .16); } .dh-stats div:first-child { padding-left: 0; border-left: 0; } .dh-stats div:last-child { padding-right: 0; }
-  .dh-stats dd { order: -1; margin: 0; font-weight: 500; font-size: clamp(26px, 2.6vw, 36px); line-height: 1; letter-spacing: -.03em; } .dh-stats dt { font-size: 14px; line-height: 1.3; color: rgb(255 255 255 / .7); }
-  /* The organisations by name: each shows its own dots alone. */
-  .dh-key { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 14px 24px; margin: 30px 0 0; padding: 28px 0 0; list-style: none; border-top: 1px solid rgb(255 255 255 / .12); }
-  .dh-key :is(button, span) { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 6px; background: none; color: rgb(255 255 255 / .8); font: 400 15px/1.3 var(--sans); white-space: nowrap; transition: color .15s var(--ease); }
-  .dh-key button { cursor: pointer; } .dh-key :is(button, span):hover, .dh-key button[aria-pressed="true"] { color: #fff; } .dh-key button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-  .dh-key i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); transition: scale .2s var(--ease); } .dh-key button[aria-pressed="true"] i { scale: 1.35; } .dh-key b { font-weight: 500; color: #fff; }
+  /* Where the dots stand. The script cuts its three pictures to fit, with room around them for dots on their way. */
+  .dh-field { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease); } .dh-field:global(.on) { opacity: 1; }
+  .dh-field canvas { position: absolute; left: 0; top: 0; }
+  :global(html:not(.has-js)) .dh-field { display: none; }
+  .dh-under { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px 48px; margin-top: 16px; }
+  /* The line that counts through the opening holds the room of its longest wording, so nothing under it ever moves. */
+  .dh-when { display: grid; font: 500 var(--doi-d5) / 1.12 var(--sans); color: #fff; } .dh-when > * { grid-area: 1 / 1; } .dh-hold { visibility: hidden; }
+  .dh-stats { display: flex; } .dh-stats div { display: flex; align-items: baseline; gap: 8px; padding-inline: 24px; border-left: 1px solid var(--doi-rule); } .dh-stats div:first-child { padding-left: 0; border-left: 0; } .dh-stats div:last-child { padding-right: 0; }
+  .dh-stats dd { order: -1; font: 500 var(--doi-d3) / 1.1 var(--sans); letter-spacing: -.03em; color: #fff; } .dh-stats dt { font-size: var(--doi-t2); line-height: 1.4; color: var(--doi-3); }
+  /* The organisations by name: each shows its own dots alone, and following one dims the others here too. */
+  .dh-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--doi-rule); }
+  .dh-key li { display: flex; min-width: 0; }
+  .dh-key button { display: flex; align-items: center; gap: 8px; min-width: 0; border-radius: 4px; font: 400 var(--doi-t2) / 1.4 var(--sans); white-space: nowrap; color: var(--doi-2); transition: color .15s var(--ease); }
+  .dh-key b { font-weight: 500; color: #fff; transition: color .15s var(--ease); } .dh-key .doi-dot { transition: opacity .15s var(--ease); }
+  .dh-key .off button, .dh-key .off b { color: var(--doi-3); } .dh-key .off .doi-dot { opacity: .35; }
+  .dh-key button[aria-pressed="true"] { color: #fff; }
+  @media (hover: hover) { .dh-key button:hover, .dh-key button:hover b { color: #fff; } .dh-key button:hover .doi-dot { opacity: 1; } }
 
-  @media (max-width: 899px) { .dh { padding-block: 116px 56px; } .dh-in { padding-inline: calc(var(--gap) + var(--pad)); } .dh-say { grid-template-columns: minmax(0, 1fr); } .dh-key { display: flex; flex-wrap: wrap; justify-content: flex-start; } }
-  @media (max-width: 699px) { .dh-key { gap: 12px 18px; } .dh-key :is(button, span) { font-size: 14px; } .dh-stats dt { font-size: 13px; } }
+  /* A short window still holds the whole of it. */
+  @media (min-width: 900px) and (max-height: 859px) { .dh { padding-top: 98px; } .dh-fig { margin-top: 16px; } .dh-under { margin-top: 8px; } .dh-key { row-gap: 8px; margin-top: 16px; padding-top: 16px; } }
+  @media (max-width: 1239px) { .dh-key { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 899px), (pointer: coarse) { .dh-key { row-gap: 0; } .dh-key button { min-height: 44px; } }
+  @media (max-width: 899px) { .dh-say { grid-template-columns: minmax(0, 1fr); } .dh-fig { margin-top: 24px; } }
+  /* A narrow screen: the figure is type whose ink runs from the words' edge to their other edge, and the dots fill a field as wide as the bar under it. */
+  @media (max-width: 699px) {
+    .dh-fig { margin-inline: 0; padding-bottom: 0; font-size: calc(100cqi / var(--inked)); }
+    .dh-num, :global(.has-js) .dh-num { height: var(--tall); margin-left: calc(var(--lead) * -1); color: #fff; -webkit-user-select: auto; user-select: auto; }
+    .dh-field { position: relative; inset: auto; aspect-ratio: var(--field); margin: calc(var(--hang) + 12px) calc(var(--pad) * -1) 0; }
+    .dh-under { margin-top: 24px; } .dh-when { font: 500 var(--doi-t1) / 1.4 var(--sans); }
+    .dh-key { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 359px) { .dh-when { text-wrap: balance; } .dh-stats div { padding-inline: 16px; } }
 </style>

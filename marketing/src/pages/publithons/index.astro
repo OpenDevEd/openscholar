@@ -12,14 +12,14 @@ import DoiFollow from "../../components/DoiFollow.astro";
 import "../../styles/doi.css";
 import Arrow from "../../components/Arrow.astro";
 import Close from "../../components/Close.astro";
-import { BURUNDI, ORGS, TOTAL, num } from "../../data/publithons.mjs";
+import { ORGS, PUBLITHONS, TOTAL, num } from "../../data/publithons.mjs";
 ---
-<Base og="/og-publithon.jpg" top="#070b1a" title="Every DOI registered since 2025, and our publithons: Openscholar" description={`${num(TOTAL)} DOIs registered since January 2025 by ${ORGS.length + 1} organisations, ${BURUNDI.name} among them: who registered what, month by month and week by week, and the publithons held along the way.`}>
+<Base og="/og-publithon.jpg" top="#070b1a" title="Every DOI registered since 2025: Openscholar" description={`${num(TOTAL)} DOIs registered since January 2025 by ${ORGS.length + 1} organisations, and the ${PUBLITHONS} publithons held so far.`}>
   <DoiHero />
 
   <DoiOrgs />
   <DoiTimeline />
   <DoiFollow />
 
-  <Close title="Host the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
+  <Close title="Sponsor the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
 </Base>

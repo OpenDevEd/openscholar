@@ -1,25 +1,59 @@
 ---
-// Shown only while one organisation is followed (scripts/doi-follow.ts): its name and the way back, floating at the
-// foot of the window so it moves nothing.
-import { ORGS } from "../data/publithons.mjs";
-const orgs = Object.fromEntries(ORGS.map((org) => [org.id, [org.name, org.color]]));
+// The way back from following one organisation (scripts/doi-follow.ts): its name and "Show all", floating at the foot
+// of the window so it moves nothing. It is shown only while none of that organisation's own controls is on screen:
+// where one is, the pressed control is the state and the way back, and this would only cover it. It stands clear of
+// whatever else is at the foot of the window (the cookie choice, the publithon dock), and never wider than the window.
+import { BURUNDI, ORGS } from "../data/publithons.mjs";
+const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.name, org.color]]));
 ---
-<p class="only" data-only data-orgs-by-id={JSON.stringify(orgs)} hidden><i></i><span>Following <b data-only-name></b></span><button type="button" data-follow-clear>Show all</button></p>
+<div class="follow" data-follow-bar data-orgs-by-id={JSON.stringify(orgs)}>
+  <p class="only" data-only hidden><i class="doi-dot"></i><b data-only-name></b><button type="button" data-follow-clear>Show all</button></p>
+  <span class="sr" role="status" data-only-said></span>
+</div>
 <script>
-  import { wireFollow } from "../scripts/doi-follow";
+  import { following, wireFollow } from "../scripts/doi-follow";
   wireFollow();
-  const only = document.querySelector<HTMLElement>("[data-only]");
-  if (only) {
-    const orgs: Record<string, [string, string]> = JSON.parse(only.dataset.orgsById!);
-    document.addEventListener("doi:follow", (event) => {
-      const id = (event as CustomEvent<{ id: string | null }>).detail.id;
-      only.hidden = id === null;
-      if (id !== null) { only.querySelector("[data-only-name]")!.textContent = orgs[id][0]; only.style.setProperty("--c", orgs[id][1]); }
-    });
+  const bar = document.querySelector<HTMLElement>("[data-follow-bar]");
+  if (bar) {
+    const orgs: Record<string, [string, string]> = JSON.parse(bar.dataset.orgsById!);
+    const only = bar.querySelector<HTMLElement>("[data-only]")!, name = bar.querySelector<HTMLElement>("[data-only-name]")!, said = bar.querySelector<HTMLElement>("[data-only-said]")!;
+    // The controls on screen, under the bar at the top of the window.
+    const seen = new Set<HTMLElement>();
+    // Clear of what else stands at the foot of the window, where it would lie over it.
+    const clear = () => {
+      if (only.hidden) return;
+      bar.style.removeProperty("--foot");
+      const mine = only.getBoundingClientRect(); let foot = 0;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-consent], [data-dock] .dk-bar")) {
+        const box = el.getBoundingClientRect();
+        if (getComputedStyle(el).visibility === "hidden" || !el.offsetHeight || box.right <= mine.left || box.left >= mine.right) continue;
+        // Its top is the highest thing in it: the cookie stands above the panel it belongs to.
+        let top = box.top; for (const part of el.querySelectorAll("*")) { const at = part.getBoundingClientRect(); if (at.height) top = Math.min(top, at.top); }
+        foot = Math.max(foot, innerHeight - top + 12);
+      }
+      if (foot) bar.style.setProperty("--foot", `${foot}px`);
+    };
+    const show = () => {
+      const id = following(), away = id !== null && ![...seen].some((button) => button.dataset.follow === id);
+      if (id !== null) { name.textContent = orgs[id][0]; only.style.setProperty("--c", orgs[id][1]); }
+      if (only.hidden === !away) return;
+      only.hidden = !away; clear();
+    };
+    const watch = new IntersectionObserver((entries) => { for (const entry of entries) { if (entry.isIntersecting) seen.add(entry.target as HTMLElement); else seen.delete(entry.target as HTMLElement); } show(); }, { rootMargin: "-74px 0px 0px 0px" });
+    for (const button of document.querySelectorAll<HTMLElement>("button[data-follow]")) watch.observe(button);
+    document.addEventListener("doi:follow", (event) => { const id = (event as CustomEvent<{ id: string | null }>).detail.id; said.textContent = id === null ? "Showing all organisations" : `Following ${orgs[id][0]}`; show(); });
+    addEventListener("resize", clear);
+    // The cookie choice comes and goes with a class on the page, and takes a moment to.
+    new MutationObserver(() => { clear(); setTimeout(clear, 600); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   }
 </script>
 <style>
-  .only { position: fixed; left: 50%; bottom: 22px; z-index: 40; translate: -50% 0; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 20px); height: 46px; margin: 0; padding: 0 7px 0 14px; white-space: nowrap; border-radius: 14px; background: rgb(16 20 31 / .92); box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 14px 30px -10px rgb(0 0 0 / .6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: var(--doi-t2); color: var(--doi-2); }
-  .only[hidden] { display: none; } .only span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .only b { font-weight: 500; color: #fff; } .only > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
-  .only button { flex: none; height: 32px; padding-inline: 12px; border: 0; border-radius: 7px; background: #fff; color: var(--ink); font: 500 15px/1 var(--sans); cursor: pointer; }
+  .follow { position: fixed; z-index: 40; left: var(--gap); right: var(--gap); bottom: var(--foot, max(16px, env(safe-area-inset-bottom))); display: flex; justify-content: center; pointer-events: none; }
+  /* The header's dark glass. */
+  .only { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 14px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); font: 500 var(--doi-t2) / 1.4 var(--sans); color: #fff; pointer-events: auto; transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
+  .only[hidden] { display: none; opacity: 0; translate: 0 12px; } @starting-style { .only { opacity: 0; translate: 0 12px; } }
+  .only b { min-width: 0; margin-right: 4px; font-weight: 500; }
+  .only button { flex: none; height: 36px; padding-inline: 12px; border-radius: 8px; background: #fff; color: var(--ink); font: 500 var(--doi-t2) / 1 var(--sans); transition: background-color .15s var(--ease); }
+  @media (hover: hover) { .only button:hover { background: rgb(255 255 255 / .86); } }
+  @media (max-width: 899px), (pointer: coarse) { .only { min-height: 56px; } .only button { height: 44px; } }
 </style>

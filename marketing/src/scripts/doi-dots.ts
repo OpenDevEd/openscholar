@@ -1,191 +1,284 @@
-// The picture /publithons/ opens on: its figure, drawn with one dot for every DOI it counts. The dots stand in the
-// shape of the number as it is written in the page (the canvas reads that element's own type and box), each in the
-// colour of the organisation that registered it, scattered through the figure so that every organisation shows across
-// the whole of it. They arrive in the order they were registered, a month at a time and then December's weeks, while a
-// line under the figure says how far time has got. After that a light keeps crossing the figure, the dots lean away
-// from the pointer, and an organisation's dots can be shown alone. A frame costs little: the dots at rest are one
-// picture, painted once, and nothing is drawn at all while nothing moves. Off screen and in a hidden tab it rests;
-// under reduced motion it is one still frame.
-const TAU = Math.PI * 2, FLY = 760;
+// The picture /publithons/ opens on: its figure, drawn with one dot for every DOI it counts. On a wide screen the dots
+// stand in the shape of the number as it is written in the page (the type's own box and face are read); on a narrow
+// one, where that would make them too small to see, the number stays type and the dots fill a field under it. Each is
+// in the colour of the organisation that registered it, scattered so that every organisation shows across the whole.
+// They arrive in the order they were registered while a line under the figure says how far time has got: a beat for
+// every period and longer for a fuller one, so the sparse months pass quickly. After that a light keeps crossing the
+// dots, they lean away from the pointer, and an organisation's can be shown alone.
+//
+// Three pictures lie over each other, so that nothing is ever painted twice. The University of Burundi's dots at rest
+// are one, every other organisation's another: a dot is painted onto its picture once, when it lands, and showing an
+// organisation alone only fades those two. The third holds what moves (dots in flight, dots leaning, the light, and a
+// small organisation's dots while it is shown alone) and is the only one redrawn, and only in a frame where something
+// changed: at rest nothing runs at all. Off screen and in a hidden tab it stops; under reduced motion the opening is
+// one still frame and an organisation is shown alone at once.
+const TAU = Math.PI * 2, FLY = 620, FADE = 180, BLEED = 64, REACH = 72, DIM = .1, BUDGET = 4.4e6;
 // One period: the count registered in it for each organisation, in the page's fixed order, the University of
 // Burundi's days in it as [where in the period the day begins, how long it lasts, its count], and its name.
 type Period = { c: number[]; b: [number, number, number][]; label: string };
-// `months` of the periods are months, the rest weeks. `ids` and `colors` are the organisations' and then Burundi's.
-export type Dots = { months: number; ids: string[]; colors: string[]; periods: Period[]; whole: string };
-type Parts = { figure: HTMLElement; when: HTMLElement };
+// `ids` and `colors` are the organisations' and then Burundi's. `cols` by `rows` is the field on a narrow screen.
+export type Dots = { ids: string[]; colors: string[]; periods: Period[]; whole: string; cols: number; rows: number };
+type Parts = { figure: HTMLElement; field: HTMLElement; when: HTMLElement; keys: HTMLElement };
 
 // The same scatter on every visit.
 function random(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export async function drawDots(canvas: HTMLCanvasElement, data: Dots, { figure, when }: Parts) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const hero = canvas.parentElement!, reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const { months, periods, colors, ids } = data, weeks = periods.length - months, gold = colors.length - 1;
-  // The months pass quickly and December's weeks slowly: each week is given as long as five months.
-  const MONTH = 170, WEEK = 850, LENGTH = months * MONTH + weeks * WEEK;
-  const timeOf = (k: number) => k <= months ? k * MONTH : months * MONTH + (k - months) * WEEK;
-  // Every DOI in the order it was registered: whose it is, and when in the opening it arrives.
-  const whose: number[] = [], arrives: number[] = [];
-  periods.forEach((p, q) => {
-    p.c.forEach((n, b) => { for (let i = 0; i < n; i++) { whose.push(b); arrives.push(timeOf(q + (i + .5) / n)); } });
-    for (const [start, lasts, n] of p.b) for (let i = 0; i < n; i++) { whose.push(gold); arrives.push(timeOf(q + start + lasts * (i + .5) / n)); }
-  });
-  const N = whose.length, rand = random(4623);
-  const seat = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [seat[i], seat[j]] = [seat[j], seat[i]]; }
-  // Drawn an organisation at a time, Burundi's gold first so the others lie over it.
-  const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => (whose[b] === gold ? 1 : 0) - (whose[a] === gold ? 1 : 0) || whose[a] - whose[b]);
-  const homeX = new Float32Array(N), homeY = new Float32Array(N), fromX = new Float32Array(N), fromY = new Float32Array(N), pushX = new Float32Array(N), pushY = new Float32Array(N);
-  const drift = Array.from({ length: N }, () => { const a = rand() * TAU, d = 70 + rand() * 230; return [Math.cos(a) * d, Math.sin(a) * d - 40]; });
+export async function drawDots(data: Dots, { figure, field, when, keys }: Parts) {
+  const layers = [...field.querySelectorAll("canvas")], pens = layers.map((el) => el.getContext("2d"));
+  if (layers.length < 3 || pens.some((pen) => !pen)) return;
+  const [massEl, restEl, liveEl] = layers, [massPen, restPen, live] = pens as CanvasRenderingContext2D[];
+  const hero = field.closest<HTMLElement>("section")!, reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const { periods, colors, ids } = data, mass = colors.length - 1;
 
-  let width = 0, height = 0, scale = 1, radius = 0, laid = false, span = [0, 1];
-  let clock = reduced.matches ? LENGTH + FLY : 0, playing = false, begun = reduced.matches, phase = 0, last = 0, frame = 0, visible = false, said = "", stale = true;
-  let only: number | null = null, held: number | null = null, shown: number | null = null, mx = -1e4, my = -1e4;
-  // Dots that have arrived are painted once onto `still`, which is all a frame has to draw: only the dots in flight,
-  // the ones leaning from the pointer and the passing light are drawn fresh.
-  const still = document.createElement("canvas"), sctx = still.getContext("2d")!, halo = colors.map(() => document.createElement("canvas"));
-  const chrono = Array.from({ length: N }, (_, i) => i).sort((a, b) => arrives[a] - arrives[b]);
-  let next = 0, flying: number[] = [], leaning: number[] = [];
+  // Every DOI in the order it was registered: whose it is, and when in the opening it sets off. A period lasts a beat
+  // and a little more for each DOI in it, up to a ceiling, and its DOIs set off evenly through it.
+  const whose: number[] = [], arrives: number[] = [], starts: number[] = [];
+  let LENGTH = 0;
+  for (const p of periods) {
+    const here: [number, number][] = [];
+    p.c.forEach((n, b) => { for (let i = 0; i < n; i++) here.push([(i + .5) / n, b]); });
+    for (const [start, lasts, n] of p.b) for (let i = 0; i < n; i++) here.push([start + lasts * (i + .5) / n, mass]);
+    here.sort((a, b) => a[0] - b[0]);
+    const lasts = Math.min(1300, 55 + here.length * 1.5);
+    here.forEach(([, b], i) => { whose.push(b); arrives.push(LENGTH + lasts * (i + .5) / here.length); });
+    starts.push(LENGTH); LENGTH += lasts;
+  }
+  const N = whose.length, END = LENGTH + FLY, rand = random(N);
+  const mine: number[][] = colors.map(() => []); whose.forEach((b, i) => mine[b].push(i));
+  const seat = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [seat[i], seat[j]] = [seat[j], seat[i]]; }
+  const homeX = new Float32Array(N), homeY = new Float32Array(N), fromX = new Float32Array(N), fromY = new Float32Array(N), pushX = new Float32Array(N), pushY = new Float32Array(N), leans = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const a = rand() * TAU, d = 70 + rand() * 230; fromX[i] = Math.cos(a) * d; fromY[i] = Math.sin(a) * d - 40; }
+  // The dots from left to right, for the light.
+  const across = new Int32Array(N);
+
+  let laid = "", width = 0, height = 0, scale = 1, radius = 0, span = [0, 1];
+  // The opening's clock; dots before `landed` are at rest, those from there to `next` are in flight.
+  let clock = reduced.matches ? END : 0, playing = false, begun = reduced.matches, landed = 0, next = 0, said = "";
+  let frame = 0, last = 0, timer = 0, visible = false, stale = true, lightFrom = 0, lightAt = 0;
+  let only: number | null = null, held: number | null = null, mx = -1e4, my = -1e4, leaning: number[] = [];
+  // How strongly each resting picture shows, and each organisation's dots over them while it is shown alone.
+  const level = [1, 1], solo = new Float32Array(colors.length), halo = colors.map(() => document.createElement("canvas")), cover = document.createElement("canvas");
   const font = () => { const s = getComputedStyle(figure); return `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; };
   await document.fonts.load(font(), figure.textContent ?? "").catch(() => {});
-  const strength = (b: number) => (shown !== null && b !== shown ? .1 : b === gold ? .9 : 1), size = (b: number) => radius * (b === gold ? 1 : 1.3);
+  const size = (b: number) => radius * (b === mass ? 1 : 1.3), sheet = (b: number) => (b === mass ? massPen : restPen);
+  // How far a leaning dot has left its seat, from not at all to clear of it.
+  const lift = (i: number) => Math.min(1, (Math.abs(pushX[i]) + Math.abs(pushY[i])) / 1.5);
+  // How much of an organisation's dots shows through both pictures.
+  const strength = (b: number) => 1 - (1 - level[b === mass ? 0 : 1]) * (1 - solo[b]);
 
-  // Where the dots stand: the figure is written into a hidden canvas at its own size, and seats are taken on a
-  // honeycomb over it, as fine as gives exactly one seat for every DOI.
-  function lay() {
-    const box = canvas.getBoundingClientRect(), at = figure.getBoundingClientRect();
-    if (!box.width || !at.width || (laid && box.width === width && box.height === height)) return laid;
-    width = box.width; height = box.height;
+  // The seats in the figure's own shape: it is written into a hidden canvas at its size, and seats are taken on a
+  // honeycomb over it, as fine as gives one seat for every DOI. Returns the seats, the pitch and how far the ink goes.
+  function glyph(at: DOMRect) {
     const text = figure.textContent!.trim(), mask = document.createElement("canvas"), m = mask.getContext("2d", { willReadFrequently: true })!;
-    m.font = font(); const ink = m.measureText(text), w = Math.ceil(ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight), h = Math.ceil(ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent);
-    // The figure fills its box from side to side, whatever the font in use measures.
-    const fit = at.width / w, W = Math.ceil(w * fit), H = Math.ceil(h * fit);
+    m.font = font(); const ink = m.measureText(text), w = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight, h = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
+    if (!(w > 0)) return null;
+    // The figure fills its box from side to side, whatever the face in use measures.
+    const fit = at.width / w, W = Math.ceil(at.width), H = Math.ceil(h * fit);
     mask.width = W; mask.height = H; m.scale(fit, fit); m.font = font(); m.fillStyle = "#000"; m.fillText(text, ink.actualBoundingBoxLeft, ink.actualBoundingBoxAscent);
     const alpha = m.getImageData(0, 0, W, H).data;
-    const seats = (pitch: number) => { const found: [number, number, number][] = []; for (let row = 0, y = pitch / 2; y < H; row++, y += pitch * .866) for (let x = (row % 2 ? pitch : pitch / 2); x < W; x += pitch) { const a = alpha[(Math.floor(y) * W + Math.floor(x)) * 4 + 3]; if (a > 110) found.push([x, y, a]); } return found; };
-    let fine = .6, coarse = 40;
-    for (let n = 0; n < 30; n++) { const mid = (fine + coarse) / 2; if (seats(mid).length >= N) fine = mid; else coarse = mid; }
+    let area = 0; for (let k = 3; k < alpha.length; k += 4) if (alpha[k] > 110) area++;
+    const count = (pitch: number) => { let n = 0; for (let row = 0, y = pitch / 2; y < H; row++, y += pitch * .866) for (let x = row % 2 ? pitch : pitch / 2; x < W; x += pitch) if (alpha[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] > 110) n++; return n; };
+    // The ink's area says nearly how far apart the seats are; the search only settles it.
+    const guess = Math.sqrt(area / (N * .866)); let fine = guess * .94, coarse = guess * 1.06;
+    while (count(fine) < N && fine > .5) fine *= .94;
+    for (let n = 0; n < 14; n++) { const mid = (fine + coarse) / 2; if (count(mid) >= N) fine = mid; else coarse = mid; }
+    const found: [number, number, number][] = [];
+    for (let row = 0, y = fine / 2; y < H; row++, y += fine * .866) for (let x = row % 2 ? fine : fine / 2; x < W; x += fine) { const a = alpha[(Math.floor(y) * W + Math.floor(x)) * 4 + 3]; if (a > 110) found.push([x, y, a]); }
+    if (found.length < N) return null;
     // A few seats too many are left: the faintest, at the figure's edges, are given up.
-    const found = seats(fine).sort((a, b) => b[2] - a[2]).slice(0, N);
-    if (found.length < N) return false;
-    found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const ox = at.left - box.left, oy = at.top - box.top;
-    for (let i = 0; i < N; i++) { const [x, y] = found[seat[i]]; homeX[i] = ox + x; homeY[i] = oy + y; fromX[i] = drift[i][0]; fromY[i] = drift[i][1]; }
-    radius = fine * .32; span = [ox, ox + W];
-    scale = Math.min(devicePixelRatio, 1.5);
-    for (const el of [canvas, still]) { el.width = Math.ceil(width * scale); el.height = Math.ceil(height * scale); }
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    // Each colour's glow, drawn once: a dot lays it under itself when it arrives.
+    return { seats: found.sort((a, b) => b[2] - a[2]).slice(0, N), pitch: fine, reach: Math.max(at.height, H) };
+  }
+  // The seats in a field: the same honeycomb, a row for every `cols` of them, edge to edge.
+  function rows(at: DOMRect) {
+    const pitch = at.width / (data.cols + .14), r = pitch * .32, seats: [number, number, number][] = [];
+    for (let i = 0; i < N; i++) { const row = Math.floor(i / data.cols); seats.push([r + (i % data.cols) * pitch + (row % 2 ? pitch / 2 : 0), r + row * pitch * .866, 0]); }
+    return { seats, pitch, reach: at.height };
+  }
+
+  // Where the dots stand, and the three pictures cut to fit: as wide as the window, with room above and below the dots
+  // for the ones on their way, and on whole pixels of the screen so that nothing is drawn soft.
+  function lay() {
+    const at = field.getBoundingClientRect(), ratio = devicePixelRatio || 1, began = performance.now();
+    if (!at.width || !figure.getBoundingClientRect().width) return false;
+    // The field lies over the figure where the dots write it, and under it where they don't.
+    const written = getComputedStyle(field).position === "absolute", was = laid;
+    laid = `${written} ${at.width} ${at.height} ${ratio} ${document.documentElement.clientWidth}`;
+    if (laid === was) return true;
+    const set = written ? glyph(at) : rows(at);
+    if (!set) { laid = ""; return false; }
+    const snap = (v: number) => Math.round(v * ratio) / ratio, middle = at.left + at.width / 2;
+    const left = snap(Math.max(0, middle - 720)), top = snap(at.top + scrollY - BLEED) - scrollY;
+    width = snap(Math.min(document.documentElement.clientWidth, middle + 720) - left); height = snap(set.reach + BLEED * 2);
+    scale = Math.min(ratio, 3, Math.sqrt(BUDGET / (width * height)));
+    for (const el of layers) { el.style.left = `${left - at.left}px`; el.style.top = `${top - at.top}px`; el.style.width = `${width}px`; el.style.height = `${height}px`; el.width = Math.round(width * scale); el.height = Math.round(height * scale); }
+    for (const c of [massPen, restPen, live]) c.setTransform(liveEl.width / width, 0, 0, liveEl.height / height, 0, 0);
+    const ox = at.left - left, oy = at.top - top;
+    set.seats.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (let i = 0; i < N; i++) { const [x, y] = set.seats[seat[i]]; homeX[i] = ox + x; homeY[i] = oy + y; across[seat[i]] = i; pushX[i] = pushY[i] = leans[i] = 0; }
+    radius = set.pitch * .32; span = [ox, ox + at.width]; leaning = [];
+    // Each colour's glow, drawn once: a dot lays it under itself.
     halo.forEach((el, b) => { const k = Math.ceil(radius * 7 * scale); el.width = el.height = k; const g = el.getContext("2d")!, soft = g.createRadialGradient(k / 2, k / 2, 0, k / 2, k / 2, k / 2); soft.addColorStop(0, colors[b] + "66"); soft.addColorStop(.4, colors[b] + "22"); soft.addColorStop(1, colors[b] + "00"); g.fillStyle = soft; g.fillRect(0, 0, k, k); });
-    laid = true; repaint();
+    // The ground, as a soft round patch: what a leaning dot's seat is covered with.
+    { const n = Math.ceil(radius * 7 * scale), g = cover.getContext("2d")!, soft = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); cover.width = cover.height = n; soft.addColorStop(0, "#000"); soft.addColorStop(.43, "#000"); soft.addColorStop(.69, "#0008"); soft.addColorStop(1, "#0000"); g.fillStyle = getComputedStyle(hero).backgroundColor; g.fillRect(0, 0, n, n); g.globalCompositeOperation = "destination-in"; g.fillStyle = soft; g.fillRect(0, 0, n, n); }
+    // The shape to be filled, faintly, then every dot that has already landed.
+    massPen.clearRect(0, 0, width, height); restPen.clearRect(0, 0, width, height);
+    massPen.globalCompositeOperation = "source-over"; massPen.fillStyle = "#9fb0d8"; massPen.globalAlpha = .2; massPen.beginPath();
+    for (let i = 0; i < N; i++) { massPen.moveTo(homeX[i] + radius * .8, homeY[i]); massPen.arc(homeX[i], homeY[i], radius * .8, 0, TAU); }
+    massPen.fill();
+    land(0, landed); stale = true;
+    field.classList.add("on");
+    performance.measure("doi-dots: lay", { start: began, end: performance.now() });
     return true;
   }
 
-  // One dot at rest, onto `still`.
-  function land(i: number) {
-    const b = whose[i], a = strength(b), k = radius * 7;
-    sctx.globalCompositeOperation = "lighter"; sctx.globalAlpha = a; sctx.drawImage(halo[b], homeX[i] - k / 2, homeY[i] - k / 2, k, k);
-    sctx.globalCompositeOperation = "source-over"; sctx.fillStyle = colors[b]; sctx.beginPath(); sctx.arc(homeX[i], homeY[i], size(b), 0, TAU); sctx.fill();
-  }
-  // `still` from nothing: the figure's shape, faintly, for the dots to fill, then every dot that has arrived (gold
-  // first, so the others lie over it). The dots still on their way are found again.
-  function repaint() {
-    sctx.setTransform(scale, 0, 0, scale, 0, 0); sctx.clearRect(0, 0, width, height);
-    sctx.globalCompositeOperation = "source-over"; sctx.fillStyle = "#9fb0d8"; sctx.globalAlpha = .13; sctx.beginPath();
-    for (let i = 0; i < N; i++) { sctx.moveTo(homeX[i] + radius * .8, homeY[i]); sctx.arc(homeX[i], homeY[i], radius * .8, 0, TAU); }
-    sctx.fill();
-    flying = []; next = 0;
-    while (next < N && arrives[chrono[next]] <= clock) { const i = chrono[next++]; if (clock - arrives[i] < FLY) flying.push(i); }
-    for (const i of order) if (clock - arrives[i] >= FLY) land(i);
-    stale = true;
+  // Dots `from` up to `to` come to rest: each lays its glow, then all of one colour are filled together.
+  function land(from: number, to: number) {
+    if (to <= from) return;
+    const k = radius * 7;
+    for (const c of [massPen, restPen]) { c.globalCompositeOperation = "lighter"; c.globalAlpha = 1; }
+    for (let i = from; i < to; i++) sheet(whose[i]).drawImage(halo[whose[i]], homeX[i] - k / 2, homeY[i] - k / 2, k, k);
+    for (const c of [massPen, restPen]) c.globalCompositeOperation = "source-over";
+    for (let i = from; i < to; i++) gather(whose[i], 1, homeX[i], homeY[i], size(whose[i]));
+    fill(massPen, mass, mass + 1); fill(restPen, 0, mass);
   }
 
   function say() {
-    const done = clock >= LENGTH, k = clock / MONTH <= months ? clock / MONTH : months + (clock - months * MONTH) / WEEK;
-    const text = done ? data.whole : periods[Math.min(periods.length - 1, Math.floor(k))].label;
+    let q = periods.length - 1; while (q > 0 && starts[q] > clock) q--;
+    const text = clock >= LENGTH ? data.whole : periods[q].label;
     if (text !== said) when.textContent = said = text;
   }
 
   // Dots of one colour and one brightness are filled together: `groups` gathers them for a frame.
-  const LEVELS = 5, groups: number[][] = Array.from({ length: colors.length * LEVELS }, () => []);
-  const gather = (b: number, a: number, x: number, y: number, r: number) => { if (a > .03) groups[b * LEVELS + Math.min(LEVELS - 1, Math.floor(a * LEVELS))].push(x, y, r); };
-  function fill(c: CanvasRenderingContext2D) {
+  const LEVELS = 10, groups: number[][] = Array.from({ length: colors.length * LEVELS }, () => []);
+  const gather = (b: number, a: number, x: number, y: number, r: number) => { if (a > .03) groups[b * LEVELS + Math.max(0, Math.min(LEVELS - 1, Math.round(a * LEVELS) - 1))].push(x, y, r); };
+  function fill(c: CanvasRenderingContext2D, from = 0, to = colors.length) {
     c.globalCompositeOperation = "source-over";
-    groups.forEach((dots, g) => {
-      if (!dots.length) return;
+    for (let g = from * LEVELS; g < to * LEVELS; g++) {
+      const dots = groups[g]; if (!dots.length) continue;
       c.fillStyle = colors[Math.floor(g / LEVELS)]; c.globalAlpha = (g % LEVELS + 1) / LEVELS; c.beginPath();
       for (let n = 0; n < dots.length; n += 3) { c.moveTo(dots[n] + dots[n + 2], dots[n + 1]); c.arc(dots[n], dots[n + 1], dots[n + 2], 0, TAU); }
       c.fill(); dots.length = 0;
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Which organisation is to be shown alone, and how far the pictures have got towards showing it. A small
+  // organisation's dots are drawn over the dimmed pictures from the first moment, so they never dip on the way.
+  const shown = () => held ?? only;
+  function fade(by: number) {
+    const want = shown(), to = [want === null || want === mass ? 1 : DIM, want === null ? 1 : DIM];
+    let moving = false;
+    to.forEach((t, n) => { if (level[n] !== t) { level[n] = t > level[n] ? Math.min(t, level[n] + by) : Math.max(t, level[n] - by); layers[n].style.opacity = String(level[n]); moving = true; } });
+    for (let b = 0; b < mass; b++) {
+      const was = solo[b];
+      if (want === b) solo[b] = Math.min(1, Math.max(solo[b] + by, (level[1] - DIM) / (1 - DIM)));
+      else if (solo[b] > 0) solo[b] = want === null ? (level[1] >= 1 ? 0 : solo[b]) : Math.max(0, solo[b] - by);
+      if (solo[b] !== was) moving = true;
+    }
+    return moving;
+  }
+
+  // The dots near the pointer lean away from it and come back when it has gone. True while any is still moving.
+  function lean(by: number) {
+    const ease = 1 - Math.exp(-by / 70); let moving = false;
+    if (mx > -1e3) for (let i = 0; i < landed; i++) { if (leans[i]) continue; const dx = homeX[i] - mx, dy = homeY[i] - my; if (dx * dx + dy * dy < REACH * REACH) { leans[i] = 1; leaning.push(i); } }
+    if (!leaning.length) return false;
+    leaning = leaning.filter((i) => {
+      const dx = homeX[i] - mx, dy = homeY[i] - my, d = Math.sqrt(dx * dx + dy * dy) || 1, f = d < REACH ? (1 - d / REACH) ** 2 * 20 : 0;
+      const tx = dx / d * f, ty = dy / d * f, sx = (tx - pushX[i]) * ease, sy = (ty - pushY[i]) * ease;
+      pushX[i] += sx; pushY[i] += sy;
+      if (Math.abs(sx) + Math.abs(sy) > .02) moving = true;
+      if (f || Math.abs(pushX[i]) + Math.abs(pushY[i]) > .05) return true;
+      pushX[i] = pushY[i] = leans[i] = 0; moving = true; return false;
     });
+    return moving;
   }
 
-  function draw(c: CanvasRenderingContext2D) {
-    const want = held ?? only; if (want !== shown) { shown = want; repaint(); }
-    // Dots whose moment has come take off; those that have landed join the still picture.
-    while (next < N && arrives[chrono[next]] <= clock) flying.push(chrono[next++]);
-    flying = flying.filter((i) => { if (clock - arrives[i] < FLY) return true; land(i); stale = true; return false; });
-    // Dots near the pointer lean away from it, and come back when it has gone.
-    const near: number[] = [];
-    if (mx > -1e3) for (let i = 0; i < N; i++) { const dx = homeX[i] - mx, dy = homeY[i] - my; if (dx * dx + dy * dy < 5200 && clock - arrives[i] >= FLY) near.push(i); }
-    const moving = [...new Set([...leaning, ...near])]; leaning = [];
-    for (const i of moving) {
-      const dx = homeX[i] - mx, dy = homeY[i] - my, d = Math.sqrt(dx * dx + dy * dy) || 1, f = d < 72 ? (1 - d / 72) ** 2 * 20 : 0;
-      pushX[i] += (dx / d * f - pushX[i]) * .2; pushY[i] += (dy / d * f - pushY[i]) * .2;
-      if (Math.abs(pushX[i]) + Math.abs(pushY[i]) > .08) leaning.push(i); else pushX[i] = pushY[i] = 0;
-    }
-    // The light that crosses the figure, and comes round again.
-    const lit = span[0] + (span[1] - span[0]) * ((phase * .09) % 1.7 - .2), reach = (span[1] - span[0]) * .08, passing = clock >= LENGTH + FLY && lit > span[0] - reach && lit < span[1] + reach;
-    if (!stale && !flying.length && !leaning.length && !passing) return;
-    stale = flying.length > 0 || leaning.length > 0 || passing;
-
-    c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
-    c.clearRect(0, 0, width, height);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(still, 0, 0); c.restore();
-    if (passing) {
-      c.globalCompositeOperation = "lighter"; c.globalAlpha = .13;
-      for (let n = 0; n < 4; n++) { const half = reach * (1 - n / 4), x = Math.max(0, lit - half), w = Math.min(width, lit + half) - x; if (w > 0) c.drawImage(still, x * scale, 0, w * scale, still.height, x, 0, w, height); }
-    }
-    for (const i of leaning) c.clearRect(homeX[i] - radius * 1.4, homeY[i] - radius * 1.4, radius * 2.8, radius * 2.8);
-    for (const i of leaning) gather(whose[i], strength(whose[i]), homeX[i] + pushX[i], homeY[i] + pushY[i], size(whose[i]));
-    for (const i of flying) {
-      const e = (clock - arrives[i]) / FLY, k = 1 - (1 - e) ** 3, b = whose[i];
-      gather(b, strength(b) * Math.min(1, e * 3), homeX[i] + fromX[i] * (1 - k), homeY[i] + fromY[i] * (1 - k), size(b) * (1 + (1 - k) * 1.1));
-    }
-    fill(c);
+  // Where the light is on its way across, from -.2 of the dots' width to 1.5, or null while it is away.
+  function light(now: number) {
+    if (reduced.matches || clock < END || shown() !== null || level[0] < 1 || level[1] < 1) { lightFrom = 0; return null; }
+    if (!lightFrom) lightFrom = now;
+    const at = (now - lightFrom) * .00009 % 1.7;
+    clearTimeout(timer);
+    if (at > .12 && at < 1.28) return at - .2;
+    timer = window.setTimeout(wake, ((at <= .12 ? .12 : 1.82) - at) / .00009 + 20);
+    return null;
   }
 
+  // The picture of what moves, from nothing.
+  function draw(lit: number | null) {
+    live.globalCompositeOperation = "source-over"; live.globalAlpha = 1; live.clearRect(0, 0, width, height);
+    // A leaning dot's seat, glow and all, is covered with the ground, and the dot is drawn with its glow where it has
+    // got to. The further it has moved the more of that is done, so a dot that has hardly stirred is left as it was
+    // and nothing shows where the leaning ends.
+    const k = radius * 7;
+    for (const i of leaning) { live.globalAlpha = lift(i); live.drawImage(cover, homeX[i] - k / 2, homeY[i] - k / 2, k, k); }
+    live.globalCompositeOperation = "lighter";
+    for (let b = 0; b < mass; b++) if (solo[b] > 0) { live.globalAlpha = solo[b]; for (const i of mine[b]) { if (i >= landed) break; if (!leans[i]) { live.drawImage(halo[b], homeX[i] - k / 2, homeY[i] - k / 2, k, k); gather(b, solo[b], homeX[i], homeY[i], size(b)); } } }
+    for (const i of leaning) { const b = whose[i], a = strength(b); live.globalAlpha = a * Math.min(1, lift(i) * 2); live.drawImage(halo[b], homeX[i] + pushX[i] - k / 2, homeY[i] + pushY[i] - k / 2, k, k); gather(b, a, homeX[i] + pushX[i], homeY[i] + pushY[i], size(b)); }
+    for (let i = landed; i < next; i++) {
+      const e = (clock - arrives[i]) / FLY, near = 1 - (1 - e) ** 3, b = whose[i];
+      gather(b, strength(b) * Math.min(1, e * 3), homeX[i] + fromX[i] * (1 - near), homeY[i] + fromY[i] * (1 - near), size(b) * (1 + (1 - near) * 1.1));
+    }
+    fill(live);
+    // The light: the dots it is passing are whitened, most in its middle.
+    if (lit !== null) {
+      const wide = span[1] - span[0], x = span[0] + wide * lit, reach = wide * .09, glow = live.createLinearGradient(x - reach, 0, x + reach, 0);
+      [0, .1, .34, .1, 0].forEach((a, n) => glow.addColorStop(n / 4, `rgb(255 255 255 / ${a})`));
+      let lo = 0, hi = N; while (lo < hi) { const mid = (lo + hi) >> 1; if (homeX[across[mid]] < x - reach) lo = mid + 1; else hi = mid; }
+      live.fillStyle = glow; live.beginPath();
+      for (let n = lo; n < N; n++) { const i = across[n], r = size(whose[i]); if (homeX[i] > x + reach) break; if (!leans[i]) { live.moveTo(homeX[i] + r, homeY[i]); live.arc(homeX[i], homeY[i], r, 0, TAU); } }
+      live.fill();
+    }
+  }
+
+  // One frame: time moves on, and the picture is drawn again only if something in it changed.
   function tick(now: number) {
-    const elapsed = now - last;
-    // The opening runs at the screen's own pace; after it, half that is plenty.
-    if (elapsed >= (playing ? 12 : 30)) {
-      const passed = Math.min(elapsed, 64);
-      phase += passed * .001; if (playing) { clock += passed; if (clock >= LENGTH + FLY) playing = false; say(); }
-      draw(ctx!); last = now;
+    frame = 0;
+    const by = Math.min(now - last, 64); last = now;
+    let busy = false;
+    if (playing) {
+      clock = Math.min(END, clock + by); say();
+      while (next < N && arrives[next] <= clock) next++;
+      const to = landed; while (landed < next && clock - arrives[landed] >= FLY) landed++;
+      land(to, landed);
+      if (clock >= END) playing = false;
+      busy = stale = true;
     }
-    frame = requestAnimationFrame(tick);
+    if (fade(by / FADE)) busy = stale = true;
+    if (lean(by)) busy = stale = true;
+    const lit = light(now);
+    // The light is slow: half the screen's pace is plenty for it.
+    if (lit !== null) { busy = true; if (now - lightAt >= 30) { lightAt = now; stale = true; } }
+    if (stale) { draw(lit); stale = false; }
+    if (busy) frame = requestAnimationFrame(tick);
   }
-  function update() {
-    cancelAnimationFrame(frame);
-    if (!visible || !laid || document.hidden) return;
-    if (reduced.matches) { if (clock < LENGTH + FLY) { clock = LENGTH + FLY; repaint(); } playing = false; } else if (!begun) { begun = playing = true; }
-    say(); stale = true; draw(ctx!);
-    if (reduced.matches) return;
-    last = performance.now(); frame = requestAnimationFrame(tick);
+  function wake() { if (!frame && laid && visible && !document.hidden && !reduced.matches) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+  // Everything as it ends up, at once: what reduced motion shows, and what any other change starts from.
+  function settle() {
+    if (!laid) return;
+    if (reduced.matches) { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; if (landed < N) { clock = END; next = N; land(landed, N); landed = N; } playing = false; mx = my = -1e4; fade(1); lean(1e4); say(); draw(null); stale = false; return; }
+    if (!begun && visible && !document.hidden) begun = playing = true;
+    stale = true; wake();
   }
 
-  const resize = new ResizeObserver(() => { const was = width; if (lay() && width !== was) update(); });
-  resize.observe(figure); resize.observe(canvas);
-  hero.addEventListener("pointermove", (e) => { const box = canvas.getBoundingClientRect(); mx = e.clientX - box.left; my = e.clientY - box.top; });
-  hero.addEventListener("pointerleave", () => { mx = my = -1e4; });
+  const resize = new ResizeObserver(() => { if (lay()) settle(); });
+  resize.observe(field); resize.observe(figure);
+  // A mouse or a pen: a finger on its way down the page would only knock the dots about.
+  hero.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const box = liveEl.getBoundingClientRect(); mx = e.clientX - box.left; my = e.clientY - box.top; wake(); });
+  hero.addEventListener("pointerleave", () => { mx = my = -1e4; wake(); });
   // An organisation alone: while its name in the key is under the pointer or has the keyboard, and for as long as the
-  // page is following it (scripts/doi-follow.ts).
-  for (const key of hero.querySelectorAll<HTMLElement>("[data-dots-org]")) {
+  // page is following it (scripts/doi-follow.ts). Between two names the last one stays, so crossing the key is calm.
+  const hold = (b: number | null) => { held = b; settle(); };
+  for (const key of keys.querySelectorAll<HTMLElement>("[data-dots-org]")) {
     const b = ids.indexOf(key.dataset.dotsOrg!);
-    key.addEventListener("pointerenter", () => { held = b; }); key.addEventListener("pointerleave", () => { held = null; });
-    key.addEventListener("focusin", () => { held = b; }); key.addEventListener("focusout", () => { held = null; });
+    key.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") hold(b); });
+    key.addEventListener("focus", () => { if (key.matches(":focus-visible")) hold(b); });
+    key.addEventListener("blur", () => hold(null));
   }
-  document.addEventListener("doi:follow", (event) => { const id = (event as CustomEvent<{ id: string | null }>).detail.id; only = id === null ? null : ids.indexOf(id); });
-  reduced.addEventListener("change", update);
-  document.addEventListener("visibilitychange", update);
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(canvas);
+  keys.addEventListener("pointerleave", () => hold(null));
+  document.addEventListener("doi:follow", (event) => { const id = (event as CustomEvent<{ id: string | null }>).detail.id; only = id === null ? null : ids.indexOf(id); if (only !== null && only < 0) only = null; settle(); });
+  reduced.addEventListener("change", settle);
+  document.addEventListener("visibilitychange", () => { lightFrom = 0; settle(); });
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; lightFrom = 0; if (!visible) { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; } else settle(); }).observe(field);
 }
