@@ -157,12 +157,12 @@ export function useSearchForm(params: SearchParams, updateParams: SearchContextV
       batchUpdates.doi = updates.doiPrefix as string | null;
       shouldResetPage = true;
     }
-    if ('addedFrom' in updates) {
-      batchUpdates.af = updates.addedFrom as string | null;
+    if ('indexedFrom' in updates) {
+      batchUpdates.xf = updates.indexedFrom as string | null;
       shouldResetPage = true;
     }
-    if ('addedTo' in updates) {
-      batchUpdates.at = updates.addedTo as string | null;
+    if ('indexedTo' in updates) {
+      batchUpdates.xt = updates.indexedTo as string | null;
       shouldResetPage = true;
     }
     if ('hasAbstract' in updates) {

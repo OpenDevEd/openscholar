@@ -255,18 +255,18 @@ export function buildFilterData(
       );
     }
   }
-  // When OpenAlex added the work: a range apart from when it was published, so both can narrow one search.
-  if (params.addedFrom || params.addedTo) {
+  // When OpenAlex indexed the work: a range apart from when it was published, so both can narrow one search.
+  if (params.indexedFrom || params.indexedTo) {
     const day = (value: string) => {
       const date = searchDay(value);
       return formatDateTime ? formatCalendarDay(date, formatDateTime) : format(date, "MMM dd, yyyy");
     };
-    const displayValue = params.addedFrom && params.addedTo
-      ? `${day(params.addedFrom)} - ${day(params.addedTo)}`
-      : params.addedFrom
-        ? (t ? t("addedSince", { from: day(params.addedFrom) }) : `since ${day(params.addedFrom)}`)
-        : (t ? t("addedUntil", { to: day(params.addedTo!) }) : `until ${day(params.addedTo!)}`);
-    timeItems.push(createFilterItem("added", "added", displayValue, t ? t("filterLabelAdded") : "Added"));
+    const displayValue = params.indexedFrom && params.indexedTo
+      ? `${day(params.indexedFrom)} - ${day(params.indexedTo)}`
+      : params.indexedFrom
+        ? (t ? t("indexedSince", { from: day(params.indexedFrom) }) : `since ${day(params.indexedFrom)}`)
+        : (t ? t("indexedUntil", { to: day(params.indexedTo!) }) : `until ${day(params.indexedTo!)}`);
+    timeItems.push(createFilterItem("indexed", "indexed", displayValue, t ? t("filterLabelIndexed") : "Indexed"));
   }
   if (timeItems.length > 0) {
     sections.push(createSection("time", timeItems, t));

@@ -67,7 +67,7 @@ export const parseAsRegions = createParser({
  * - venue: only papers in a journal, conference or book series
  * - mincite: minimum number of citations
  * - doi: what a work's DOI starts with
- * - af, at: the days OpenAlex added the work between
+ * - af, xt: the days OpenAlex indexed the work between
  * - abs: only works with an abstract
  * - retracted: include retracted works, which are left out by default
  * - lang: language filter
@@ -139,8 +139,8 @@ export const searchParamsParsers = {
   venue: parseAsBoolean.withDefault(false),
   mincite: parseAsInteger,
   doi: parseAsString,
-  af: parseAsSearchDate,
-  at: parseAsSearchDate,
+  xf: parseAsSearchDate,
+  xt: parseAsSearchDate,
   abs: parseAsBoolean.withDefault(false),
   retracted: parseAsBoolean.withDefault(false),
   
@@ -186,8 +186,8 @@ export type ParsedSearchParams = {
   venue: boolean;
   mincite: number | null;
   doi: string | null;
-  af: string | null;
-  at: string | null;
+  xf: string | null;
+  xt: string | null;
   abs: boolean;
   retracted: boolean;
   lang: string | null;
@@ -280,8 +280,8 @@ export function parseSearchParamsFromUrl(
     venue: searchParams.get('venue') === 'true',
     mincite: parseIntegerParam(searchParams, 'mincite', null),
     doi: doiStart(searchParams.get('doi') ?? ''),
-    af: searchDate(searchParams.get('af') ?? ''),
-    at: searchDate(searchParams.get('at') ?? ''),
+    xf: searchDate(searchParams.get('xf') ?? ''),
+    xt: searchDate(searchParams.get('xt') ?? ''),
     abs: searchParams.get('abs') === 'true',
     retracted: searchParams.get('retracted') === 'true',
     lang: searchParams.get('lang') ?? null,
@@ -341,8 +341,8 @@ export const DEFAULT_SEARCH_PARAMS: ParsedSearchParams = {
   venue: false,
   mincite: null,
   doi: null,
-  af: null,
-  at: null,
+  xf: null,
+  xt: null,
   abs: false,
   retracted: false,
   lang: null,

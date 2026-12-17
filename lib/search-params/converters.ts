@@ -56,8 +56,8 @@ export type NewSearchResultData = {
   venuesOnly?: boolean;
   minCitations?: number;
   doiPrefix?: string;
-  addedFrom?: string;
-  addedTo?: string;
+  indexedFrom?: string;
+  indexedTo?: string;
   hasAbstract?: boolean;
   includeRetracted?: boolean;
   language?: string;
@@ -117,8 +117,8 @@ function filterValues(params: ParsedSearchParams) {
     venuesOnly: params.venue,
     minCitations: params.mincite,
     doiPrefix: params.doi,
-    addedFrom: params.af,
-    addedTo: params.at,
+    indexedFrom: params.xf,
+    indexedTo: params.xt,
     hasAbstract: params.abs,
     includeRetracted: params.retracted,
   };
@@ -137,8 +137,8 @@ export function paramsToSearchResult(params: ParsedSearchParams): NewSearchResul
     ...filterValues(params),
     minCitations: params.mincite ?? undefined,
     doiPrefix: params.doi ?? undefined,
-    addedFrom: params.af ?? undefined,
-    addedTo: params.at ?? undefined,
+    indexedFrom: params.xf ?? undefined,
+    indexedTo: params.xt ?? undefined,
 
     // Language
     language: params.lang || undefined,
@@ -228,8 +228,8 @@ export function searchResultToParams(result: Partial<SearchResult>): Partial<Par
   if (result.venuesOnly) params.venue = true;
   if (result.minCitations) params.mincite = result.minCitations;
   if (result.doiPrefix) params.doi = result.doiPrefix;
-  if (result.addedFrom) params.af = result.addedFrom;
-  if (result.addedTo) params.at = result.addedTo;
+  if (result.indexedFrom) params.xf = result.indexedFrom;
+  if (result.indexedTo) params.xt = result.indexedTo;
   if (result.hasAbstract) params.abs = true;
   if (result.includeRetracted) params.retracted = true;
   

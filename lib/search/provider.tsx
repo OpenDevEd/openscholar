@@ -154,9 +154,9 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
   const savedParams = useMemo(() => account && storedSearch ? { ...DEFAULT_SEARCH_PARAMS, ...searchResultToParams(storedSearch), q: storedQuery } : null, [account, storedSearch, storedQuery, routeUrlParams.field, routeUrlParams.like]);
   const routeIsOql = (savedParams ?? routeUrlParams).field === OQL_FIELD;
   const routeSearchParams = useMemo(
-    // MOCK: a saved search has no place for the DOI prefix or the days added yet (its record's fields are the
+    // MOCK: a saved search has no place for the DOI prefix or the days indexed yet (its record's fields are the
     // backend's, which a mock checkout doesn't deploy), so those three are read from the address.
-    () => savedParams ? { ...savedParams, doi: routeUrlParams.doi, af: routeUrlParams.af, at: routeUrlParams.at } : (routeIsOql ? { ...routeUrlParams, q: storedQuery } : routeUrlParams),
+    () => savedParams ? { ...savedParams, doi: routeUrlParams.doi, xf: routeUrlParams.xf, xt: routeUrlParams.xt } : (routeIsOql ? { ...routeUrlParams, q: storedQuery } : routeUrlParams),
     [savedParams, routeIsOql, routeUrlParams, storedQuery],
   );
   const urlParams = local ? local.params : routeSearchParams;
@@ -289,8 +289,8 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
       venue: urlParams.venue,
       mincite: urlParams.mincite,
       doi: urlParams.doi,
-      af: urlParams.af,
-      at: urlParams.at,
+      xf: urlParams.xf,
+      xt: urlParams.xt,
       abs: urlParams.abs,
       retracted: urlParams.retracted,
     });
@@ -337,8 +337,8 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     urlParams.venue,
     urlParams.mincite,
     urlParams.doi,
-    urlParams.af,
-    urlParams.at,
+    urlParams.xf,
+    urlParams.xt,
     urlParams.abs,
     urlParams.retracted,
     urlParams.page,
@@ -567,8 +567,8 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     currentParams.venue,
     currentParams.mincite,
     currentParams.doi,
-    currentParams.af,
-    currentParams.at,
+    currentParams.xf,
+    currentParams.xt,
     currentParams.abs,
     currentParams.retracted,
     currentParams.lang,

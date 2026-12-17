@@ -765,12 +765,12 @@ const MinCitationsFilterPanel = React.memo(function MinCitationsFilterPanel() {
   );
 });
 
-/** When OpenAlex added the work: the way to the newest records, whenever they were published. */
-const AddedFilterPanel = React.memo(function AddedFilterPanel() {
+/** When OpenAlex indexed the work: the way to the newest records, whenever they were published. */
+const IndexedFilterPanel = React.memo(function IndexedFilterPanel() {
   const tf = useTranslations("searchFilters");
-  const { addedFrom, addedTo } = useCurrentSearchFormState();
+  const { indexedFrom, indexedTo } = useCurrentSearchFormState();
   const updateFilter = useUpdateSearchFilter();
-  const isActive = Boolean(addedFrom || addedTo);
+  const isActive = Boolean(indexedFrom || indexedTo);
   const presets = React.useMemo<DatePreset[]>(
     () => [
       { key: "week", label: tf("lastWeek"), getRange: () => ({ from: subWeeks(new Date(), 1), to: new Date() }) },
@@ -780,20 +780,20 @@ const AddedFilterPanel = React.memo(function AddedFilterPanel() {
     [tf],
   );
   const value = React.useMemo(
-    () => (addedFrom || addedTo ? { from: addedFrom ? searchDay(addedFrom) : undefined, to: addedTo ? searchDay(addedTo) : undefined } : undefined),
-    [addedFrom, addedTo],
+    () => (indexedFrom || indexedTo ? { from: indexedFrom ? searchDay(indexedFrom) : undefined, to: indexedTo ? searchDay(indexedTo) : undefined } : undefined),
+    [indexedFrom, indexedTo],
   );
   return (
     <FilterSection
-      title={tf("dateAdded")}
+      title={tf("dateIndexed")}
       icon={CalendarClock}
       isActive={isActive}
-      onClear={isActive ? () => updateFilter({ addedFrom: null, addedTo: null }) : undefined}
+      onClear={isActive ? () => updateFilter({ indexedFrom: null, indexedTo: null }) : undefined}
     >
       <DateRangePicker
         value={value}
-        onValueChange={(range) => updateFilter({ addedFrom: range?.from ? calendarDay(range.from) : null, addedTo: range?.to ? calendarDay(range.to) : null })}
-        presets={{ label: tf("dateAdded"), options: presets }}
+        onValueChange={(range) => updateFilter({ indexedFrom: range?.from ? calendarDay(range.from) : null, indexedTo: range?.to ? calendarDay(range.to) : null })}
+        presets={{ label: tf("dateIndexed"), options: presets }}
       />
     </FilterSection>
   );
@@ -898,7 +898,7 @@ export const SidebarContent = React.memo(function SidebarContent({
 
       {/* Date Filter */}
       <DateFilterPanel />
-      <AddedFilterPanel />
+      <IndexedFilterPanel />
 
       {/* Institution location and country focus */}
       <CountryFilterPanel />

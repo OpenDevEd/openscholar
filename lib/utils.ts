@@ -46,8 +46,8 @@ export const DEFAULT_FILTERS = {
   venuesOnly: false,
   minCitations: null as number | null,
   doiPrefix: null as string | null,
-  addedFrom: null as string | null,
-  addedTo: null as string | null,
+  indexedFrom: null as string | null,
+  indexedTo: null as string | null,
   hasAbstract: false,
   includeRetracted: false,
 } as const;
@@ -84,8 +84,8 @@ export function clearedFilterUpdates() {
     venuesOnly: DEFAULT_FILTERS.venuesOnly,
     minCitations: DEFAULT_FILTERS.minCitations,
     doiPrefix: DEFAULT_FILTERS.doiPrefix,
-    addedFrom: DEFAULT_FILTERS.addedFrom,
-    addedTo: DEFAULT_FILTERS.addedTo,
+    indexedFrom: DEFAULT_FILTERS.indexedFrom,
+    indexedTo: DEFAULT_FILTERS.indexedTo,
     hasAbstract: DEFAULT_FILTERS.hasAbstract,
     includeRetracted: DEFAULT_FILTERS.includeRetracted,
   };
@@ -100,7 +100,7 @@ const FILTER_KEYS: Record<FilterType, string[]> = {
   sdg: ["sdgs"], openAccess: ["openAccessOnly"], workLanguage: ["workLanguages"], institutionType: ["institutionTypes"],
   funder: ["funders"], author: ["authors"], journal: ["journals"], institution: ["institutions"], studyDesign: ["studyDesigns"],
   topCited: ["topCitedOnly"], venuesOnly: ["venuesOnly"], minCitations: ["minCitations"], hasAbstract: ["hasAbstract"],
-  doiPrefix: ["doiPrefix"], added: ["addedFrom", "addedTo"],
+  doiPrefix: ["doiPrefix"], indexed: ["indexedFrom", "indexedTo"],
   includeRetracted: ["includeRetracted"],
 };
 
@@ -144,8 +144,8 @@ export function createDefaultFilters(): SearchFilters {
     venuesOnly: DEFAULT_FILTERS.venuesOnly,
     minCitations: DEFAULT_FILTERS.minCitations,
     doiPrefix: DEFAULT_FILTERS.doiPrefix,
-    addedFrom: DEFAULT_FILTERS.addedFrom,
-    addedTo: DEFAULT_FILTERS.addedTo,
+    indexedFrom: DEFAULT_FILTERS.indexedFrom,
+    indexedTo: DEFAULT_FILTERS.indexedTo,
     hasAbstract: DEFAULT_FILTERS.hasAbstract,
     includeRetracted: DEFAULT_FILTERS.includeRetracted,
   };
@@ -484,9 +484,9 @@ export function createSearchParameters(rawQuery: string, filters: SearchFilters 
   if (filters.minCitations) apiFilters.cited_by_count = `>${filters.minCitations - 1}`;
   // A prefix ends at its slash, so `10.5383` never matches `10.53832`; a longer start names one series under it.
   if (filters.doiPrefix) apiFilters.doi_starts_with = filters.doiPrefix;
-  // When OpenAlex added the work, which is days after its DOI was registered, not when it was published.
-  if (filters.addedFrom) apiFilters.from_created_date = filters.addedFrom;
-  if (filters.addedTo) apiFilters.to_created_date = filters.addedTo;
+  // When OpenAlex indexed the work, which is days after its DOI was registered, not when it was published.
+  if (filters.indexedFrom) apiFilters.from_created_date = filters.indexedFrom;
+  if (filters.indexedTo) apiFilters.to_created_date = filters.indexedTo;
   if (filters.hasAbstract) apiFilters.has_abstract = true;
   if (!filters.includeRetracted) apiFilters.is_retracted = false;
 

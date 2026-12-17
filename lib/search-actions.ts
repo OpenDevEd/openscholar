@@ -105,8 +105,8 @@ const createSearchMetadata = (
     venuesOnly: false,
     minCitations: null,
     doiPrefix: null,
-    addedFrom: null,
-    addedTo: null,
+    indexedFrom: null,
+    indexedTo: null,
     hasAbstract: false,
     includeRetracted: false,
   };

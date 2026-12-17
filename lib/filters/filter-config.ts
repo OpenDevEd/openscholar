@@ -76,7 +76,7 @@ export const FILTER_ICONS: Record<FilterType, AppIcon> = {
   venuesOnly: BadgeCheck,
   minCitations: Award,
   doiPrefix: Link2,
-  added: CalendarClock,
+  indexed: CalendarClock,
   hasAbstract: AlignLeft,
   includeRetracted: FileX,
 };
