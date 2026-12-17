@@ -233,6 +233,25 @@ describe("extraction's PDFs from the store", () => {
 });
 
 describe("reading a paper's PDF", () => {
+  it("reads a paper our index lacks from OpenAlex while search runs on our index, and says so when neither holds it", async () => {
+    const t = convexTest(schema);
+    const { asAda } = await chat(t);
+    await t.run((ctx) => ctx.db.insert("featureFlags", { key: "search.openscholar", enabled: true, updatedAt: 1 }));
+    vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.invalid");
+    const answer = fetchMock.getMockImplementation()!;
+    const index: string[] = [];
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname !== "index.invalid") return answer(input, init);
+      index.push(url.pathname);
+      return new Response(JSON.stringify({ error: "Not found" }), { status: 404 });
+    });
+
+    expect(await asAda.action(api.research.papers.readPdf, { id: "W1" })).toMatchObject({ title: "Loot boxes and problem gambling", paperPdf: PDF });
+    expect(index).toEqual(["/works/W1"]);
+    await expect(asAda.action(api.research.papers.readPdf, { id: "W404" })).rejects.toThrow(/Neither Openscholar nor OpenAlex/);
+  });
+
   it("keeps a PDF fetched by its own link in the store, for nothing, and refuses a paper with no PDF and no copy", async () => {
     const t = convexTest(schema);
     const { asAda } = await chat(t);

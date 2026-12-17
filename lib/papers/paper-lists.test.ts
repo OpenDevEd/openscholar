@@ -85,3 +85,21 @@ it("reads the address of a paired DOI without the rest of the record", async () 
   expect(calls[0]!.params.get("filter")).toBe("doi:10.1234/test");
   expect(calls[0]!.params.get("select")?.split(",").sort()).toEqual(["display_name", "id", "ids", "title"]);
 });
+
+it("opens a DOI our index lacks on the page of OpenAlex's record, and nowhere when OpenAlex lacks it too", async () => {
+  vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.invalid");
+  const asked: string[] = [];
+  const holding = (openalex: boolean) => vi.stubGlobal("fetch", async (url: URL) => {
+    const { hostname, pathname } = new URL(url);
+    asked.push(hostname);
+    if (hostname === "index.invalid") return Response.json({ meta: { count: 0, next_cursor: null }, results: [] });
+    if (!openalex) return new Response("{}", { status: 404 });
+    expect(decodeURIComponent(pathname)).toBe("/works/https://doi.org/10.71105/dub.2466");
+    return Response.json({ id: "https://openalex.org/W7250719860", title: "Thèses du Burundi", display_name: "Thèses du Burundi" });
+  });
+  holding(true);
+  expect(await readPaperPathByDoi("10.71105/dub.2466")).toBe("/papers/W7250719860/theses-du-burundi");
+  expect(asked).toEqual(["index.invalid", "api.openalex.org"]);
+  holding(false);
+  expect(await readPaperPathByDoi("10.71105/dub.2466")).toBeNull();
+});

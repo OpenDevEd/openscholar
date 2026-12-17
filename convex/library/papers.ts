@@ -11,12 +11,10 @@ import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
 import { assistantAction, assistantMutation, defineUserAction, defineUserMutation, userAction, userMutation } from "../lib/userActions";
-import { readWork } from "../paperSets/openalex";
-import { spender } from "../paperSets/search";
+import { readPaperById } from "../paperSets/search";
 import { paperArgs, type WorkInput } from "../../lib/library/trim-paper-data";
 import { OPENALEX_WORK_SELECT_FIELDS } from "../../lib/openalex/search-params";
 import { openalexAddress, openalexWorkOf, ownWork, reportKey } from "../../lib/papers/paper-ref";
-import { SEARCH_SOURCE_NAMES, sourceForId } from "../../lib/search/source";
 import { collectionHome, followed, shownOutside } from "./followed";
 import { editableCollection } from "./collectionMembership";
 import { checkSave, savedByIdValidator, setPaperInCollectionAction } from "./mutations";
@@ -63,13 +61,11 @@ export const saveAction = defineUserAction({
   },
 });
 
-/** A paper's record read from the index the site searches, as the results page holds it. */
+/** A paper's record read from the index the site searches, or from OpenAlex when that is ours and lacks it, as the results page holds it. */
 async function readPaper(ctx: ActionCtx, userId: Id<"users">, openalexId: string) {
   const person: { clerkId: string } | null = await ctx.runQuery(internal.users.internal.getUserById, { userId });
   if (!person) throw createError("UNAUTHENTICATED", "Authentication required");
-  const source = sourceForId(openalexId, await ctx.runQuery(internal.featureFlags.internal.searchSource, {}));
-  const read = await readWork<WorkInput & { abstract_inverted_index?: Record<string, number[]> | null }>(openalexId.split("/").at(-1)!, OPENALEX_WORK_SELECT_FIELDS.join(","), spender(ctx, person.clerkId), source);
-  if (!read) throw createError("NOT_FOUND", `${SEARCH_SOURCE_NAMES[source]} has no paper by that ID.`);
+  const { paper: read } = await readPaperById<WorkInput & { abstract_inverted_index?: Record<string, number[]> | null }>(ctx, person.clerkId, openalexId.split("/").at(-1)!, OPENALEX_WORK_SELECT_FIELDS.join(","));
   // The record as the results page holds it: the abstract as text, in place of the index OpenAlex sends.
   const { abstract_inverted_index: index, ...rest } = read;
   // Its ID as the source gives it: a paper asked for by our index's ID that OpenAlex knows too goes by OpenAlex's, as it does in results.

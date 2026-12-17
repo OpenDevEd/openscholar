@@ -29,6 +29,42 @@ export const isOwnId = (id: string) => OWN_ID.test(id.trim());
 /** Which source reads a record by its ID: only ours knows our IDs, and any other ID goes to the active source. */
 export const sourceForId = (id: string, active: SearchSource): SearchSource => (isOwnId(id) ? "openscholar" : active);
 
+/**
+ * The sources a paper is read from by its ID, in turn, until one holds it. Only our index knows our IDs. Any other ID
+ * (an OpenAlex work, a DOI) can name a paper OpenAlex holds and our index doesn't yet, such as a DOI registered this
+ * week: where ours is asked first, OpenAlex is asked next, so a paper OpenAlex has is never one we can't open.
+ */
+export const paperSources = (id: string, first: SearchSource): readonly SearchSource[] =>
+  isOwnId(id) ? ["openscholar"] : first === "openscholar" ? ["openscholar", "openalex"] : ["openalex"];
+
+/**
+ * A paper from the first of `sources` that holds it, and which source that was; null when none does. A read that throws
+ * ends it: a source that couldn't answer is never taken as one without the paper.
+ */
+export async function readHeld<Paper>(sources: readonly SearchSource[], read: (source: SearchSource) => Promise<Paper | null | undefined>): Promise<{ paper: Paper; source: SearchSource } | null> {
+  for (const source of sources) {
+    const paper = await read(source);
+    if (paper) return { paper, source };
+  }
+  return null;
+}
+
+/** Whether a works filter, as the API writes it, asks for one paper by its DOI, as a pasted DOI searches (`doiOfQuery`), whatever else narrows it. */
+export const filtersOneDoi = (filter: string | undefined) => !!filter && /(?:^|,)doi:[^,|]+(?:,|$)/.test(filter);
+
+/**
+ * The source a search is asked again on after it `found` so many works on `source`, or null. A search for one DOI that
+ * found nothing goes on to the next source a paper is read from by its DOI (`paperSources`): from our index to OpenAlex.
+ * Every runner of a search asks this, so they agree: the results page and its count (app/actions/openalex.ts,
+ * lib/openalex/count.ts) and the backend (convex/paperSets/openalex.ts).
+ */
+export const sourceAskedNext = (found: number, source: SearchSource, oneDoi: boolean): SearchSource | null =>
+  (!found && oneDoi && paperSources("https://doi.org/", source)[1]) || null;
+
+/** What a read says when none of the sources it asked holds the paper. */
+export const noPaperIn = (sources: readonly SearchSource[]) =>
+  sources.length > 1 ? `Neither ${sources.map((source) => SEARCH_SOURCE_NAMES[source]).join(" nor ")} has a paper by that ID.` : `${SEARCH_SOURCE_NAMES[sources[0]!]} has no paper by that ID.`;
+
 /** Ways to search only our index has. They aren't offered while OpenAlex is active. */
 export const OWN_ONLY_FIELDS: readonly string[] = ["default", "semantic"];
 export const SEMANTIC_FIELD = "semantic";
