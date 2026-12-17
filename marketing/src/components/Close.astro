@@ -1,6 +1,7 @@
 ---
-// The page's last word: one line and the search box, or the page's own action, over the moving ribbon
-// (scripts/ribbon.ts), in the page's colours. Without scripts the still picture of a ribbon stands in its place.
+// The page's last word: one line and the search box, or the page's own action, which sits on the moving ribbon
+// (scripts/ribbon.ts) as the agents' marks sit on theirs, in the page's colours. Without scripts the still picture of
+// a ribbon stands in its place.
 import Art from "./Art.astro";
 import AskBar from "./AskBar.astro";
 const { title = "Start with your next question", art = "dark-ribbon" } = Astro.props;
@@ -10,14 +11,15 @@ const colors = {
   "close-rose": ["#f43f5e", "#ff6b5a", "#ff9d36", "#fbbf24"],
 }[art];
 ---
-<section class="bleed close"><noscript><Art name={art} pos="50% 100%" /></noscript><canvas data-ribbon={colors.join(" ")} aria-hidden="true"></canvas><div class="inner"><h2>{title}</h2>{Astro.slots.has("action") ? <slot name="action" /> : <AskBar id="ask-end" label="Ask your next question" />}</div></section>
+<section class="bleed close"><noscript><Art name={art} pos="50% 100%" /></noscript><canvas data-ribbon={colors.join(" ")} aria-hidden="true"></canvas><div class="inner"><h2 data-in>{title}</h2><div class="on" data-on-ribbon data-in>{Astro.slots.has("action") ? <slot name="action" /> : <AskBar id="ask-end" label="Ask your next question" />}</div></div></section>
 <script>
   import { closeRibbons } from "../scripts/ribbon";
   closeRibbons();
 </script>
 <style>
-  .close { background: var(--night); padding-block: clamp(64px, 8vw, 112px) max(160px, 28vw); text-align: center; } .close .inner { display: grid; justify-items: center; gap: 24px; } .close :global(.art) { -webkit-mask-image: linear-gradient(transparent 30%, #000 52%); mask-image: linear-gradient(transparent 30%, #000 52%); } .close h2 { font-size: clamp(38px, 6.4vw, 92px); line-height: 1; letter-spacing: -.03em; }
-  /* The ribbon has the space under the words to itself. */
-  .close canvas { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: max(160px, 28vw); pointer-events: none; }
-  .close .inner > :global(.btn) { height: 62px; padding-inline: 28px 10px; font-size: 19px; border-radius: 16px; }
+  .close { background: var(--night); padding-block: clamp(72px, 9vw, 128px) clamp(112px, 13vw, 196px); text-align: center; } .close .inner { display: grid; justify-items: center; gap: clamp(30px, 3.4vw, 48px); } .close :global(.art) { -webkit-mask-image: linear-gradient(transparent 30%, #000 52%); mask-image: linear-gradient(transparent 30%, #000 52%); } .close h2 { font-size: clamp(38px, 6.4vw, 92px); line-height: 1; letter-spacing: -.03em; }
+  .close canvas { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* The action stands on the ribbon inside a rim of the ground, so the strands end cleanly at it instead of running under its edge. */
+  .on { --d: .08s; display: flex; justify-content: center; max-width: 100%; padding: 6px; border-radius: 22px; background: var(--night); box-shadow: 0 0 0 1px rgb(255 255 255 / .22), 0 18px 44px rgb(3 9 31 / .8); } .on:has(:global(.ask)) { width: min(612px, 100%); border-radius: 24px; } .on :global(.ask) { width: 100%; box-shadow: none; } .on :global(.ask:focus-within) { box-shadow: 0 0 0 3px rgb(255 255 255 / .7); }
+  .close .on > :global(.btn) { height: 62px; padding-inline: 28px 10px; font-size: 19px; border-radius: 16px; }
 </style>

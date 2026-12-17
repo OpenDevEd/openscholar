@@ -1,14 +1,15 @@
 // The site's moving ribbon: fine strands that fold over one another along a slow wave, with sparks drifting through
-// them. It crosses the agents' marks on the home page and closes every page above the footer. It moves only while it
-// can be seen, rests in a hidden tab, and under reduced motion draws one still frame.
+// them. It runs through the agents' marks on the home page and through the last action of every page, above the
+// footer. It moves only while it can be seen, rests in a hidden tab, and under reduced motion draws one still frame.
 const TAU = Math.PI * 2;
 // Where the ribbon lies on its canvas: `left` and `span` place one length of it, `centre` gives its middle at any point
 // along that length, and `reach` is how far its strands swing from the middle.
 type Lay = { left: number; span: number; reach: number; centre: (t: number) => number };
-// `glow` lays a soft body of light under the strands, for a ribbon that has to carry a section by itself.
-type Options = { colors: string[]; strands?: number; weight?: number; glow?: number; watch?: Element[]; pointer?: HTMLElement; lay: (width: number, height: number) => Lay | null };
+// `glow` lays a soft body of light under the strands, for a ribbon that has to carry a section by itself. With
+// `opens`, the ribbon starts as one bright line and swells to its width when that element comes into view.
+type Options = { colors: string[]; strands?: number; weight?: number; glow?: number; opens?: Element; watch?: Element[]; pointer?: HTMLElement; lay: (width: number, height: number) => Lay | null };
 
-export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, weight = 1, glow = 0, watch = [], pointer, lay }: Options) {
+export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, weight = 1, glow = 0, opens, watch = [], pointer, lay }: Options) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,8 +18,10 @@ export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, we
   }));
   let width = 0, height = 0, at: Lay | null = null;
   let phase = 0, last = 0, frame = 0, visible = false, drift = 0, target = 0;
+  let open = opens ? 0 : 1, opening = !opens;
 
-  function draw(c: CanvasRenderingContext2D, { left, span, reach, centre }: Lay) {
+  function draw(c: CanvasRenderingContext2D, { left, span, reach: full, centre }: Lay) {
+    const reach = full * (1 - (1 - open) ** 3);
     c.clearRect(0, 0, width, height);
     const line = (strand: number) => {
       c.beginPath();
@@ -55,6 +58,7 @@ export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, we
     if (elapsed >= 32) {
       phase += Math.min(elapsed, 64) * .0005;
       drift += (target - drift) * .11;
+      if (opening && open < 1) open = Math.min(1, open + Math.min(elapsed, 64) / 1600);
       draw(ctx!, at!);
       last = now;
     }
@@ -63,6 +67,7 @@ export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, we
   function update() {
     cancelAnimationFrame(frame);
     if (!visible || !at || document.hidden) return;
+    if (reduced.matches) open = 1;
     draw(ctx!, at);
     if (reduced.matches) return;
     last = performance.now();
@@ -89,6 +94,7 @@ export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, we
   reduced.addEventListener("change", update);
   document.addEventListener("visibilitychange", update);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(canvas);
+  if (opens) new IntersectionObserver(([entry], seen) => { if (entry.isIntersecting) { opening = true; seen.disconnect(); } }, { rootMargin: "0px 0px -12% 0px" }).observe(opens);
 }
 
 // Through the agents' marks: centred on the solid discs, whose row can be narrower than the canvas, and following their arc.
@@ -108,11 +114,20 @@ export function agentRibbon(canvas: HTMLCanvasElement) {
   });
 }
 
-// Above the footer: one long wave from edge to edge, in the colours the page gives it.
+// Above the footer: one long wave from edge to edge in the colours the page gives it, passing behind the section's
+// action as the agents' ribbon passes behind their marks.
 export function closeRibbons() {
-  for (const canvas of document.querySelectorAll<HTMLCanvasElement>("canvas[data-ribbon]"))
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>("canvas[data-ribbon]")) {
+    const section = canvas.closest<HTMLElement>("section")!, action = section.querySelector<HTMLElement>("[data-on-ribbon]")!;
     drawRibbon(canvas, {
-      colors: canvas.dataset.ribbon!.split(" "), strands: 56, weight: 1.3, glow: 1, pointer: canvas.closest<HTMLElement>("section")!,
-      lay: (width, height) => ({ left: 0, span: width, reach: Math.min(height * .19, 84), centre: t => height * .54 - height * .1 * Math.cos(t * TAU * .92 + .5) }),
+      colors: canvas.dataset.ribbon!.split(" "), strands: 56, weight: 1.3, glow: 1, opens: action, watch: [action], pointer: section,
+      lay(width) {
+        // The action's middle, by its place in the layout: it rises into view, and its place must not follow that.
+        let middle = action.offsetHeight / 2;
+        for (let el: HTMLElement | null = action; el && el !== section; el = el.offsetParent as HTMLElement | null) middle += el.offsetTop;
+        const bend = Math.min(Math.max(width * .035, 14), 52);
+        return { left: 0, span: width, reach: Math.min(Math.max(width * .055, 44), 72), centre: t => middle - bend * Math.sin((t - .5) * TAU * .85) };
+      },
     });
+  }
 }
