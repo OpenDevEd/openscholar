@@ -24,7 +24,7 @@ import { STEP_TEXT_MAX } from "../../lib/assistant/steps";
 import { evidenceLibraryUploadPrefix } from "../../lib/evidence-libraries/configuration/uploads";
 import { PAGE_SECTION_KEYS, changedSectionRows, cloneDraft, readDraft, sectionProblems, staleUploads, unsavedSectionRows, withAiKey, type ConfigurationDraft } from "../../lib/evidence-libraries/configuration/rules";
 import { validateSectionPayload } from "./sectionPayload";
-import { isHandEntered } from "../../lib/evidence-libraries/configuration/home-people";
+import { HAND_ENTERED_PREFIX, isHandEntered } from "../../lib/evidence-libraries/configuration/home-people";
 import { AI_PROVIDER_CREDENTIAL_KEY } from "../../lib/evidence-libraries/configuration/ai";
 import { readCredentialMetadata } from "./credentials";
 import { publicOperationErrorMessage } from "../../lib/evidence-libraries/public-operation-error";
@@ -44,7 +44,7 @@ import { activateEvidenceLibraryConfiguration, saveEvidenceLibraryDraftSections 
 import { collectionConnectedValidator, connectCollection as connectCollectionTo } from "./collectionSources";
 import { readSent, sentPapersPageValidator } from "./submissions";
 import { collectionSourceEntry, readsOpenAlexWorks } from "../../lib/evidence-libraries/configuration/sources";
-import { libraryTeamValidator, readEvidenceLibraryDraft, readEvidenceLibraryRevision, readLibraries, readLibraryTeam, revisionReadValidator } from "./queries";
+import { libraryTeamValidator, readEvidenceLibraryDraft, readEvidenceLibraryRevision, readLibraries, readLibraryPeople, readLibraryTeam, revisionReadValidator } from "./queries";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { activationValidator, sectionKeyValidator, submissionStatusValidator } from "./validators";
 import { sectionShape } from "../../lib/evidence-libraries/configuration/section-registry";
@@ -322,7 +322,7 @@ function fileAt(draft: ConfigurationDraft, at: FilePlace): { kind: "image" | "ic
   if (at.place === "person") {
     const person = draft.home.people.find((row) => row.id === at.id);
     if (!person) throw createError("NOT_FOUND", "The homepage's team has no person with that id. Read the home section's `people` with evidenceLibraries/assistant:draft.");
-    if (!isHandEntered(person.id)) throw createError("VALIDATION_ERROR", "That person is a member of the community's team, and their photo is their account's. Only a person written in by hand takes a photo here.");
+    if (!isHandEntered(person.id)) throw createError("VALIDATION_ERROR", `Only someone written in by hand, whose id starts "${HAND_ENTERED_PREFIX}_", takes a photo here. Someone on the community's team shows their account's photo.`);
     return { kind: "photo", holds: () => person.photo, set: (url) => void (person.photo = url) };
   }
   const row = (at.place === "institution" ? draft.institutions : draft.footer.funders).find((candidate) => candidate.id === at.id);
@@ -377,12 +377,37 @@ const heldAt = (payloadOf: (sectionKey: Change["sectionKey"]) => unknown, change
 /** An undo is kept only when it fits a step; its digest is always this long (SHA-256 in hex). */
 const undoFits = (libraryId: Id<"evidenceLibraries">, undo: Change[]) => JSON.stringify({ libraryId, changes: undo, unchanged: "0".repeat(64) }).length <= STEP_TEXT_MAX;
 
+/** The ids of the people in a home section's settings. */
+const peopleIn = (home: unknown): string[] => {
+  const people = typeof home === "object" && home !== null ? (home as { people?: unknown }).people : undefined;
+  return Array.isArray(people) ? people.flatMap((person) => (typeof person === "object" && person !== null && typeof (person as { id?: unknown }).id === "string" ? [(person as { id: string }).id] : [])) : [];
+};
+
+/**
+ * Refuses a person a change adds to the homepage's team who would never show there. Someone written in by hand has an
+ * id the page gives (`custom_…`), and anyone else is someone on the community's team, by their account: the home page
+ * leaves off an id that is neither (lib/evidence-libraries/configuration/assembly.ts `fillHomeTeam`). Someone already in
+ * the list stays as they are, as on the page, which says they left the team.
+ */
+async function refuseStrangers(ctx: QueryCtx, libraryId: Id<"evidenceLibraries">, before: unknown, after: unknown) {
+  const had = new Set(peopleIn(before));
+  const added = peopleIn(after).filter((id) => !had.has(id) && !isHandEntered(id));
+  if (!added.length) return;
+  const library = await ctx.db.get("evidenceLibraries", libraryId);
+  const team = new Set(library ? (await readLibraryPeople(ctx, library, { organizations: true })).flatMap(({ role, person }) => (role ? [person.clerkUserId] : [])) : []);
+  const stranger = added.find((id) => !team.has(id));
+  if (stranger !== undefined) {
+    throw createError("VALIDATION_ERROR", `Nobody on the community's team has the id ${JSON.stringify(stranger)}, so the homepage would leave them off. Someone written in by hand takes an id starting "${HAND_ENTERED_PREFIX}_", such as "${HAND_ENTERED_PREFIX}_1", with their \`name\`; someone on the team is named by their \`clerkUserId\` from evidenceLibraries/assistant:team.`);
+  }
+}
+
 export const editDraftAction = defineUserMutation({
   path: EDIT_PATH,
   description:
     "Changes an Evidence Community's draft settings, for an owner. Each change sets the value at a `path` inside one section (its keys and list places, as evidenceLibraries/assistant:draft shows the section), or with no `value` takes that key out; an empty path sets the section whole, and a list item is added or taken out by setting the list whole. " +
     "The homepage shows once `features.homePage` is true: until then the community's address opens its list of publications. It shows `identity.tagline` under the community's name and `home.intro` as its text. `identity.tagline` and `identity.description` also feed page titles and search results. " +
     "A second language in `localization.locales` gives visitors no way to pick it by itself: `features.languageSwitcher` does, once there are two. " +
+    `In \`home.people\`, someone written in by hand has an \`id\` starting \`${HAND_ENTERED_PREFIX}_\` that no other row has, with their \`name\`; anyone else is someone on the community's team, by the \`clerkUserId\` evidenceLibraries/assistant:team gives them, whose account's name and photo the page shows in place of the row's. ` +
     "Give the draft's `expectedEditVersion` from that read (`unchanged` is Undo's own). The result is checked as the configuration page checks it, and a refusal says what's wrong. " +
     "Uploaded files (logos, photos, documents) are changed on the page: a change can't replace a value holding one or write one in. Nothing is public until the draft is put live with evidenceLibraries/assistant:putLive. Undo puts the values back, except in the homepage's answers (`home`) while none has been given yet: the first stays once it is in, so that change comes with no undo. " +
     "Returns `problems`, what the page flags on the draft after the change: fix any it made.",
@@ -407,6 +432,7 @@ export const editDraftAction = defineUserMutation({
       if (held !== unchanged) throw createError("CONFLICT", "The community's draft has changed there since, so this can't be undone. Change it on its configuration page.");
     }
     const { rows: touched, after, undo } = changed(libraryId, draft, changes);
+    if (after.has("home")) await refuseStrangers(signedIn, libraryId, sectionsOf(draft).find((section) => section.sectionKey === "home")?.payload, after.get("home"));
     const rows = [...touched, ...firstRows(draft).filter((row) => !after.has(row.sectionKey))];
     const { editVersion } = await saveEvidenceLibraryDraftSections(signedIn, { libraryId, sections: rows, expectedEditVersion: expectedEditVersion ?? draft.draft.editVersion });
     const kept = undo && undoFits(libraryId, undo) ? { libraryId, changes: undo, unchanged: await heldAt((key) => after.get(key), undo) } : null;
