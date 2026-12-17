@@ -38,17 +38,18 @@ export const BURUNDI = { id: "ub", name: "University of Burundi", host: "reposit
 // submissions themselves, by hand, on the snapshot's date.
 export const WAITING = [{ id: "ebase", name: "eBASE Africa", host: "ebaseafrica.org", count: 11, from: "2026-12-16", to: "2026-12-17" }];
 
-// Newest first. A publithon's reports are the ones registered in Openscholar Reports on its days.
+// Newest first. A publithon's reports are the ones registered in Openscholar Reports on its days. `held` is how many
+// publithons an entry stands for: Africa Evidence Week had one a day. `short` names it where there is little room.
 // `bg` is the flat colour of the entry's picture, measured from it, so the panel meets the picture without an edge.
 const reports = (from, to) => SNAPSHOT.works.filter((work) => work.org === "os" && work.date >= from && work.date <= to);
 export const EVENTS = [
-  { id: "hublac", kind: "Publithon", from: "2026-12-14", to: "2026-12-14", title: "Publithon with HubLAC", facts: "Online, one session of 75 minutes",
+  { id: "hublac", kind: "Publithon", held: 1, short: "HubLAC", from: "2026-12-14", to: "2026-12-14", title: "Publithon with HubLAC", facts: "Online, one session of 75 minutes",
     text: "With the Latin American and the Caribbean Evidence Hub. Researchers brought work that had no DOI yet and published it during the session, with guides in English, Spanish and Portuguese.",
     link: { href: "https://hublac.org/en", label: "hublac.org" }, art: "pubs-lac", bg: "#012d38", reports: reports("2026-12-14", "2026-12-14") },
-  { id: "burundi", kind: "DOI registration", from: "2026-12-08", to: "2026-12-12", title: "The University of Burundi registers its theses", facts: "Five days",
+  { id: "burundi", kind: "DOI registration", short: "University of Burundi", from: "2026-12-08", to: "2026-12-12", title: "The University of Burundi registers its theses", facts: "Five days",
     text: "The university registered DOIs for 4,300 theses and dissertations from its repository. Each one now has a permanent link that can be cited and found.",
     link: { href: "https://repository.ub.edu.bi", label: "repository.ub.edu.bi" }, art: "pubs-archive", bg: "#00261c", days: BURUNDI.days, latest: BURUNDI.latest },
-  { id: "afew", kind: "Publithon", from: "2026-11-30", to: "2026-12-04", title: "Publithon at Africa Evidence Week 2026", facts: "Online, five sessions of one hour",
+  { id: "afew", kind: "Publithon", held: 5, short: "Africa Evidence Week", from: "2026-11-30", to: "2026-12-04", title: "Publithons at Africa Evidence Week 2026", facts: "Online, five sessions of one hour",
     text: "The Openscholar Learning Lab: one drop-in session a day for the five days of the week. People came with a finished report or paper and left with it published under their name.",
     link: { href: AFEW.site, label: "africaevidenceweek.org" }, art: "pubs-africa", bg: "#280a00", reports: reports("2026-11-30", "2026-12-04") },
 ];
@@ -69,10 +70,7 @@ export const PERIODS = periods.map((p) => {
     waiting: WAITING.filter((w) => inside(w.from, p)), events: EVENTS.filter((e) => inside(e.from, p)),
     firsts: ORGS.filter((org) => SNAPSHOT.firsts[org.id] >= SINCE && inside(SNAPSHOT.firsts[org.id], p)) };
 });
-// The newest work of every registrant, newest first: what the page opens on.
-const newest = (works) => [...works].sort((a, b) => b.date.localeCompare(a.date))[0];
-export const LATEST = [...ORGS.map((org) => ({ org, work: newest(SNAPSHOT.works.filter((work) => work.org === org.id)) })), { org: BURUNDI, work: newest(BURUNDI.latest) }]
-  .sort((a, b) => b.work.date.localeCompare(a.work.date));
+export const PUBLITHONS = EVENTS.reduce((a, e) => a + (e.held ?? 0), 0);
 // The scale every bar under our prefix is drawn to: the fullest period.
 export const FULLEST = Math.max(...PERIODS.map((p) => p.ours));
 export const TOTAL = SNAPSHOT.works.length + BURUNDI.total;

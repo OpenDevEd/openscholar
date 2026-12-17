@@ -1,83 +1,69 @@
 ---
-// How /publithons/ opens: what the page is and its three figures, beside the newest work each organisation has
-// registered, which rolls past like the names along the footer. Every row is a real DOI and opens it. The row of
-// pages along the foot is the page's subject as a picture, a few at first and then many (generated glass,
-// art/art-prompts.txt): it is uncovered from the left as the page arrives, and after that a light keeps running
-// along it (a brighter copy, shown through a moving window).
+// How /publithons/ opens: its figure, the number of DOIs registered since January 2025, written across the page in
+// that many dots (scripts/doi-dots.ts). Each dot is one DOI in the colour of the organisation that registered it, and
+// they arrive in the order they were registered. The picture does the explaining, so the words are few: under the
+// figure are how far the opening has got, the page's other two figures, and the organisations by name with what each
+// registered. A name shows its dots alone, and following one (it presses the same button as in DoiOrgs.astro) keeps
+// them so. Without scripts the figure is plain type.
 import Arrow from "./Arrow.astro";
-import { AS_OF, BURUNDI, EVENTS, LATEST, ORGS, TOTAL, num, say } from "../data/publithons.mjs";
-const stats = [[num(TOTAL), "DOIs since January 2025"], [String(ORGS.length + 1), "organisations registering"], [String(EVENTS.filter((e) => e.reports).length), "publithons held"]];
-const day = (date) => say(date, { day: "numeric", month: "long", year: "numeric" });
+import { AS_OF, BURUNDI, ORGS, PERIODS, PUBLITHONS, SINCE, TOTAL, num, say, span, utc } from "../data/publithons.mjs";
+const months = PERIODS.findIndex((p) => p.kind === "week");
+const DAY = 864e5, days = (p) => (utc(p.to) - utc(p.from)) / DAY + 1;
+const dots = { months, ids: [...ORGS.map((org) => org.id), BURUNDI.id], colors: [...ORGS.map((org) => org.color), BURUNDI.color], whole: `${say(SINCE, { day: "numeric", month: "long", year: "numeric" })} to ${say(AS_OF, { day: "numeric", month: "long", year: "numeric" })}`,
+  periods: PERIODS.map((p) => ({ c: ORGS.map((org) => p.counts[org.id]), label: p.kind === "month" ? say(p.from, { month: "long", year: "numeric" }) : span(p.from, p.to < AS_OF ? p.to : AS_OF),
+    b: Object.entries(BURUNDI.days).filter(([date]) => date >= p.from && date <= p.to).map(([date, n]) => [(utc(date) - utc(p.from)) / DAY / days(p), 1 / days(p), n]) })) };
+const key = [...ORGS.map((org) => ({ ...org, pick: true, sum: PERIODS.reduce((a, p) => a + p.counts[org.id], 0) })), { ...BURUNDI, sum: BURUNDI.total }];
+const stats = [[String(ORGS.length + 1), "organisations"], [String(PUBLITHONS), "publithons"]];
+// How wide the figure is in its own type, in ems (Ubuntu Medium: a digit, and the comma between thousands), so the
+// type can be sized to fill the column before any script has measured it.
+const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ? .24 : .575), 0);
 ---
 <section class="bleed dh" data-doi-hero>
-  <div class="dh-view" aria-hidden="true">
-    {["lit", "run"].map((k) => <div class={`dh-layer dh-${k}`}><img src="/img/art-pubs-row.avif" srcset="/img/art-pubs-row-960.avif 960w, /img/art-pubs-row.avif 1672w" sizes="(max-width: 700px) 220vw, 100vw" width="1672" height="557" alt="" decoding="async" fetchpriority={k === "lit" ? "high" : undefined} /></div>)}
-  </div>
+  <canvas aria-hidden="true" data-dots={JSON.stringify(dots)}></canvas>
   <div class="inner dh-in">
     <div class="dh-say rises">
       <h1>Every DOI since 2025</h1>
-      <p class="lead">Who registers research with us, and what each has registered: month by month from January 2025, and week by week since December 2026.</p>
       <div class="acts"><a class="btn" href="#timeline">See the timeline<Arrow /></a><a class="btn ghost" href="/publithon/">How a publithon works</a></div>
+    </div>
+    <p class="dh-num" data-dots-figure style={`--ems:${ems.toFixed(3)}`} aria-label={`${figure} DOIs registered, ${dots.whole}`}>{figure}</p>
+    <div class="dh-under rise">
+      <p class="dh-when"><b data-dots-when>{dots.whole}</b><button type="button" class="again" data-dots-again><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.900-4.400M4 4v3.600h3.600" /></svg><span>Play again</span></button></p>
       <dl class="dh-stats">{stats.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </div>
-    <section class="panel dh-feed rise" aria-labelledby="dh-feed-h" style="--bg:#0b1124">
-      <header><h2 id="dh-feed-h">Latest from each organisation</h2><p>To {day(AS_OF)}</p></header>
-      {/* The list twice over, so that it can roll without an end: the second is only for the eye. */}
-      <div class="dh-roll"><div class="dh-belt" style={`--rows:${LATEST.length}`}>
-        {[false, true].map((copy) => <ol aria-hidden={copy ? "true" : undefined}>{LATEST.map(({ org, work }) => <li style={`--c:${org.color}`}>
-          <a href={`https://doi.org/${work.doi}`} rel="noopener" tabindex={copy ? -1 : undefined}>
-            <span class="who"><i></i>{org.name}<time datetime={work.date}>{say(work.date, { day: "numeric", month: "short", year: "numeric" })}</time></span>
-            <b>{work.title}</b>
-            <code>{work.doi}</code>
-          </a>
-        </li>)}</ol>)}
-      </div></div>
-    </section>
+    <ul class="dh-key rise">{key.map((org) => <li style={`--c:${org.color}`}>{org.pick
+      ? <button type="button" aria-pressed="false" data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></button>
+      : <span data-dots-org={org.id}><i></i>{org.name}<b>{num(org.sum)}</b></span>}</li>)}</ul>
   </div>
 </section>
 <script>
-  // The light and the roll rest while the hero is off screen.
+  import { drawDots } from "../scripts/doi-dots";
   const hero = document.querySelector<HTMLElement>("[data-doi-hero]");
-  if (hero) new IntersectionObserver(([entry]) => hero.classList.toggle("away", !entry.isIntersecting)).observe(hero);
+  if (hero) { const canvas = hero.querySelector("canvas")!; drawDots(canvas, JSON.parse(canvas.dataset.dots!), { figure: hero.querySelector<HTMLElement>("[data-dots-figure]")!, when: hero.querySelector<HTMLElement>("[data-dots-when]")!, again: hero.querySelector<HTMLButtonElement>("[data-dots-again]")! }); }
 </script>
 <style>
-  @property --pubs-wipe { syntax: "<percentage>"; inherits: true; initial-value: 130%; }
-  @property --pubs-run { syntax: "<percentage>"; inherits: true; initial-value: -20%; }
-  .dh { background: var(--night); padding-block: 148px 236px; }
-  .dh-view { position: absolute; inset: auto 0 0; z-index: -2; height: max(27vw, 300px); overflow: clip; -webkit-mask-image: linear-gradient(transparent, #000 40%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 40%, #000 86%, transparent); }
-  .dh-layer { position: absolute; inset: 0; } .dh-layer img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
-  /* Uncovered from the left as the page arrives. */
-  .dh-lit { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--pubs-wipe) - 22%), transparent var(--pubs-wipe)); mask-image: linear-gradient(90deg, #000 calc(var(--pubs-wipe) - 22%), transparent var(--pubs-wipe)); }
-  :global(.js) .dh-lit { animation: pubs-wipe 2.8s cubic-bezier(.45, .05, .3, 1) .25s both; } @keyframes pubs-wipe { from { --pubs-wipe: 0%; } }
-  /* The running light: the picture again, brighter, seen only through a narrow window that crosses it. Contrast first,
-     so the dark stays dark and only the pages get brighter. */
-  .dh-run { mix-blend-mode: screen; opacity: 0; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--pubs-run) - 14%), #000 var(--pubs-run), transparent calc(var(--pubs-run) + 3%)); mask-image: linear-gradient(90deg, transparent calc(var(--pubs-run) - 14%), #000 var(--pubs-run), transparent calc(var(--pubs-run) + 3%)); } .dh-run img { filter: contrast(1.5) brightness(1.7) saturate(1.1); }
-  :global(.js) .dh-run { animation: pubs-run 7s linear 3.4s infinite; } @keyframes pubs-run { 0% { --pubs-run: -6%; opacity: 0; } 4% { opacity: .9; } 46% { --pubs-run: 116%; opacity: .9; } 50%, 100% { --pubs-run: 116%; opacity: 0; } }
-  .dh.away .dh-run, .dh.away .dh-belt { animation-play-state: paused; }
-
-  .dh-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px clamp(40px, 6vw, 96px); align-items: center; }
-  .dh-say { display: grid; gap: 24px; justify-items: start; }
-  .dh h1 { font-size: clamp(52px, 7vw, 104px); line-height: .96; letter-spacing: -.04em; max-width: 6.4em; text-wrap: balance; }
-  .dh .lead { max-width: 30em; color: rgb(255 255 255 / .88); }
+  .dh { background: var(--night); padding-block: 124px 40px; }
+  .dh canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+  .dh-in { display: grid; gap: 20px; container-type: inline-size; }
+  .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 48px; align-items: center; }
+  .dh h1 { font-size: clamp(40px, 4.6vw, 66px); line-height: 1; letter-spacing: -.035em; }
   .acts { display: flex; flex-wrap: wrap; gap: 10px; }
-  .dh-say > :nth-child(2) { animation-delay: .06s; } .dh-say > :nth-child(3) { animation-delay: .12s; } .dh-say > :nth-child(4) { animation-delay: .18s; } .dh-feed { animation-delay: .2s; }
-  /* The page's three figures in a row, each over its label, a rule between them. */
-  .dh-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin: 12px 0 0; } .dh-stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding-inline: clamp(14px, 2vw, 28px); border-left: 1px solid rgb(255 255 255 / .16); } .dh-stats div:first-child { padding-left: 0; border-left: 0; }
-  .dh-stats dd { margin: 0; font-weight: 500; font-size: clamp(30px, 3vw, 44px); line-height: 1; letter-spacing: -.03em; } .dh-stats dt { font-size: 14px; line-height: 1.3; color: rgb(255 255 255 / .7); }
+  .dh-say > :nth-child(2) { animation-delay: .06s; } .dh-under { animation-delay: .2s; } .dh-key { animation-delay: .26s; }
+  /* The figure: as wide as the page's column, whatever it says. With scripts its type gives way to the dots, which
+     stand in its place; the type stays for people who cannot see them, and for a browser without scripts. */
+  .dh-num { min-width: 0; height: .89em; margin: 10px 0 0; font-weight: 500; font-size: calc(100cqi / var(--ems)); line-height: .8; letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fde047; }
+  :global(.has-js) .dh-num { color: transparent; -webkit-user-select: none; user-select: none; }
+  .dh-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 40px; }
+  .dh-when { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.3; } /* The date keeps the room its longest form needs, so nothing beside it moves while it counts. */ .dh-when b { flex: none; min-width: 17.5em; font-weight: 500; color: #fff; }
+  /* While the opening plays there is nothing to play again; the button keeps its place, out of reach of the keyboard too. */
+  .dh:global(.playing) .again { opacity: 0; visibility: hidden; } @media (prefers-reduced-motion: reduce) { .dh .again { display: none; } } :global(html:not(.has-js)) .dh .again { display: none; }
+  .dh-stats { display: flex; gap: 0; margin: 0; } .dh-stats div { display: flex; align-items: baseline; gap: 10px; padding-inline: clamp(14px, 2vw, 26px); border-left: 1px solid rgb(255 255 255 / .16); } .dh-stats div:first-child { padding-left: 0; border-left: 0; } .dh-stats div:last-child { padding-right: 0; }
+  .dh-stats dd { order: -1; margin: 0; font-weight: 500; font-size: clamp(26px, 2.6vw, 36px); line-height: 1; letter-spacing: -.03em; } .dh-stats dt { font-size: 14px; line-height: 1.3; color: rgb(255 255 255 / .7); }
+  /* The organisations by name: each shows its own dots alone. */
+  .dh-key { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 16px 0 0; list-style: none; border-top: 1px solid rgb(255 255 255 / .12); }
+  .dh-key :is(button, span) { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .05); color: rgb(255 255 255 / .86); font: 400 14px/1 var(--sans); white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .dh-key button { cursor: pointer; } .dh-key :is(button, span):hover, .dh-key button[aria-pressed="true"] { background: rgb(255 255 255 / .12); color: #fff; } .dh-key button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .dh-key i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); } .dh-key b { font-weight: 500; color: #fff; }
 
-  /* The newest registrations, rolling upward. It stops under the pointer and for anyone moving through it by keyboard. */
-  .dh-feed { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 30px 70px -30px rgb(0 0 0 / .8); }
-  .dh-feed header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 18px 22px 14px; border-bottom: 1px solid rgb(255 255 255 / .1); } .dh-feed h2 { margin: 0; white-space: nowrap; font-size: 16px; font-weight: 500; line-height: 1.3; letter-spacing: 0; } .dh-feed header p { margin: 0; font-size: 14px; color: rgb(255 255 255 / .6); white-space: nowrap; }
-  .dh-roll { height: 404px; overflow: clip; -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 56px), transparent); }
-  .dh-belt { animation: dh-roll calc(var(--rows) * 5.5s) linear infinite; } @keyframes dh-roll { to { transform: translateY(-50%); } } .dh-belt:hover, .dh-roll:has(:focus-visible) .dh-belt { animation-play-state: paused; }
-  .dh-feed ol { margin: 0; padding: 0; list-style: none; } .dh-feed li { border-bottom: 1px solid rgb(255 255 255 / .1); }
-  .dh-feed a { display: grid; gap: 6px; padding: 15px 22px 16px; } .dh-feed a:hover b { color: #ffd68c; } .dh-feed a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 6px; }
-  .who { display: flex; align-items: center; gap: 9px; font-size: 14px; line-height: 1.3; color: rgb(255 255 255 / .72); } .who i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); } .who time { margin-left: auto; padding-left: 12px; white-space: nowrap; color: rgb(255 255 255 / .55); }
-  .dh-feed b { font-weight: 400; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; transition: color .15s var(--ease); } .dh-feed code { font: 400 13px/1.3 var(--mono); color: rgb(255 255 255 / .55); overflow-wrap: anywhere; }
-  /* Without motion the list stands still and scrolls by hand, once. */
-  @media (prefers-reduced-motion: reduce) { .dh-belt { animation: none; } .dh-belt ol + ol { display: none; } .dh-roll { overflow-y: auto; -webkit-mask-image: none; mask-image: none; } }
-
-  @media (max-width: 1100px) { .dh-in { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); } }
-  @media (max-width: 900px) { .dh { padding-block: 132px 220px; } .dh-in { grid-template-columns: minmax(0, 1fr); } .dh-roll { height: 320px; } }
-  @media (max-width: 699px) { .dh { padding-block: 116px 200px; } .dh-view { height: 220px; } .dh-stats dt { max-width: 8em; font-size: 13px; } }
+  @media (max-width: 899px) { .dh { padding-block: 116px 36px; } .dh-say { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 699px) { .dh-in { gap: 18px; } .dh-key :is(button, span) { height: 30px; padding: 0 9px 0 8px; font-size: 13px; } .dh-stats dt { font-size: 13px; } }
 </style>

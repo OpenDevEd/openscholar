@@ -64,7 +64,7 @@ const asOf = say(AS_OF, { day: "numeric", month: "long", year: "numeric" });
                 <div class="ev-top">
                   <img class="ev-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 1000px) 100vw, 940px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
                   <div class="ev-say">
-                    <p class="ev-kind"><b>{e.kind}</b><span>{span(e.from, e.to)}</span></p>
+                    <p class="ev-kind"><b>{e.held > 1 ? `${e.held} publithons` : e.kind}</b><span>{span(e.from, e.to)}</span></p>
                     <h5>{e.title}</h5><p>{e.text}</p>
                     <a class="ev-link" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
                   </div>
