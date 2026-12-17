@@ -1,0 +1,396 @@
+{
+  "asOf": "2026-12-17",
+  "source": "Crossref",
+  "since": "2025-01-01",
+  "prefixes": {
+    "10.53832": {
+      "months": [
+        6,
+        3,
+        8,
+        2,
+        4,
+        7,
+        16,
+        65,
+        8,
+        13,
+        6,
+        11,
+        11,
+        37,
+        7,
+        14,
+        13,
+        8,
+        39,
+        5,
+        15,
+        5,
+        13,
+        19
+      ],
+      "total": 335,
+      "latest": [
+        {
+          "doi": "10.53832/openscholar-reports.r100039",
+          "title": "SE ESSE RIO, SE ESSE RIO FOSSE RUA: canalização como meio de apropriação socioambiental do rio Maguari-açú",
+          "date": "2026-12-14",
+          "by": [
+            "Caroline Cardoso"
+          ],
+          "more": 0,
+          "publisher": "Openscholar"
+        },
+        {
+          "doi": "10.53832/openscholar-reports.r100038",
+          "title": "What is Openscholar?",
+          "date": "2026-12-14",
+          "by": [
+            "Björn Haßler"
+          ],
+          "more": 0,
+          "publisher": "Openscholar"
+        },
+        {
+          "doi": "10.53832/openscholar-reports.r100037",
+          "title": "What is Openscholar? Open evidence infrastructure for the Global South",
+          "date": "2026-12-14",
+          "by": [
+            "Björn Haßler"
+          ],
+          "more": 0,
+          "publisher": "Openscholar"
+        },
+        {
+          "doi": "10.53832/openscholar-reports.r100036",
+          "title": "Openscholar: Frequently asked questions",
+          "date": "2026-12-14",
+          "by": [
+            "Eunice Jengo",
+            "Björn Haßler"
+          ],
+          "more": 0,
+          "publisher": "Openscholar"
+        },
+        {
+          "doi": "10.53832/openscholar-reports.r100035",
+          "title": "How to get a Crossref DOI",
+          "date": "2026-12-14",
+          "by": [
+            "Björn Haßler"
+          ],
+          "more": 0,
+          "publisher": "Openscholar"
+        },
+        {
+          "doi": "10.53832/openscholar-reports.r100026",
+          "title": "Bridging the Attainment Gap: Transforming Education in Africa in the 21st Century",
+          "date": "2026-12-14",
+          "by": [
+            "African Education Indaba"
+          ],
+          "more": 0,
+          "publisher": "Openscholar"
+        }
+      ]
+    },
+    "10.71105": {
+      "months": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4300
+      ],
+      "total": 4300,
+      "latest": [
+        {
+          "doi": "10.71105/dub.2469",
+          "title": "De la réglementation burundaise du régime de la preuve de paternité face à l’évolution de la science",
+          "date": "2026-12-12",
+          "by": [
+            "Obède Irakoze"
+          ],
+          "more": 0,
+          "publisher": "University of Burundi"
+        },
+        {
+          "doi": "10.71105/dub.2470",
+          "title": "Influence de la diversification alimentaire sur la croissance et le développement psychomoteur chez les nourrissons de 6-23 mois dans les districts sanitaires de Kayanza et Gahombo",
+          "date": "2026-12-12",
+          "by": [
+            "Michel Baseka",
+            "Prof Azeddine SEDKI"
+          ],
+          "more": 0,
+          "publisher": "University of Burundi"
+        },
+        {
+          "doi": "10.71105/dub.2467",
+          "title": "Elaboration des tarifs de cubage et plan d’aménagement forestier des boisements de la ferme didactique de la FABI à ZEGE",
+          "date": "2026-12-12",
+          "by": [
+            "Rémy Nahimana"
+          ],
+          "more": 0,
+          "publisher": "University of Burundi"
+        },
+        {
+          "doi": "10.71105/dub.2468",
+          "title": "Facteurs influençant l’autogestion chez les patients diabétiques du type 2 fréquentant le centre de lutte contre le diabète à Bujumbura",
+          "date": "2026-12-12",
+          "by": [
+            "Aline Nshimirimana"
+          ],
+          "more": 0,
+          "publisher": "University of Burundi"
+        },
+        {
+          "doi": "10.71105/dub.2466",
+          "title": "L’interférence du kirundi dans la production écrite en français des élèves de la 3èmeLangues du post-fondamental au Burundi : cas de certaines écoles des DCE Mukaza et Mugere",
+          "date": "2026-12-12",
+          "by": [
+            "Anicet Nahimana",
+            "Dr Rosalie Bikorindagara"
+          ],
+          "more": 0,
+          "publisher": "University of Burundi"
+        },
+        {
+          "doi": "10.71105/dub.2464",
+          "title": "Le peuplement séparé de la ville d'Usumbura et ses implications Socio-Economiques ( 1940-1960 )",
+          "date": "2026-12-12",
+          "by": [
+            "Julien Nimubona"
+          ],
+          "more": 0,
+          "publisher": "University of Burundi"
+        }
+      ],
+      "days": {
+        "2026-12-08": 205,
+        "2026-12-09": 1356,
+        "2026-12-10": 1337,
+        "2026-12-11": 138,
+        "2026-12-12": 1264
+      }
+    }
+  },
+  "events": {
+    "afew": [
+      {
+        "doi": "10.53832/openscholar-reports.r100009",
+        "title": "Effective teaching and learning of large cohorts in institutions of higher learning in Zambia: Challenges and opportunities",
+        "date": "2026-11-30",
+        "by": [
+          "Björn Haßler",
+          "Alice P.S. Shemi"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100010",
+        "title": "CLIMATE, ENVIRONMENT AND EDUCATION",
+        "date": "2026-11-30",
+        "by": [
+          "Open Development and Education"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100012",
+        "title": "Perspectives on Technology, Resources and Learning",
+        "date": "2026-11-30",
+        "by": [
+          "Björn Haßler",
+          "Louis Major"
+        ],
+        "more": 4
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100015",
+        "title": "Unlocking Youth Employment in Kenya’s Food and Beverage Sector: Mombasa County",
+        "date": "2026-11-30",
+        "by": [
+          "Mizizi Elimu Afrika",
+          "Global Development Incubator Africa"
+        ],
+        "more": 1
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100016",
+        "title": "DETERMINANTS OF CUSTOMERS’S INTENTION TO USE INTERNET BANKING IN THE PRECESENCE OTHER SELF-SERVICE BANKING TECHNOLOGIES",
+        "date": "2026-11-30",
+        "by": [
+          "Eunice Jengo"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100018",
+        "title": "Using Traditional African Story Telling to Prevent and Mitigate a Wicked Problem, Sexual and Gender Based Violence (SGBV) For Rural and Low Literacy Communities in Cameroon: The Ntanka Community Partnership Pilot Project",
+        "date": "2026-11-30",
+        "by": [
+          "eBASE Africa"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100020",
+        "title": "From spectators to shapers: Africa’s AI Imperative",
+        "date": "2026-12-01",
+        "by": [
+          "Charles Gachoki"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100021",
+        "title": "Final Report",
+        "date": "2026-12-01",
+        "by": [
+          "Ghislaine Megha-Bongnkar",
+          "Christopher McBurnie"
+        ],
+        "more": 4
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100022",
+        "title": "SPATIOTEMPORAL ASSESSMENT OF COMPOUND URBAN HEAT AND FLOOD EXPOSURE IN ABUJA, NIGERIA (2000-2025): INTEGRATING LAND SURFACE TEMPERATURE, EXTREME RAINFALL, FLOOD SUSCEPTIBILITY AND POPULATION DISTRIBUTION",
+        "date": "2026-12-02",
+        "by": [
+          "Ekpereamaka Juliet Ibenegbu",
+          "Awolu Adejumoke Stella"
+        ],
+        "more": 3
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100024",
+        "title": "Capacity Building Report",
+        "date": "2026-12-03",
+        "by": [
+          "Ghislaine Megha-Bongnkar",
+          "Christopher McBurnie"
+        ],
+        "more": 4
+      }
+    ],
+    "hublac": [
+      {
+        "doi": "10.53832/openscholar-reports.r100029",
+        "title": "Evaluation of the Rapid Teacher Training",
+        "date": "2026-12-14",
+        "by": [
+          "Centre for Education Research Innovation & Development",
+          "UNESCO Regional Office for Southern Africa"
+        ],
+        "more": 1
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100031",
+        "title": "Strengthening the primary health care system in Trinidad and Tobago to achieve universal health coverage, with emphasis on human resources for health",
+        "date": "2026-12-14",
+        "by": [
+          "Jennifer Andall",
+          "Kershelle Barker"
+        ],
+        "more": 5
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100032",
+        "title": "Hub LAC 5 years: Memories, connections, and collaborative pathways for Evidence-Informed Policies in Latin America and the Caribbean",
+        "date": "2026-12-14",
+        "by": [
+          "Latin American and the Caribbean Evidence Hub (HubLAC)",
+          "Jessica Farias Dantas Medeiros"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100033",
+        "title": "Evidence Ecosystem in Latin America and the Caribbean: HubLAC mapping to strengthen Evidence-Informed Policies",
+        "date": "2026-12-14",
+        "by": [
+          "Latin American and the Caribbean Evidence Hub (HubLAC)",
+          "Jéssica Farias Dantas Medeiros"
+        ],
+        "more": 8
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100026",
+        "title": "Bridging the Attainment Gap: Transforming Education in Africa in the 21st Century",
+        "date": "2026-12-14",
+        "by": [
+          "African Education Indaba"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100035",
+        "title": "How to get a Crossref DOI",
+        "date": "2026-12-14",
+        "by": [
+          "Björn Haßler"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100036",
+        "title": "Openscholar: Frequently asked questions",
+        "date": "2026-12-14",
+        "by": [
+          "Eunice Jengo",
+          "Björn Haßler"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100037",
+        "title": "What is Openscholar? Open evidence infrastructure for the Global South",
+        "date": "2026-12-14",
+        "by": [
+          "Björn Haßler"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100038",
+        "title": "What is Openscholar?",
+        "date": "2026-12-14",
+        "by": [
+          "Björn Haßler"
+        ],
+        "more": 0
+      },
+      {
+        "doi": "10.53832/openscholar-reports.r100039",
+        "title": "SE ESSE RIO, SE ESSE RIO FOSSE RUA: canalização como meio de apropriação socioambiental do rio Maguari-açú",
+        "date": "2026-12-14",
+        "by": [
+          "Caroline Cardoso"
+        ],
+        "more": 0
+      }
+    ]
+  }
+}

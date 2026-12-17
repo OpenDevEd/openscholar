@@ -1,0 +1,229 @@
+---
+// Every DOI registered under the two prefixes the page follows, since January 2025: one lane of bars per prefix on a
+// shared line of time, a month to a bar until December 2026 and a week to a bar from January 2027, with our
+// publithons pinned where they happened. Each lane is drawn to its own scale and every bar carries its count, because
+// one prefix registers a few a month and the other thousands in a week: on one scale the first would not show.
+// A column takes its colour from where it stands in time, the colours of the row of pages in the hero's picture.
+// As the section arrives a light runs along both lines and each bar rises as it passes; after that a light keeps
+// passing. Under the chart, the newest DOIs of each prefix. `sample` fills the first weeks of 2027 with made-up
+// counts, so the weekly bars can be looked at before there are any: the page passes it in development only.
+import { AS_OF, EVENTS, FIRST_YEAR, PREFIXES, WEEKS_FROM } from "../data/publithons.mjs";
+const { sample = false } = Astro.props;
+const DAY = 864e5, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const utc = (iso) => Date.parse(`${iso}T00:00:00Z`);
+const say = (ms, options) => new Date(ms).toLocaleDateString("en-GB", { timeZone: "UTC", ...options });
+const num = (v) => v.toLocaleString("en-GB");
+// "14 Dec 2026", "8 to 12 Dec 2026", "30 Nov to 4 Dec 2026".
+const range = (from, to) => { const end = say(to, { day: "numeric", month: "short", year: "numeric" }); return from === to ? end : `${say(from, new Date(from).getUTCMonth() === new Date(to).getUTCMonth() ? { day: "numeric" } : { day: "numeric", month: "short" })} to ${end}`; };
+const SAMPLE = { ode: [2, 6, 3, 9, 4, 5, 12, 3, 7, 4, 6, 2, 8], ub: [0, 140, 310, 95, 0, 420, 260, 75, 510, 180, 90, 330, 240] };
+const now = utc(sample ? "2027-03-28" : AS_OF);
+
+// The weeks: every one that has begun, and after them the next few as empty places, never fewer than eight in all,
+// so the line visibly runs on. A week ends on its Sunday.
+const slots = [];
+for (let at = utc(WEEKS_FROM); ; at = slots.at(-1).to + DAY) {
+  const begun = at <= now, ahead = slots.filter((slot) => slot.from > now).length;
+  if (!begun && slots.length >= 8 && ahead >= 2) break;
+  slots.push({ from: at, to: at + ((7 - new Date(at).getUTCDay()) % 7) * DAY });
+}
+// The line is measured in units: a month is two wide, a week one, with one between the months and the weeks.
+const MONTHS = PREFIXES[0].months.length, FIRST_WEEK = MONTHS * 2 + 1, T = FIRST_WEEK + slots.length;
+const STOPS = ["#3b82f6", "#38bdf8", "#22d3ee", "#34d399", "#a3e635", "#fbbf24"], LAST = "#ff9d36";
+const mix = (a, b, k) => "#" + [1, 3, 5].map((at) => Math.round(parseInt(a.slice(at, at + 2), 16) * (1 - k) + parseInt(b.slice(at, at + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+const along = (k) => { const p = Math.min(.9999, Math.max(0, k)) * (STOPS.length - 1), i = Math.floor(p); return mix(STOPS[i], STOPS[i + 1], p - i); };
+const columns = [
+  ...Array.from({ length: MONTHS }, (_, i) => { const year = FIRST_YEAR + Math.floor(i / 12), month = i % 12; return { kind: "m", i, at: i * 2, col: i + 1, c: along(i / (MONTHS - 1)), tick: MON[month][0], label: `${MON[month]} ${year}`, from: Date.UTC(year, month, 1), to: Date.UTC(year, month + 1, 0), year }; }),
+  ...slots.map((slot, j) => ({ kind: "w", i: MONTHS + j, at: FIRST_WEEK + j, col: MONTHS + 2 + j, c: mix(STOPS.at(-1), LAST, Math.min(1, j / 26)), ghost: slot.from > now,
+    tick: j === 0 || new Date(slot.from).getUTCMonth() !== new Date(slots[j - 1].from).getUTCMonth() ? MON[new Date(slot.from).getUTCMonth()] : "",
+    label: range(slot.from, slot.to), from: slot.from, to: slot.to, year: new Date(slot.from).getUTCFullYear() })),
+];
+for (const c of columns) c.edge = c.at < 3 ? "start" : c.at > T - 9 ? "end" : null;
+const template = `repeat(${MONTHS}, minmax(0, 2fr)) minmax(0, 1fr) repeat(${slots.length}, minmax(0, 1fr))`;
+// Both lines carry the columns' colours along their length.
+const threadFill = `linear-gradient(90deg, ${STOPS.map((c, k) => `${c} ${(k / (STOPS.length - 1) * MONTHS * 2 / T * 100).toFixed(2)}%`).join(", ")}, ${LAST})`;
+// Where a day stands on the line, in units.
+const place = (ms) => { const c = columns.findLast((column) => column.from <= ms) ?? columns[0]; return c.at + Math.min(1, (ms + DAY / 2 - c.from) / (c.to + DAY - c.from)) * (c.kind === "m" ? 2 : 1); };
+
+const lanes = PREFIXES.map((p) => {
+  const weeks = sample ? SAMPLE[p.id] : p.weeks;
+  const values = [...p.months, ...slots.map((slot, j) => slot.from > now ? null : weeks[j] ?? 0)], max = Math.max(1, ...values.filter((v) => v !== null));
+  return { ...p, values, max, sum: values.reduce((a, v) => a + (v ?? 0), 0), peak: values.indexOf(max) };
+});
+// Our publithons, pinned above the first lane, whose prefix their reports are registered under. Each name stands to
+// the left of its pin on a row of its own, the newest on top, so no name runs past the end of the line or under
+// another pin's thread.
+const marks = EVENTS.filter((e) => e.mark).map((e) => ({ ...e, at: (place(utc(e.from)) + place(utc(e.to))) / 2 })).sort((a, b) => b.at - a.at)
+  .map((e, row) => ({ ...e, row, when: range(utc(e.from), utc(e.to)) }));
+const rows = Math.max(1, marks.length);
+const years = [...new Set(columns.map((c) => c.year))].map((year) => { const own = columns.filter((c) => c.year === year); return { year, col: own[0].col, span: own.at(-1).col - own[0].col + 1 }; });
+const published = EVENTS.filter((e) => e.reports);
+const stats = [[num(lanes.reduce((a, lane) => a + lane.sum, 0)), "DOIs registered"], [String(published.length), "publithons"], [String(published.reduce((a, e) => a + e.reports.length, 0)), "reports published at them"]];
+const asOf = say(utc(AS_OF), { day: "numeric", month: "long", year: "numeric" });
+---
+<section class="bleed dois" id="dois" aria-labelledby="dois-h" data-dois>
+  <div class="inner d-in">
+    <div class="d-head" data-in>
+      <div class="d-say"><h2 id="dois-h">Every DOI since January 2025</h2><p class="lead">Counted on the day each one was registered, under our own prefix and the University of Burundi's. A bar is a month until December 2026, and a week from January 2027.</p></div>
+      <dl class="d-stats">{stats.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </div>
+
+    <div class="tl" data-tl style={`--t0:.15s;--run:2.4s`}>
+      <div class="tl-scroll" data-tl-scroll>
+        <div class="tl-plot" data-tl-plot aria-hidden="true" style={`--cols:${template};--units:${T};--rows:${rows}`}>
+          {lanes.map((lane, n) => <div class:list={["lane", `l-${lane.id}`]}>
+            {n === 0 && <div class="rail"></div>}
+            <div class="lane-head"><b>{lane.name}</b><code>{lane.prefix}</code><span>{num(lane.sum)} DOIs</span></div>
+            <ol class="bars">
+              {columns.map((c) => { const v = lane.values[c.i]; return <li class:list={[c.kind, c.edge, { ghost: c.ghost, zero: v === 0, peak: c.i === lane.peak && lane.max >= 1000 }]} data-i={c.i} style={`grid-column:${c.col};--c:${c.c};--x:${(c.at / T).toFixed(4)};--v:${v ? (v / lane.max).toFixed(4) : 0}`}>{v ? <span class="n">{num(v)}</span> : null}<i class="b"></i></li>; })}
+              <li class="gap" style={`grid-column:${MONTHS + 1}`}></li>
+              {n === 0 && <li class="by-week" style={`grid-column:${MONTHS + 2} / -1`}>By week from January 2027{sample && <em>Sample counts, for this mock only</em>}</li>}
+            </ol>
+            <i class="thread"><i style={`background:${threadFill}`}></i><b></b></i>
+            {n === 0 && <div class="marks">{marks.map((m) => <div class="mk" style={`left:${(m.at / T * 100).toFixed(3)}%;--x:${(m.at / T).toFixed(4)};--row:${m.row}`}><i class="mk-stem"></i><i class="mk-pin"></i><a class="mk-l" href={`#${m.id}`} tabindex="-1"><b>{m.mark}</b><span>{m.when}</span></a></div>)}</div>}
+          </div>)}
+          <ol class="axis">
+            {columns.map((c) => <li class:list={[c.kind, c.edge]} data-i={c.i} style={`grid-column:${c.col}`}><span>{c.tick}</span><em>{c.label}</em></li>)}
+            {years.map((y) => <li class="yr" style={`grid-column:${y.col} / span ${y.span}`}>{y.year}</li>)}
+          </ol>
+        </div>
+      </div>
+      <p class="tl-note">As of {asOf}, from Crossref's record of when each DOI was first registered.</p>
+    </div>
+
+    {/* The same counts as a table, for anyone who can't see the chart. */}
+    <table class="sr">
+      <caption>DOIs registered in each month and week, by prefix</caption>
+      <thead><tr><th scope="col">Period</th>{lanes.map((lane) => <th scope="col">{lane.name}, {lane.prefix}</th>)}</tr></thead>
+      <tbody>{columns.filter((c) => !c.ghost).map((c) => <tr><th scope="row">{c.kind === "m" ? c.label : `Week of ${c.label}`}</th>{lanes.map((lane) => <td>{lane.values[c.i]}</td>)}</tr>)}</tbody>
+    </table>
+
+    <div class="latest">
+      <h3>The newest DOIs under each prefix</h3>
+      <div class="lt-cols">
+        {lanes.map((lane) => <section class="lt" data-in aria-label={`Newest DOIs from ${lane.name}`}>
+          <p class="lt-who"><b>{lane.name}</b><code>{lane.prefix}</code></p>
+          <ol>{lane.latest.slice(0, 5).map((work, i) => <li style={`--i:${i}`}><a href={`https://doi.org/${work.doi}`} rel="noopener"><time datetime={work.date}>{say(utc(work.date), { day: "numeric", month: "short", year: "numeric" })}</time><span class="lt-what"><b>{work.title}</b><code>{work.doi}</code></span></a></li>)}</ol>
+        </section>)}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-dois]");
+  if (root) {
+    // Narrow screens scroll the line sideways: it starts at its newest end.
+    const scroll = root.querySelector<HTMLElement>("[data-tl-scroll]")!; scroll.scrollLeft = scroll.scrollWidth;
+    // The run plays once, when a third of the chart is on screen. What keeps moving afterwards rests off screen.
+    new IntersectionObserver(([entry], observer) => { if (!entry.isIntersecting) return; observer.disconnect(); root.classList.add("play"); }, { threshold: .35 }).observe(root.querySelector("[data-tl]")!);
+    new IntersectionObserver(([entry]) => root.classList.toggle("away", !entry.isIntersecting)).observe(root);
+    // Under the pointer, a column lights in both lanes and its place on the line names itself.
+    const plot = root.querySelector<HTMLElement>("[data-tl-plot]")!; let lit: string | null = null;
+    const light = (i: string | null) => { if (i === lit) return; for (const el of plot.querySelectorAll(".on")) el.classList.remove("on"); lit = i; if (i !== null) for (const el of plot.querySelectorAll(`[data-i="${i}"]`)) el.classList.add("on"); };
+    plot.addEventListener("pointerover", (e) => light((e.target as HTMLElement).closest<HTMLElement>("[data-i]")?.dataset.i ?? null));
+    plot.addEventListener("pointerleave", () => light(null));
+  }
+</script>
+
+<style>
+  /* Flush under the hero, on the same night. */
+  .dois { background: var(--night); margin-top: calc(var(--gap) * -1); padding-block: clamp(40px, 5vw, 72px) clamp(72px, 8vw, 112px); }
+  .d-in { display: grid; gap: clamp(36px, 4.4vw, 60px); }
+  .d-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px 48px; align-items: end; }
+  .d-say { display: grid; gap: 14px; } .d-say h2 { font-size: clamp(32px, 3.6vw, 52px); line-height: 1.05; letter-spacing: -.03em; } .d-say .lead { max-width: 33em; color: rgb(255 255 255 / .76); }
+  .d-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; gap: 12px clamp(24px, 3vw, 44px); margin: 0; }
+  /* Each figure over its label, the figures on one line whatever the labels' lengths. */
+  .d-stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; } .d-stats dd { margin: 0; font-weight: 500; font-size: clamp(40px, 4.6vw, 64px); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .d-stats dt { max-width: 9em; font-size: 15px; line-height: 1.3; color: rgb(255 255 255 / .66); }
+
+  /* The chart. Its plot is never narrower than 15 px a unit, and scrolls sideways below that. */
+  .tl { --ah: 58px; display: grid; gap: 14px; container-type: inline-size; }
+  .tl-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .2) transparent; }
+  .tl-plot { position: relative; min-width: calc(var(--units) * 15px); overflow-x: clip; }
+  .lane { position: relative; display: grid; }
+  .l-ode { --h: 208px; } .l-ub { --h: 150px; margin-top: 18px; }
+  /* Room over the first lane for the publithons' names, a row each. */
+  .rail { height: calc(var(--rows) * 44px + 8px); }
+  .lane-head { position: sticky; left: 0; z-index: 2; justify-self: start; max-width: 100cqi; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding-bottom: 12px; }
+  .lane-head b { font-weight: 500; font-size: clamp(17px, 1.5vw, 20px); letter-spacing: -.01em; } .lane-head code { font: 400 14px/1.2 var(--mono); color: rgb(255 255 255 / .6); } .lane-head span { font-size: 15px; color: rgb(255 255 255 / .8); font-variant-numeric: tabular-nums; }
+
+  .bars { position: relative; z-index: 1; display: grid; grid-template-columns: var(--cols); height: var(--h); margin: 0; padding: 0; list-style: none; }
+  .bars li { position: relative; grid-row: 1; display: grid; justify-items: center; align-content: end; gap: 5px; min-width: 0; }
+  /* A column's own light, under the pointer. */
+  .bars li:is(.m, .w)::before { content: ""; position: absolute; inset: 0 6%; z-index: -1; border-radius: 8px 8px 0 0; background: linear-gradient(to top, color-mix(in srgb, var(--c) 22%, transparent), transparent 85%); opacity: 0; transition: opacity .15s var(--ease); }
+  .bars li:global(.on)::before { opacity: 1; }
+  .n { font: 400 12px/1 var(--mono); color: rgb(255 255 255 / .64); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bars li:global(.on) .n { color: #fff; }
+  /* A bar: glass in its column's colour, lit along its top edge. */
+  .b { display: block; width: 62%; max-width: 26px; height: max(3px, calc(var(--v) * (var(--h) - 22px))); border-radius: 5px 5px 1px 1px; background: linear-gradient(to top, color-mix(in srgb, var(--c) 26%, transparent), var(--c)); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .62), 0 0 24px -6px var(--c); transform-origin: 50% 100%; }
+  .w .b { width: 64%; max-width: 12px; border-radius: 3px 3px 1px 1px; }
+  .zero .b { height: 0; box-shadow: none; }
+  /* A week that hasn't come yet: an empty place on the line. */
+  .ghost .b { height: 12px; background: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); border-radius: 3px; }
+  /* A week is too narrow to print its count over the bar, so the count shows over the bar under the pointer. */
+  .w .n { position: absolute; left: 50%; bottom: calc(var(--v) * (var(--h) - 22px) + 8px); z-index: 3; translate: -50% 0; padding: 4px 7px; border-radius: 7px; background: #10141f; box-shadow: 0 0 0 1px rgb(255 255 255 / .14); color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s var(--ease); } .w:global(.on) .n { opacity: 1; } .w.end .n { left: auto; right: 0; translate: none; }
+  /* Between the months and the weeks. */
+  .gap::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed rgb(255 255 255 / .2); }
+  .by-week { align-self: start; align-content: start; justify-items: start; gap: 4px; padding-left: 6px; font-size: 13px; line-height: 1.3; color: rgb(255 255 255 / .6); pointer-events: none; } .by-week em { font-style: normal; color: #ffd68c; }
+
+  /* The line the bars stand on: lit in the columns' colours, with a light that runs along it. */
+  .thread { position: relative; display: block; height: 2px; border-radius: 2px; background: rgb(255 255 255 / .1); }
+  .thread > i { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 14px rgb(255 214 140 / .4); transform-origin: left; }
+  .thread > b { position: absolute; top: 50%; left: 100%; width: 150px; height: 8px; translate: -100% -50%; border-radius: 8px; background: linear-gradient(90deg, transparent, #fff); filter: blur(2px); opacity: 0; }
+
+  /* A publithon: a pin over the day it was held, a thread down to the line, and its name to the left of the pin. */
+  .marks { position: absolute; inset: 0 0 2px; pointer-events: none; }
+  .mk { position: absolute; top: 0; bottom: 0; width: 0; --top: calc(var(--row) * 44px + 4px); }
+  .mk-stem { position: absolute; left: -.5px; top: calc(var(--top) + 20px); bottom: 0; width: 1px; background: linear-gradient(rgb(255 180 96 / .9), rgb(255 180 96 / .12)); transform-origin: top; }
+  .mk-pin { position: absolute; left: -6px; top: calc(var(--top) + 8px); width: 12px; height: 12px; rotate: 45deg; border-radius: 3px; background: var(--brand-bright); box-shadow: 0 0 0 3px rgb(255 157 54 / .24), 0 0 18px rgb(255 157 54 / .85); }
+  .mk-l { position: absolute; top: var(--top); right: 18px; z-index: 3; display: grid; gap: 1px; text-align: right; white-space: nowrap; pointer-events: auto; line-height: 1.25; }
+  .mk-l b { font-weight: 500; font-size: 15px; } .mk-l span { font-size: 13px; color: rgb(255 255 255 / .66); } .mk-l:hover b { color: var(--brand-bright); }
+
+  /* Under both lanes: a letter for each month, each week's month where it begins, and the years. */
+  .axis { display: grid; grid-template-columns: var(--cols); height: var(--ah); margin: 0; padding: 10px 0 0; list-style: none; align-content: start; row-gap: 10px; font: 400 12px/1 var(--mono); color: rgb(255 255 255 / .5); }
+  .axis li { position: relative; grid-row: 1; min-width: 0; text-align: center; } .axis .w { text-align: left; white-space: nowrap; } .axis li:global(.on) > span { color: #fff; }
+  .axis em { position: absolute; left: 50%; top: -7px; z-index: 4; translate: -50% -4px; padding: 5px 9px; border-radius: 8px; background: #10141f; box-shadow: 0 0 0 1px rgb(255 255 255 / .14); font: 500 13px/1.2 var(--sans); white-space: nowrap; color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s var(--ease), translate .12s var(--ease); } .axis li:global(.on) em { opacity: 1; translate: -50% 0; }
+  /* At either end of the line a column's name stays inside it. */
+  .axis .start em { left: 0; translate: 0 -4px; } .axis .end em { left: auto; right: 0; translate: 0 -4px; } .axis :is(.start, .end):global(.on) em { translate: 0 0; }
+  .axis .yr { grid-row: 2; padding-left: 8px; border-left: 1px solid rgb(255 255 255 / .22); text-align: left; font: 400 13px/1.2 var(--sans); color: rgb(255 255 255 / .7); }
+  .tl-note { font-size: 14px; color: rgb(255 255 255 / .55); }
+
+  /* The newest DOIs, a column for each prefix. */
+  .latest { display: grid; gap: clamp(18px, 2.2vw, 28px); padding-top: clamp(12px, 2vw, 28px); } .latest h3 { font-size: clamp(22px, 2.2vw, 30px); letter-spacing: -.02em; }
+  .lt-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 80px); }
+  .lt-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding-bottom: 12px; } .lt-who b { font-weight: 500; font-size: 17px; } .lt-who code { font: 400 14px/1.2 var(--mono); color: rgb(255 255 255 / .6); }
+  .lt ol { margin: 0; padding: 0; list-style: none; } .lt li { border-top: 1px solid rgb(255 255 255 / .1); }
+  .lt a { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding-block: 14px; }
+  .lt time { padding-top: 2px; font: 400 13px/1.4 var(--mono); color: rgb(255 255 255 / .6); white-space: nowrap; }
+  .lt-what { display: grid; gap: 4px; min-width: 0; } .lt-what b { font-weight: 400; font-size: 16px; line-height: 1.4; color: rgb(255 255 255 / .92); overflow-wrap: anywhere; transition: color .15s var(--ease); } .lt-what code { font: 400 13px/1.3 var(--mono); color: rgb(255 255 255 / .55); overflow-wrap: anywhere; }
+  .lt a:hover .lt-what b { color: #ffd68c; }
+
+  /* Before the run: both lines unlit, no bars, no counts, no pins. */
+  :global(.js) .dois:not(.play) .thread > i { transform: scaleX(0); }
+  :global(.js) .dois:not(.play) .b { transform: scaleY(0); }
+  :global(.js) .dois:not(.play) :is(.m .n, .lane-head, .by-week, .axis, .tl-note, .mk-l) { opacity: 0; }
+  :global(.js) .dois:not(.play) .mk-pin { scale: 0; } :global(.js) .dois:not(.play) .mk-stem { transform: scaleY(0); }
+  /* The run. The light crosses both lines in --run; a bar rises as the light reaches its column (--x, 0 at the start
+     of the line to 1 at its end) and its count follows. A pin drops in when the light reaches its day. */
+  :global(.js) .dois.play .thread > i { transition: transform var(--run) linear var(--t0); }
+  :global(.js) .dois.play .b { transition: transform .9s cubic-bezier(.2, .9, .25, 1.1) calc(var(--t0) + var(--x) * var(--run)); }
+  :global(.js) .dois.play .m .n { transition: opacity .4s var(--ease) calc(var(--t0) + var(--x) * var(--run) + .4s), color .15s var(--ease); }
+  :global(.js) .dois.play :is(.lane-head, .axis, .tl-note) { transition: opacity .6s var(--ease) var(--t0); } :global(.js) .dois.play .by-week { transition: opacity .6s var(--ease) calc(var(--t0) + var(--run)); }
+  :global(.js) .dois.play .mk-pin { transition: scale .5s cubic-bezier(.34, 1.56, .64, 1) calc(var(--t0) + var(--x) * var(--run) + .2s); }
+  :global(.js) .dois.play .mk-stem { transition: transform .5s var(--ease) calc(var(--t0) + var(--x) * var(--run) + .35s); }
+  :global(.js) .dois.play .mk-l { transition: opacity .5s var(--ease) calc(var(--t0) + var(--x) * var(--run) + .45s); }
+  /* The tallest bar of a lane that counts in thousands throws a ring of rays as it lands. */
+  .peak::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--v) * (var(--h) - 22px) - 70px); z-index: -1; width: 140px; height: 140px; translate: -50% 0; border-radius: 50%; background: repeating-conic-gradient(rgb(251 191 36 / .85) 0 3deg, transparent 3deg 15deg); -webkit-mask-image: radial-gradient(closest-side, transparent 30%, #000 40%, transparent 100%); mask-image: radial-gradient(closest-side, transparent 30%, #000 40%, transparent 100%); opacity: 0; pointer-events: none; }
+  :global(.js) .dois.play .peak::after { animation: dois-rays 1.4s var(--ease) calc(var(--t0) + var(--x) * var(--run) + .7s) forwards; } @keyframes dois-rays { 0% { opacity: .95; transform: scale(.4) rotate(-24deg); } 100% { opacity: 0; transform: scale(1.5) rotate(14deg); } }
+  /* Afterwards a light keeps passing along both lines, the second a little behind the first. */
+  :global(.js) .dois.play .thread > b { animation: dois-head var(--run) linear var(--t0) both, dois-flow 6.5s linear calc(var(--t0) + var(--run) + 2.6s) infinite; } :global(.js) .dois.play .l-ub .thread > b { animation-delay: var(--t0), calc(var(--t0) + var(--run) + 3s); }
+  @keyframes dois-head { 0% { left: 0; opacity: 0; } 4% { opacity: 1; } 94% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+  @keyframes dois-flow { 0% { left: 0; opacity: 0; } 3% { opacity: .9; } 35% { opacity: .9; } 38%, 100% { left: 100%; opacity: 0; } }
+  .dois.away .thread > b { animation-play-state: paused; }
+  /* The newest DOIs come in one under another as their column arrives. */
+  :global(.js) .lt[data-in] { opacity: 1; transform: none; }
+  :global(.js) .lt:not(.in) li { opacity: 0; translate: 0 14px; } :global(.js) .lt.in li { transition: opacity .5s var(--ease) calc(var(--i) * .07s), translate .6s var(--ease) calc(var(--i) * .07s); }
+
+  @container (max-width: 600px) { .mk-l b { font-size: 13px; } .mk-l span { font-size: 12px; } }
+  @media (max-width: 1000px) { .d-head { grid-template-columns: minmax(0, 1fr); } .d-stats { justify-content: start; } }
+  @media (max-width: 700px) { .lt-cols { grid-template-columns: minmax(0, 1fr); } .lt a { grid-template-columns: minmax(0, 1fr); gap: 4px; } .d-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; } .d-stats dd { font-size: 36px; } }
+</style>

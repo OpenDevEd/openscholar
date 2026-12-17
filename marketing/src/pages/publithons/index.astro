@@ -1,0 +1,146 @@
+---
+// What our publithons have come to: every DOI registered under the two prefixes we follow since January 2025, on one
+// line of time, and under it each publithon and registration with its date and what was published there. /publithon/
+// says what a publithon is and how to take part; this page is the record. The counts are a snapshot for now
+// (src/data/publithons.mjs). The pictures are generated glass (art/art-prompts.txt).
+import Base from "../../layouts/Base.astro";
+import DoiTimeline from "../../components/DoiTimeline.astro";
+import Arrow from "../../components/Arrow.astro";
+import Close from "../../components/Close.astro";
+import { EVENTS } from "../../data/publithons.mjs";
+const utc = (iso) => Date.parse(`${iso}T00:00:00Z`);
+const say = (iso, options) => new Date(utc(iso)).toLocaleDateString("en-GB", { timeZone: "UTC", ...options });
+const num = (v) => v.toLocaleString("en-GB");
+// "14 December 2026", "8 to 12 December 2026", "30 November to 4 December 2026".
+const span = ({ from, to }) => from === to ? say(to, { day: "numeric", month: "long", year: "numeric" })
+  : `${say(from, from.slice(0, 7) === to.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "long" })} to ${say(to, { day: "numeric", month: "long", year: "numeric" })}`;
+const names = ({ by, more }) => by.join(", ") + (more ? ` and ${more} more` : "");
+// The first weeks of 2027 filled with made-up counts, to look at the weekly bars before there are any: in development
+// only, on a server started with PUBLITHONS_SAMPLE=1.
+const sample = import.meta.env.DEV && process.env.PUBLITHONS_SAMPLE === "1";
+---
+<Base og="/og-publithon.jpg" top="#070b1a" title="Publithons and the DOIs registered at them: Openscholar" description="Every publithon Openscholar has run and when, the reports published at each, and every DOI registered since January 2025, month by month.">
+  <section class="bleed pshero" data-pubs-hero>
+    {/* The row of pages is the page's chart as a picture: a few at first, then many. It is uncovered from the left as
+        the page arrives, and after that a light keeps running along it (a brighter copy, shown through a moving window). */}
+    <div class="ps-view" aria-hidden="true">
+      {["lit", "run"].map((k) => <div class={`ps-layer ps-${k}`}><img src="/img/art-pubs-row.avif" srcset="/img/art-pubs-row-960.avif 960w, /img/art-pubs-row.avif 1672w" sizes="(max-width: 700px) 220vw, 100vw" width="1672" height="557" alt="" decoding="async" fetchpriority={k === "lit" ? "high" : undefined} /></div>)}
+    </div>
+    <div class="inner ps-copy rises">
+      <h1><span class="wd">Publithons</span> <span class="wd">so far</span></h1>
+      <p class="lead">The publithons we've run and when, what was published at each, and every DOI registered along the way since January 2025.</p>
+      <div class="acts"><a class="btn" href="/publithon/">How a publithon works<Arrow /></a><a class="btn ghost" href="/contact/?topic=sponsor">Host a publithon</a></div>
+    </div>
+  </section>
+
+  <DoiTimeline sample={sample} />
+
+  <section class="log" id="log" aria-labelledby="log-h">
+    <div class="log-head"><h2 id="log-h">What happened, and when</h2><p class="lead">Each publithon with the reports that got their DOI there, and the registrations we follow. The newest comes first.</p></div>
+    <ol class="entries">
+      {EVENTS.map((e) => <li class="entry" id={e.id}>
+        <header class="e-when" data-in><p class="e-date">{span(e)}</p><p class="e-kind"><b>{e.kind}</b><span>{e.facts}</span></p></header>
+        <article class="panel e-panel" style={`--bg:${e.bg}`} data-in data-entry>
+          <div class="e-top">
+            <img class="e-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 1280px) 100vw, 1248px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
+            <div class="e-say"><h3>{e.title}</h3><p>{e.text}</p><a class="e-link" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a></div>
+          </div>
+          {e.reports && <div class="e-out">
+            <p class="e-sum"><b>{e.reports.length}</b><span>{e.from === e.to ? "reports registered that day" : "reports registered that week"}</span></p>
+            <ol class="works">{e.reports.map((work, i) => <li style={`--i:${i}`}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b>{work.title}</b><span>{names(work)}</span><code>{work.doi}</code></a></li>)}</ol>
+          </div>}
+          {e.days && <div class="e-out e-split">
+            <div class="e-days">
+              <p class="e-sum"><b>{num(Object.values(e.days).reduce((a, v) => a + v, 0))}</b><span>DOIs registered, day by day</span></p>
+              <ol class="days">{Object.entries(e.days).map(([day, count], i) => <li style={`--i:${i};--v:${(count / Math.max(...Object.values(e.days))).toFixed(4)}`}><span class="n">{num(count)}</span><i class="b"></i><span class="d">{say(day, { day: "numeric", month: "short" })}</span></li>)}</ol>
+            </div>
+            <div class="e-new">
+              <p class="e-cap">Among the last registered</p>
+              <ol class="works one">{e.latest.slice(0, 4).map((work, i) => <li style={`--i:${i}`}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b>{work.title}</b><span>{names(work)}</span><code>{work.doi}</code></a></li>)}</ol>
+            </div>
+          </div>}
+        </article>
+      </li>)}
+    </ol>
+  </section>
+
+  <Close title="Host the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
+</Base>
+<script>
+  // The hero's light rests while the hero is off screen.
+  const hero = document.querySelector<HTMLElement>("[data-pubs-hero]");
+  if (hero) new IntersectionObserver(([entry]) => hero.classList.toggle("away", !entry.isIntersecting)).observe(hero);
+</script>
+<style>
+  /* The hero: the words over a calm night, the row of pages along its foot. Fixed heights that step down with the width. */
+  @property --pubs-wipe { syntax: "<percentage>"; inherits: true; initial-value: 130%; }
+  @property --pubs-run { syntax: "<percentage>"; inherits: true; initial-value: -20%; }
+  .pshero { background: var(--night); min-height: 780px; padding-block: 176px 300px; display: grid; align-content: start; }
+  .ps-view { position: absolute; inset: auto 0 0; z-index: -2; height: max(33.3vw, 360px); overflow: clip; -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 34%, #000 86%, transparent); }
+  .ps-layer { position: absolute; inset: 0; } .ps-layer img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
+  /* Uncovered from the left as the page arrives. */
+  .ps-lit { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--pubs-wipe) - 22%), transparent var(--pubs-wipe)); mask-image: linear-gradient(90deg, #000 calc(var(--pubs-wipe) - 22%), transparent var(--pubs-wipe)); }
+  :global(.js) .ps-lit { animation: pubs-wipe 2.8s cubic-bezier(.45, .05, .3, 1) .25s both; } @keyframes pubs-wipe { from { --pubs-wipe: 0%; } }
+  /* The running light: the picture again, brighter, seen only through a narrow window that crosses it. Contrast first,
+     so the dark stays dark and only the pages get brighter. */
+  .ps-run { mix-blend-mode: screen; opacity: 0; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--pubs-run) - 14%), #000 var(--pubs-run), transparent calc(var(--pubs-run) + 3%)); mask-image: linear-gradient(90deg, transparent calc(var(--pubs-run) - 14%), #000 var(--pubs-run), transparent calc(var(--pubs-run) + 3%)); } .ps-run img { filter: contrast(1.5) brightness(1.7) saturate(1.1); }
+  :global(.js) .ps-run { animation: pubs-run 7s linear 3.4s infinite; } @keyframes pubs-run { 0% { --pubs-run: -6%; opacity: 0; } 4% { opacity: .9; } 46% { --pubs-run: 116%; opacity: .9; } 50%, 100% { --pubs-run: 116%; opacity: 0; } }
+  .pshero.away .ps-run { animation-play-state: paused; }
+  .ps-copy { position: relative; display: grid; gap: 22px; justify-items: start; }
+  .ps-copy h1 { font-size: 128px; line-height: .94; letter-spacing: -.045em; max-width: 7em; }
+  .ps-copy .lead { max-width: 30em; color: rgb(255 255 255 / .88); }
+  .ps-copy > :nth-child(2) { animation-delay: .06s; } .ps-copy > :nth-child(3) { animation-delay: .12s; }
+  /* The headline takes the row's light: cool where the row is cool, warm toward the gold end. */
+  .wd { display: inline-block; white-space: nowrap; }
+  @supports (background-clip: text) or (-webkit-background-clip: text) { .wd { padding: .1em .06em .2em; margin: -.1em -.06em -.2em; color: transparent; background: linear-gradient(90deg, #e6ecfb, #fffaf3 62%, #ffe2c2); -webkit-background-clip: text; background-clip: text; } }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* The record: a date in large type over each entry's panel. */
+  .log { display: grid; gap: clamp(36px, 4.4vw, 64px); padding-top: clamp(72px, 8vw, 120px); }
+  .log-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 16px 48px; align-items: end; padding-inline: var(--pad); } .log-head h2 { font-size: clamp(40px, 5.4vw, 80px); line-height: 1; letter-spacing: -.035em; } .log-head .lead { color: var(--t2); }
+  .entries { display: grid; gap: clamp(48px, 6vw, 88px); } .entry { display: grid; gap: clamp(16px, 2vw, 24px); scroll-margin-top: 96px; }
+  .e-when { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 32px; padding-inline: var(--pad); }
+  .e-date { font-weight: 500; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.05; letter-spacing: -.03em; }
+  .e-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 17px; color: var(--t2); } .e-kind b { display: inline-flex; align-items: center; height: 32px; padding-inline: 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line2); font-weight: 500; font-size: 15px; color: var(--ink); }
+
+  .e-panel { display: grid; }
+  /* The picture keeps its own shape across the head of the panel, its subject to the right; the words stand in the calm left of it. */
+  .e-top { position: relative; display: grid; align-items: center; min-height: clamp(340px, 30vw, 400px); padding: var(--pad); }
+  .e-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); transition: transform 1.4s var(--ease); } .e-panel:hover .e-art { transform: scale(1.03); }
+  .e-say { display: grid; gap: 14px; justify-items: start; max-width: min(27em, 46%); } .e-say h3 { font-size: clamp(26px, 2.8vw, 40px); line-height: 1.06; letter-spacing: -.025em; } .e-say p { color: rgb(255 255 255 / .82); font-size: 17px; line-height: 1.5; }
+  .e-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-weight: 500; font-size: 17px; } .e-link :global(i) { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: var(--ink); transition: transform .3s var(--ease); } .e-link:hover :global(i) { transform: translateX(4px); }
+
+  /* What came of it: a count, and each work with its DOI. */
+  .e-out { display: grid; gap: 18px; padding: 0 var(--pad) var(--pad); }
+  .e-sum { display: flex; align-items: baseline; gap: 12px; } .e-sum b { font-weight: 500; font-size: clamp(36px, 3.6vw, 52px); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .e-sum span { font-size: 17px; color: rgb(255 255 255 / .76); }
+  .works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 80px); } .works.one { grid-template-columns: minmax(0, 1fr); }
+  .works li { border-top: 1px solid rgb(255 255 255 / .12); }
+  .works a { display: grid; gap: 4px; padding-block: 14px; } .works b { font-weight: 400; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; transition: color .15s var(--ease); } .works span { font-size: 14px; line-height: 1.35; color: rgb(255 255 255 / .62); } .works code { font: 400 13px/1.3 var(--mono); color: rgb(255 255 255 / .55); overflow-wrap: anywhere; }
+  .works a:hover b { color: #ffd68c; }
+  /* The registration's days as bars beside the last few works registered. */
+  .e-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px clamp(32px, 5vw, 80px); align-items: start; }
+  .e-days { display: grid; gap: 22px; } .e-new { display: grid; gap: 10px; } .e-cap { font-size: 15px; color: rgb(255 255 255 / .7); padding-top: 14px; }
+  .days { --h: 170px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 10px; align-items: end; border-bottom: 2px solid rgb(255 255 255 / .16); }
+  .days li { display: grid; justify-items: center; align-content: end; gap: 6px; height: calc(var(--h) + 24px); position: relative; }
+  .days .n { font: 400 13px/1 var(--mono); color: rgb(255 255 255 / .8); font-variant-numeric: tabular-nums; }
+  .days .b { display: block; width: 100%; max-width: 56px; height: max(3px, calc(var(--v) * var(--h))); border-radius: 6px 6px 1px 1px; background: linear-gradient(to top, rgb(251 191 36 / .22), #fbbf24); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .62), 0 0 26px -6px #fbbf24; transform-origin: 50% 100%; }
+  .days .d { position: absolute; top: calc(100% + 10px); font-size: 14px; color: rgb(255 255 255 / .7); white-space: nowrap; } .e-days { padding-bottom: 30px; }
+
+  /* The panel is there from the start; what is on it arrives in turn: the words, then each work, and the days' bars rise. */
+  :global(.js) .e-panel[data-in] { opacity: 1; transform: none; }
+  :global(.js) .e-panel:not(.in) :is(.e-say, .e-sum, .e-cap, .works li, .days .n, .days .d) { opacity: 0; translate: 0 14px; }
+  :global(.js) .e-panel.in :is(.e-say, .e-sum, .e-cap) { transition: opacity .6s var(--ease) .1s, translate .7s var(--ease) .1s; }
+  :global(.js) .e-panel.in .works li { transition: opacity .5s var(--ease) calc(.25s + var(--i) * .05s), translate .6s var(--ease) calc(.25s + var(--i) * .05s); }
+  :global(.js) .e-panel:not(.in) .days .b { transform: scaleY(0); } :global(.js) .e-panel.in .days .b { transition: transform .9s cubic-bezier(.2, .9, .25, 1.1) calc(.3s + var(--i) * .12s); }
+  :global(.js) .e-panel.in .days :is(.n, .d) { transition: opacity .4s var(--ease) calc(.7s + var(--i) * .12s), translate .5s var(--ease) calc(.7s + var(--i) * .12s); }
+
+  @media (max-width: 1399px) { .ps-copy h1 { font-size: 108px; } .pshero { min-height: 740px; padding-block: 164px 280px; } }
+  @media (max-width: 1199px) { .ps-copy h1 { font-size: 88px; } .pshero { min-height: 700px; padding-block: 150px 260px; } }
+  @media (max-width: 900px) {
+    .log-head { grid-template-columns: minmax(0, 1fr); }
+    /* The picture stands over the words, cut to its subject. */
+    .e-top { min-height: 0; padding: 0 var(--pad) var(--pad); align-items: start; } .e-art { position: relative; inset: auto; z-index: 0; width: calc(100% + 2 * var(--pad)); max-width: none; margin-inline: calc(var(--pad) * -1); height: 220px; object-position: 88% 50%; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } .e-say { max-width: none; }
+    .works, .e-split { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 699px) { .ps-copy h1 { font-size: 56px; } .pshero { min-height: 0; padding-block: 120px 250px; } .ps-view { height: 250px; } .e-when { align-items: start; flex-direction: column; } }
+</style>
