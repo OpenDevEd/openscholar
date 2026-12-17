@@ -41,27 +41,28 @@ const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ?
   if (hero) { const canvas = hero.querySelector("canvas")!; drawDots(canvas, JSON.parse(canvas.dataset.dots!), { figure: hero.querySelector<HTMLElement>("[data-dots-figure]")!, when: hero.querySelector<HTMLElement>("[data-dots-when]")! }); }
 </script>
 <style>
-  .dh { background: var(--night); padding-block: 124px 40px; }
+  .dh { background: var(--night); padding-block: 136px 80px; }
   .dh canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-  .dh-in { display: grid; gap: 20px; container-type: inline-size; }
+  /* As wide as the bar above it. */
+  .dh-in { display: grid; gap: 0; padding-inline: var(--gap); container-type: inline-size; }
   .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 48px; align-items: center; }
   .dh h1 { font-size: clamp(40px, 4.6vw, 66px); line-height: 1; letter-spacing: -.035em; }
   .acts { display: flex; flex-wrap: wrap; gap: 10px; }
   .dh-say > :nth-child(2) { animation-delay: .06s; } .dh-under { animation-delay: .2s; } .dh-key { animation-delay: .26s; }
   /* The figure: as wide as the page's column, whatever it says. With scripts its type gives way to the dots, which
      stand in its place; the type stays for people who cannot see them, and for a browser without scripts. */
-  .dh-num { min-width: 0; height: .89em; margin: 10px 0 0; font-weight: 500; font-size: calc(100cqi / var(--ems)); line-height: .8; letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fde047; }
+  .dh-num { min-width: 0; height: .89em; margin: clamp(32px, 4.4vw, 64px) 0 clamp(26px, 3.4vw, 48px); font-weight: 500; font-size: calc(100cqi / var(--ems)); line-height: .8; letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fde047; }
   :global(.has-js) .dh-num { color: transparent; -webkit-user-select: none; user-select: none; }
   .dh-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 40px; }
   .dh-when { margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.3; } .dh-when b { font-weight: 500; color: #fff; }
   .dh-stats { display: flex; gap: 0; margin: 0; } .dh-stats div { display: flex; align-items: baseline; gap: 10px; padding-inline: clamp(14px, 2vw, 26px); border-left: 1px solid rgb(255 255 255 / .16); } .dh-stats div:first-child { padding-left: 0; border-left: 0; } .dh-stats div:last-child { padding-right: 0; }
   .dh-stats dd { order: -1; margin: 0; font-weight: 500; font-size: clamp(26px, 2.6vw, 36px); line-height: 1; letter-spacing: -.03em; } .dh-stats dt { font-size: 14px; line-height: 1.3; color: rgb(255 255 255 / .7); }
   /* The organisations by name: each shows its own dots alone. */
-  .dh-key { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 16px 0 0; list-style: none; border-top: 1px solid rgb(255 255 255 / .12); }
-  .dh-key :is(button, span) { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .05); color: rgb(255 255 255 / .86); font: 400 14px/1 var(--sans); white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); }
-  .dh-key button { cursor: pointer; } .dh-key :is(button, span):hover, .dh-key button[aria-pressed="true"] { background: rgb(255 255 255 / .12); color: #fff; } .dh-key button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .dh-key i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); } .dh-key b { font-weight: 500; color: #fff; }
+  .dh-key { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 14px 24px; margin: 30px 0 0; padding: 28px 0 0; list-style: none; border-top: 1px solid rgb(255 255 255 / .12); }
+  .dh-key :is(button, span) { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 6px; background: none; color: rgb(255 255 255 / .8); font: 400 15px/1.3 var(--sans); white-space: nowrap; transition: color .15s var(--ease); }
+  .dh-key button { cursor: pointer; } .dh-key :is(button, span):hover, .dh-key button[aria-pressed="true"] { color: #fff; } .dh-key button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+  .dh-key i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); transition: scale .2s var(--ease); } .dh-key button[aria-pressed="true"] i { scale: 1.35; } .dh-key b { font-weight: 500; color: #fff; }
 
-  @media (max-width: 899px) { .dh { padding-block: 116px 36px; } .dh-say { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 699px) { .dh-in { gap: 18px; } .dh-key :is(button, span) { height: 30px; padding: 0 9px 0 8px; font-size: 13px; } .dh-stats dt { font-size: 13px; } }
+  @media (max-width: 899px) { .dh { padding-block: 116px 56px; } .dh-in { padding-inline: calc(var(--gap) + var(--pad)); } .dh-say { grid-template-columns: minmax(0, 1fr); } .dh-key { display: flex; flex-wrap: wrap; justify-content: flex-start; } }
+  @media (max-width: 699px) { .dh-key { gap: 12px 18px; } .dh-key :is(button, span) { font-size: 14px; } .dh-stats dt { font-size: 13px; } }
 </style>
