@@ -60,6 +60,9 @@ export const searchSettings = {
   venuesOnly: v.optional(v.boolean()),
   includeRetracted: v.optional(v.boolean()),
   minCitations: numberValidator,
+  doiPrefix: textValidator,
+  indexedFrom: textValidator,
+  indexedTo: textValidator,
   ratedOnly: v.optional(v.boolean()),
   minRating: numberValidator,
   maxRating: numberValidator,
@@ -92,6 +95,7 @@ export const SETTINGS =
   "`types` and `institutionTypes` are such as article or education. `languages` are ISO 639 codes, `sdgs` goal numbers. " +
   "`authors` are IDs or printed names. `funders`, `journals`, `institutions` and `researchAreas` are IDs from research/lookup:find. " +
   SETTING_TEXT.studyDesigns +
+  "`doiPrefix` keeps DOIs that start with it, such as 10.71105/. `indexedFrom` and `indexedTo` are the days OpenAlex added a paper. " +
   "`topCitedOnly` keeps a field and year's top 10% by citations, `venuesOnly` journals, conferences and book series. " +
   "`citationsOf`, `referencesOf` and `relatedTo` take one paper's ID: papers citing it, its references, papers like it. " +
   "`similarTo` (papers' IDs) and `field` semantic (a question) find the closest in meaning on our index. " +
