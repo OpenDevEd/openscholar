@@ -1,4 +1,4 @@
-import { createSearchParameters } from "@/lib/utils";
+import { createSearchParameters, doiSearched } from "@/lib/utils";
 import type { SearchFilters, SearchRequestFilters } from "@/lib/types";
 import { OQL_FIELD, worksOql } from "./oql";
 import { OPENALEX_SEARCH_GET, OPENALEX_TIMEOUT_MS, openAlexFetch } from "./fetch";
@@ -7,7 +7,7 @@ import { openAlexUrl } from "./request-url";
 import { worksUrl } from "./works-url";
 import type { OpenAlexWorksQuery } from "./search-params";
 import { fetchWorksPage } from "./read-works";
-import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "../search/source";
+import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, type SearchSource } from "../search/source";
 
 /** Count the same matches as the results page, asking for one ID and no paper details. */
 const countView = { perPage: 1, select: "id" };
@@ -47,7 +47,9 @@ export async function fetchOpenAlexCount(
       similar_to: params.similar,
     });
     if (!result.ok) throw new Error(`Search error: ${result.message}`);
-    return { count: result.data.meta.count };
+    // Counted where the search itself then looks.
+    const next = sourceAskedNext(result.data.meta.count, source, !!doiSearched(query, filters));
+    return next ? fetchOpenAlexCount(query, filters, next) : { count: result.data.meta.count };
   }
   return openAlexCount(() => worksUrl(params, { ...countParameters, cursor: "*" }), OPENALEX_SEARCH_GET);
 }

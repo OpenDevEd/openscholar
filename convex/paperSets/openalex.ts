@@ -10,7 +10,7 @@ import { openAlexFetch, openAlexReason } from "../../lib/openalex/fetch";
 import { searchUrl } from "../../lib/openalex/request-url";
 import { appWork, selectWithIds } from "../../lib/openalex/work-id";
 import { oqlForOwnIndex } from "../../lib/openalex/oql-for-own-index";
-import { questionAsWords, SEARCH_SOURCE_NAMES, servedFilterText, servedOql, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "../../lib/search/source";
+import { filtersOneDoi, paperSources, questionAsWords, readHeld, sourceAskedNext, SEARCH_SOURCE_NAMES, servedFilterText, servedOql, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "../../lib/search/source";
 import { OpenAlexLimitedError } from "../../lib/openalex/limited";
 import { autocompleteOptions, autocompleteParameters, namesParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "../../lib/openalex/autocomplete";
 import { pairedAuthorParameters, pairedRecords } from "../../lib/openalex/whole-person";
@@ -64,6 +64,15 @@ export type SearchSnapshot = Infer<typeof searchSnapshotValidator>;
 type Page = { page: number } | { cursor: string };
 
 const sourceOf = (request: SearchRequest): SearchSource => request.source ?? "openalex";
+
+/**
+ * The same search on the source it is asked again on after finding `total` works (`sourceAskedNext`), or null. The
+ * second request isn't counted against anyone's allowance.
+ */
+function askedAgain(request: SearchRequest, total: number): SearchRequest | null {
+  const source = sourceAskedNext(total, sourceOf(request), !request.oql && filtersOneDoi(request.filter));
+  return source && { ...request, source };
+}
 
 /** What says which works a request means, as its source takes it. OpenAlex reads a question as words, and has no similar papers. */
 function asked(request: SearchRequest): Record<string, string | undefined> {
@@ -120,6 +129,11 @@ async function readPage<Work>(request: SearchRequest, at: Page, select: string, 
   }
   if (!response.ok) throw await refused(response, request, "return", `page ${JSON.stringify(at)}`);
   const body = (await response.json()) as { results?: Work[]; meta?: { next_cursor?: string | null; count?: number } };
+  const elsewhere = askedAgain(request, body.meta?.count ?? 0);
+  if (elsewhere) {
+    contact(sourceOf(elsewhere));
+    return readPage(elsewhere, at, select, size);
+  }
   return { works: (body.results ?? []).map((work) => appWork(work as Work & { id?: string })), nextCursor: body.meta?.next_cursor || null, total: body.meta?.count ?? 0 };
 }
 
@@ -288,6 +302,9 @@ export const readWork = async <Work>(id: string, select: string, spend: (pages: 
   const work = await readRecord<Work & { id?: string }>(`works/${id}`, selectWithIds(select), spend, "this paper", source);
   return work && (appWork(work) as Work);
 };
+/** One work by its ID or DOI from the first source that holds it (`paperSources`), with which that was, or null when none does. A request for each source asked. */
+export const readPaperWork = <Work>(id: string, select: string, spend: (pages: number) => Promise<boolean>, first: SearchSource) =>
+  readHeld(paperSources(id, first), (source) => readWork<Work>(id, select, spend, source));
 /** One author by their ID, or null when OpenAlex has none by it. */
 /** One person's records as our index splits them, or none when nothing is paired with that OpenAlex ID: one request. */
 export const readPairedAuthors = async <Author extends { ids?: { openalex?: string | null } | null }>(id: string, select: string, spend: (pages: number) => Promise<boolean>) => {
@@ -334,6 +351,9 @@ export async function groupSearch(request: SearchRequest, by: string, spend: (pa
   }
   if (!response.ok) throw await refused(response, request, "count", `count by ${by}`);
   const body = (await response.json()) as { meta?: { count?: unknown }; group_by?: Array<{ key?: unknown; key_display_name?: unknown; count?: unknown }> };
+  const elsewhere = askedAgain(request, typeof body.meta?.count === "number" ? body.meta.count : 0);
+  // Already spent for: the count asked of OpenAlex in its place takes no second request from the allowance.
+  if (elsewhere) return groupSearch(elsewhere, by, async () => true);
   const groups = (Array.isArray(body.group_by) ? body.group_by : []).flatMap(({ key, key_display_name: name, count }) =>
     typeof key === "string" && typeof count === "number" ? [{ key, name: typeof name === "string" && name ? name : key, count }] : [],
   );

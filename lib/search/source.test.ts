@@ -9,7 +9,7 @@ import { fetchOqlWorks } from "../openalex/oql-works";
 import { fetchWorksPage } from "../openalex/read-works";
 import { worksUrl } from "../openalex/works-url";
 import { worksOql } from "../openalex/oql";
-import { paperOfQuery, servedFilterText, servedOql, sourceForId } from "./source";
+import { paperOfQuery, paperSources, readHeld, servedFilterText, servedOql, sourceForId } from "./source";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -126,6 +126,23 @@ describe("IDs and lookups by source", () => {
     expect(sourceForId("https://openscholar.ai/OSA1", "openalex")).toBe("openscholar");
     expect(sourceForId("W123", "openalex")).toBe("openalex");
     expect(sourceForId("W123", "openscholar")).toBe("openscholar");
+  });
+
+  it("asks OpenAlex for a paper our index lacks, but never for one of our own IDs or when our index can't answer", async () => {
+    expect(paperSources("OS123", "openscholar")).toEqual(["openscholar"]);
+    expect(paperSources("W123", "openalex")).toEqual(["openalex"]);
+    const sources = paperSources("https://doi.org/10.71105/dub.2466", "openscholar");
+    const asked: string[] = [];
+    const held = (holder: string) => async (source: string) => (asked.push(source), source === holder ? { id: "W1" } : null);
+    expect(await readHeld(sources, held("openalex"))).toEqual({ paper: { id: "W1" }, source: "openalex" });
+    expect(asked).toEqual(["openscholar", "openalex"]);
+    asked.length = 0;
+    // Ours holds it: OpenAlex isn't asked.
+    expect(await readHeld(sources, held("openscholar"))).toEqual({ paper: { id: "W1" }, source: "openscholar" });
+    expect(asked).toEqual(["openscholar"]);
+    expect(await readHeld(sources, held("neither"))).toBeNull();
+    // An index that is down isn't an index without the paper.
+    await expect(readHeld(sources, async (source) => { if (source === "openscholar") throw new Error("down"); return { id: "W1" }; })).rejects.toThrow("down");
   });
 
   it("keeps an author's ID on our index as an ID, not a name", () => {

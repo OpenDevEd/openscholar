@@ -10,7 +10,7 @@ import { internal } from "../_generated/api";
 import { createError } from "../lib/errors";
 import { assistantAction, defineUserAction, userAction } from "../lib/userActions";
 import { countSearch, groupSearch, readWork } from "../paperSets/openalex";
-import { ASSISTANT_FIELDS, spender, toPaper, type SavedSearchRequest, type Work } from "../paperSets/search";
+import { ASSISTANT_FIELDS, readPaperById, spender, toPaper, type SavedSearchRequest, type Work } from "../paperSets/search";
 import { readPage, short } from "./searches";
 import { workUrl } from "../../lib/openalex/work-id";
 import { abstractFromIndex } from "../../lib/papers/abstract-text";
@@ -22,7 +22,6 @@ import { requireAppUrl } from "../lib/env";
 import { requirePdfModel } from "../assistant/files";
 import { copyOf, workPath } from "./pdfs";
 import { ownWork, paperIdOf, parsePaperKey, reportKey } from "../../lib/papers/paper-ref";
-import { SEARCH_SOURCE_NAMES, sourceForId } from "../../lib/search/source";
 import { parseSourceAddress } from "../../lib/evidence-libraries/source-address";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -134,14 +133,11 @@ export const getAction = defineUserAction({
     const person: { clerkId: string } | null = await ctx.runQuery(internal.users.internal.getUserById, { userId });
     if (!person) throw createError("UNAUTHENTICATED", "Authentication required");
     const { clerkId } = person;
-    const source = sourceForId(path, await ctx.runQuery(internal.featureFlags.internal.searchSource, {}));
-    const spend = spender(ctx, clerkId);
-    const work = await readWork<Work & { ids?: { openalex?: string } }>(path, `${ASSISTANT_FIELDS},funders,ids`, spend, source);
-    if (!work) throw createError("NOT_FOUND", `${SEARCH_SOURCE_NAMES[source]} has no paper by that ID.`);
+    const { paper: work, source } = await readPaperById<Work & { ids?: { openalex?: string } }>(ctx, clerkId, path, `${ASSISTANT_FIELDS},funders,ids`);
     const paper = toPaper(work);
     // Our index lacks some abstracts OpenAlex has. The paper's page shows OpenAlex's then, so a read gives it too.
     const paired = !paper.abstract && source === "openscholar" ? work.ids?.openalex?.split("/").at(-1) : undefined;
-    const abstract = paper.abstract ?? (paired ? await pairedAbstract(paired, spend) : undefined);
+    const abstract = paper.abstract ?? (paired ? await pairedAbstract(paired, spender(ctx, clerkId)) : undefined);
     const authors = (work.authorships ?? []).flatMap(({ author, institutions }) => {
       if (!author?.display_name) return [];
       const works = (institutions ?? []).flatMap(({ display_name: name, country_code: country }) => (name ? [`${name.slice(0, NAME_MAX)}${country ? ` (${country})` : ""}`] : []));

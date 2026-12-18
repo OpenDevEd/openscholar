@@ -1,4 +1,3 @@
-import { SEARCH_SOURCE_NAMES, sourceForId } from "../../lib/search/source";
 /**
  * A paper cited in a citation style (#323), as the citation button on a paper does: its
  * record from OpenAlex, then written in the style by the same engine (./citationFormat.ts).
@@ -8,8 +7,7 @@ import { api, internal } from "../_generated/api";
 import type { ActionCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
 import { assistantAction, defineUserAction, userAction } from "../lib/userActions";
-import { readWork } from "../paperSets/openalex";
-import { spender } from "../paperSets/search";
+import { readPaperById } from "../paperSets/search";
 import { paperToCitationData } from "../../lib/citations/paper-data";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { reportKey } from "../../lib/papers/paper-ref";
@@ -30,12 +28,7 @@ async function reportAsPaper(ctx: ActionCtx, key: string): Promise<PaperResult> 
 }
 
 /** A paper of the index, read for its citation. */
-async function paperFor(ctx: ActionCtx, work: string, clerkId: string): Promise<PaperResult> {
-  const source = sourceForId(work, await ctx.runQuery(internal.featureFlags.internal.searchSource, {}));
-  const paper = await readWork<PaperResult>(work, CITED, spender(ctx, clerkId), source);
-  if (!paper) throw createError("NOT_FOUND", `${SEARCH_SOURCE_NAMES[source]} has no paper by that ID.`);
-  return paper;
-}
+const paperFor = async (ctx: ActionCtx, work: string, clerkId: string) => (await readPaperById<PaperResult>(ctx, clerkId, work, CITED)).paper;
 
 export const citeAction = defineUserAction({
   path: "research/citations:cite",
