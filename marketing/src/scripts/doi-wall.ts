@@ -1,21 +1,20 @@
-// How the University of Burundi's week arrives on /publithons/ (DoiRoll.astro): a day at a time, as the rows above it
-// come in a row at a time, and each day as the page's figure does (scripts/doi-dots.ts). The wall itself is the
-// page's own, a block a day, each dot typeset and drawn by the stylesheet; this only brings a day in, once, when it
-// comes on screen at the line a row does. Its dots fly to their seats, and its count, which is in the page whole, is
-// shown as they set off: no number is ever on screen but the day's own.
+// How the University of Burundi's week arrives on /publithons/ (DoiRoll.astro), as the page's figure does
+// (scripts/doi-dots.ts). The wall itself is the page's own: the thousands of dots of that week's row, each typeset
+// and drawn by the stylesheet. This only brings it in, once, when its row comes on screen at the line a row does:
+// its dots fly to their seats. Below, a `day` is one such wall and its row's line.
 //
 // A flight is the figure's: the same length, the same slowing, a dot that sets off large and faint from a little way
-// off and is its own size as it sits. The seats are the day's own, read from where the browser set them, and taken
-// in a scatter that is the same on every visit. A dot starts inside its own day, so none crosses a word.
+// off and is its own size as it sits. The seats are the wall's own, read from where the browser set them, and taken
+// in a scatter that is the same on every visit. A dot starts inside its own wall, so none crosses a word.
 //
-// Nothing is painted twice, and what has landed is never a copy. Two pictures lie over a day. The lower is the
-// ground, laid over every seat before the day is shown, and a dot that lands has its seat cut out of it: what shows
+// Nothing is painted twice, and what has landed is never a copy. Two pictures lie over a wall. The lower is the
+// ground, laid over every seat before the wall is shown, and a dot that lands has its seat cut out of it: what shows
 // there is the wall itself, so when the last has landed and both pictures are taken away nothing on the page changes.
 // The upper holds the dots in flight and is the only one redrawn. All are one colour, so a frame is one pass over
-// them, filled in as many steps as a dot has of faintness. Before a day's entrance and after it there is no picture
-// at all. A day that leaves the screen is finished at once, and so is every day if the tab is hidden, the window
-// changes or motion is turned off; a day passed without being seen is simply there. Under reduced motion and without
-// scripts the wall is simply there too: the stylesheet holds it back only under .js.
+// them, filled in as many steps as a dot has of faintness. Before a wall's entrance and after it there is no picture
+// at all. A wall that leaves the screen is finished at once, and so is every one if the tab is hidden, the window
+// changes or motion is turned off; a wall passed without being seen is simply there. Under reduced motion and
+// without scripts it is simply there too: the stylesheet holds it back only under .js.
 // FLY, the budget and the scatter are doi-dots.ts's, which keeps them to itself: the two must be changed together.
 const TAU = Math.PI * 2, FLY = 620, BEAT = 120, EACH = 1500 / 4300, NEXT = 120, LEVELS = 4, BUDGET = 4.4e6, SIDE = 8192;
 // Where a day comes on screen: the line a row of the timeline does (fx.js).
@@ -28,14 +27,14 @@ function fold(v: number, lo: number, hi: number) { const span = hi - lo; if (!(s
 
 type Day = { blk: HTMLElement; line: HTMLElement; fill: HTMLElement; count: number; state: "waiting" | "due" | "playing" | "done"; frame: number; timer: number; pictures: HTMLCanvasElement[] };
 
-export function arrive(wall: HTMLElement) {
+export function arrive(ledger: HTMLElement) {
   // The stylesheet holds the wall back only where motion is wanted.
   if (!document.documentElement.classList.contains("js")) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  // The days as they stand down the page: each one's line, its block, and its dots as they are typeset.
-  const days: Day[] = [...wall.querySelectorAll<HTMLElement>("[data-day]")].map((blk) => ({ blk, line: blk.closest<HTMLElement>(".day")!, fill: blk.firstElementChild as HTMLElement, count: Number(blk.dataset.count), state: "waiting", frame: 0, timer: 0, pictures: [] }));
+  // The walls as they stand down the page: each one's line, which is what is watched, and its dots as they are typeset.
+  const days: Day[] = [...ledger.querySelectorAll<HTMLElement>("[data-wall]")].map((blk) => ({ blk, line: blk.closest<HTMLElement>(".line")!, fill: blk.firstElementChild as HTMLElement, count: Number(blk.dataset.count), state: "waiting", frame: 0, timer: 0, pictures: [] }));
   if (!days.length) return;
-  const of = (blk: Element) => days.find((day) => day.blk === blk)!;
+  const of = (line: Element) => days.find((day) => day.line === line)!;
   let left = days.length;
 
   // A day as it ends up: its block as the stylesheet draws it, its count, no picture left.
@@ -44,7 +43,7 @@ export function arrive(wall: HTMLElement) {
     day.state = "done"; cancelAnimationFrame(day.frame); clearTimeout(day.timer);
     day.line.classList.add("seen");
     for (const el of day.pictures) el.remove(); day.pictures = [];
-    watch.unobserve(day.blk); passed.unobserve(day.blk);
+    watch.unobserve(day.line); passed.unobserve(day.line);
     if (--left) return;
     watch.disconnect(); passed.disconnect();
     removeEventListener("resize", resized); document.removeEventListener("visibilitychange", hidden); reduced.removeEventListener("change", all);
@@ -55,16 +54,18 @@ export function arrive(wall: HTMLElement) {
   function begin(day: Day) {
     if (day.state !== "due") return;
     day.state = "playing";
-    const ratio = devicePixelRatio || 1, snap = (v: number) => Math.round(v * ratio) / ratio, at = day.line.getBoundingClientRect(), box = day.blk.getBoundingClientRect();
+    const ratio = devicePixelRatio || 1, snap = (v: number) => Math.round(v * ratio) / ratio, at = day.line.getBoundingClientRect(), lines = [...day.fill.getClientRects()];
     const style = getComputedStyle(day.fill), cell = parseFloat(style.letterSpacing), radius = parseFloat(style.getPropertyValue("--dot")) / 2, N = day.count;
     // The ground the wall stands on: the first colour behind it, which is flat.
     let ground = "";
-    for (let el: Element | null = wall; el && !ground; el = el.parentElement) { const colour = getComputedStyle(el).backgroundColor; if (!/^transparent$|^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour)) ground = colour; }
+    for (let el: Element | null = day.blk; el && !ground; el = el.parentElement) { const colour = getComputedStyle(el).backgroundColor; if (!/^transparent$|^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour)) ground = colour; }
     if (!(cell > 0 && radius > 0) || !ground) return finish(day);
-    // Every seat, from the lines the browser broke the day's dots into.
+    // Every seat, from the lines the browser broke the wall's dots into, and the room those lines take together:
+    // the first begins after the row's other dots.
     const seats: number[] = [];
-    for (const row of day.fill.getClientRects()) for (let n = Math.round(row.width / cell), c = 0; c < n; c++) seats.push(row.left + c * cell, row.top);
+    for (const row of lines) for (let n = Math.round(row.width / cell), c = 0; c < n; c++) seats.push(row.left + c * cell, row.top);
     if (seats.length !== N * 2) return finish(day);
+    const box = { left: Math.min(...lines.map((row) => row.left)), top: Math.min(...lines.map((row) => row.top)), right: Math.max(...lines.map((row) => row.right)), bottom: Math.max(...lines.map((row) => row.bottom)) };
     const left = snap(box.left), top = snap(box.top), width = snap(box.right - left), height = snap(box.bottom - top);
     if (!(width >= 1 && height >= 1)) return finish(day);
     const reach = cell / 12, room = radius * 2.1, lasts = BEAT + N * EACH, rand = random(N), order = Array.from({ length: N }, (_, m) => m);
@@ -134,7 +135,7 @@ export function arrive(wall: HTMLElement) {
   // A day that has been passed without that, however fast or far the page went, is not played to someone coming
   // back up: this one's screen reaches up without end, so it hears of a day the moment it is level or above.
   const passed = new IntersectionObserver((entries) => { for (const entry of entries) { const day = of(entry.target); if (day.state === "waiting" && entry.boundingClientRect.bottom <= 0) finish(day); } }, { rootMargin: "1000000px 0px 0px 0px" });
-  for (const day of days) { watch.observe(day.blk); passed.observe(day.blk); }
+  for (const day of days) { watch.observe(day.line); passed.observe(day.line); }
   addEventListener("resize", resized);
   document.addEventListener("visibilitychange", hidden);
   reduced.addEventListener("change", all);

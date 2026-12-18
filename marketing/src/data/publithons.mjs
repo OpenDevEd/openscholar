@@ -89,10 +89,6 @@ export const lasting = (from, to) => `${brief(from, to)} ${to.slice(0, 4)}`;
 export const when = (p) => p.kind === "month" && p.from.endsWith("-01") && p.to === iso(Date.UTC(+p.from.slice(0, 4), +p.from.slice(5, 7), 0)) ? mon(p.from) : brief(p.from, p.to < AS_OF ? p.to : AS_OF);
 // Every organisation a DOI on the page can belong to, by id.
 export const WHO = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, org]));
-// One of the university's days in Openscholar's search. OpenAlex indexed each day's theses the day after Crossref
-// registered them (counted on 18 December 2026: 204, 1,353, 1,335, 138 and 1,259 against Crossref's 205, 1,356,
-// 1,337, 138 and 1,264), so a day's are the ones under the prefix that were indexed on the next.
-export const dayOf = (date) => { const next = iso(utc(date) + DAY); return `${APP}/results?doi=${BURUNDI.prefix}/&xf=${next}&xt=${next}`; };
 // What an event's panel is called (DoiEvent.astro), and what its main action opens in Openscholar: a publithon's
 // reports, or everything the university registered. Its days and its picture say the rest.
 const reported = (id) => EVENTS.find((e) => e.id === id).reports;

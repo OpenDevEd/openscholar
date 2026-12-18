@@ -2,7 +2,7 @@
 // Openscholar and every dot a link to its DOI; this adds the rest.
 //
 // One card, for whatever is pointed at, focused or tapped. On a dot it is that work, drawn as its line among the
-// row's titles; on a row it is who registered how many and where the row leads. Both are drawn from what the row
+// row's titles; on a row it is who registered how many. Both are drawn from what the row
 // keeps out of sight, so nothing is written twice. A pointer or the keyboard is already on the link, so the card is
 // only looked at. A finger is wider than a dot, so a tap takes the nearest dot and the card it shows is the link; a
 // tap anywhere else on a row follows the row.
@@ -39,6 +39,8 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
       const end = Math.max(...[...mid.children].map((part) => part.getBoundingClientRect().right));
       x = shown.querySelector(".tot b")!.getBoundingClientRect().left - 16 - width;
       if (how !== "key" && end + 16 <= x) y = Math.min(Math.max(88, lead.top + 6 - height / 2), innerHeight - height - 12);
+      // A wall is taller than the window can keep clear: its card stands on it, under the count, wherever the page is.
+      else if (how !== "key" && line.height > innerHeight / 2) y = Math.min(Math.max(88, line.top + 44), line.bottom - height - 8);
       else y = line.bottom + 8 + height <= innerHeight - 12 ? line.bottom + 8 : line.top - height - 8;
     }
     // Across, the card's own rule keeps it off the window's edges (--m, DoiRoll.astro).
