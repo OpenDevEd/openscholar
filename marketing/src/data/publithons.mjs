@@ -1,6 +1,6 @@
 // What /publithons/ shows: who registers DOIs with us, what each registered and when, and the publithons we've run.
 // doi-activity.json is a snapshot of Crossref taken on its asOf date, not a live feed: doi-activity.snapshot.mjs
-// writes it and decides which organisation a DOI belongs to. It leaves out only trials of the registration itself.
+// writes it and decides which organisation a DOI belongs to.
 import SNAPSHOT from "./doi-activity.json";
 import { AFEW } from "./afew.mjs";
 import { ORGS, PREFIX, UB } from "./doi-orgs.mjs";
@@ -40,8 +40,8 @@ export const listOf = (dois, prefix) => {
   return prefix ? asked(`${list} or doi_starts_with is (${prefix}/)`) : `${asked(list)}&doi=${PREFIX}/`;
 };
 // Newest first. A publithon's reports are every one registered in Openscholar Reports on its days, whoever uploaded
-// it: the snapshot has already left out the trials of the registration itself. `held` is how many
-// publithons an entry stands for: Africa Evidence Week had one a day. `short` names it where there is little room.
+// it. `held` is how many publithons an entry stands for: Africa Evidence Week had one a day. `short` names it where
+// there is little room.
 // `bg` is the flat colour of the entry's picture, measured from it, so the panel meets the picture without an edge.
 const reports = (from, to) => SNAPSHOT.works.filter((work) => work.org === "os" && work.date >= from && work.date <= to);
 export const EVENTS = [
