@@ -7,6 +7,7 @@ import Faq from "../../components/Faq.astro";
 import Close from "../../components/Close.astro";
 import { APP } from "../../data/site.mjs";
 import { AFEW, DAYS } from "../../data/afew.mjs";
+import { FIGURES } from "../../data/publithons.mjs";
 // What a publithon is and how to take part, for anyone invited to one. No event of its own: dates, topic and sponsor
 // come later, when an event needs them. Sponsors write to us through the contact form's sponsor topic.
 // The steps are /publish's own (publishReports.flow.overview), in the order the app takes them. Each has a glass
@@ -111,7 +112,8 @@ const faq = [
     <div class="inner s-copy">
       <h2 id="sp-h" data-in>Sponsor a publithon</h2>
       <p class="lead" data-in style="--d:.1s">Back a publithon on a topic or a region you care about. Tell us what you have in mind, and we plan it with you.</p>
-      <div data-in style="--d:.2s"><a class="btn" href="/contact/?topic=sponsor">Talk to us about sponsoring<Arrow /></a></div>
+      {/* Beside the way to sponsor one, what the publithons so far have published: the timeline's own figure. */}
+      <div class="s-acts" data-in style="--d:.2s"><a class="btn" href="/contact/?topic=sponsor">Talk to us about sponsoring<Arrow /></a><a class="onward" href="/publithons/">{FIGURES[2].value} {FIGURES[2].label} so far<Arrow /></a></div>
     </div>
   </section>
 
@@ -241,6 +243,7 @@ const faq = [
   .sponsor.away .w img, .sponsor.away .w-pulse, .sponsor.away .w-spark, .sponsor.away .w-sun { animation-play-state: paused; }
   /* The words keep a calm night behind them where the picture runs under them. */
   .sponsor::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgb(7 11 26 / .88), rgb(7 11 26 / .62) 36%, transparent 60%); }
+  .s-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; } .s-acts .onward { min-height: 44px; font-size: 16px; }
   .s-copy { position: relative; display: grid; gap: 20px; justify-items: start; } .s-copy h2 { font-size: clamp(40px, 5.4vw, 80px); line-height: 1; letter-spacing: -.035em; max-width: 6.5em; } .s-copy .lead { max-width: 30em; color: rgb(255 255 255 / .84); }
 
   @media (max-width: 900px) {

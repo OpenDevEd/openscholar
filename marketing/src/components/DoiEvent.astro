@@ -26,7 +26,7 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   <p class="ev-fact">{said.fact}</p>
   <div class="ev-acts">
     <a class="ev-more doi-go doi-whole" href={said.href}>{said.opens}<Arrow /></a>
-    <a class="ev-link doi-whole" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
+    <a class="ev-link onward doi-whole" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
   </div>
 </article></div>
 
@@ -52,11 +52,9 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   .ev-acts { grid-row: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
   /* The main action is the page's white control (.doi-go, doi.css); where the event lives is a plain link beside it. */
   .ev-more { --h: 44px; }
-  .ev-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; }
-  .ev-link :global(svg) { display: block; width: 16px; height: 16px; transition: transform .25s var(--ease); }
+  .ev-link { min-height: 44px; }
   /* A control the keyboard comes to rest on keeps its ring clear of the window's foot. */
   .ev-more, .ev-link { scroll-margin-bottom: 24px; }
-  @media (hover: hover) { .ev-link:hover :global(svg) { transform: translateX(3px); } }
 
   /* It is there from the start and only fades in, as soon as it is on screen, as the rows do: nothing on this page moves once it is drawn. One the keyboard is in is shown at once. */
   :global(.js) .ev[data-in] { transform: none; transition: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease), box-shadow .6s var(--ease); }

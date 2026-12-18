@@ -44,7 +44,7 @@ const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT
     </div>
     <div class="dh-under rise">
       <ul class="dh-stats">{FIGURES.slice(0, 2).map((f) => <li><a class="doi-whole" href={f.href}><b>{f.value}</b><span>{f.label}<span class="sr">. View in Openscholar</span></span><Arrow /></a></li>)}</ul>
-      <div class="dh-pub">{FIGURES.slice(2).map((f) => <p class="dh-stats"><a class="doi-whole" href={f.href}><b>{f.value}</b><span>{f.label}<span class="sr">. View in Openscholar</span></span><Arrow /></a></p>)}<a class="dh-how doi-whole" href="/publithon/">How a publithon works<Arrow /></a></div>
+      <div class="dh-pub">{FIGURES.slice(2).map((f) => <p class="dh-stats"><a class="doi-whole" href={f.href}><b>{f.value}</b><span>{f.label}<span class="sr">. View in Openscholar</span></span><Arrow /></a></p>)}<a class="dh-how onward doi-whole" href="/publithon/">How a publithon works<Arrow /></a></div>
     </div>
     <ul class="dh-key rise" data-dots-keys>{key.map((org) => <li data-org={org.id} style={`--c:${org.color}`}>
       <button type="button" aria-pressed="false" data-follow={org.id} data-dots-org={org.id}><i class="doi-dot"></i><span>{org.name}</span><b>{num(org.sum)}<span class="sr"> DOIs</span></b></button>
@@ -101,9 +101,7 @@ const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT
   .dh-pub { display: flex; align-items: baseline; }
   /* What a publithon is: a plain link after the publithons' figure, parted from it as the figures are from each other. */
   .dh-pub .dh-stats { padding-right: 24px; border-right: 1px solid var(--doi-rule); }
-  .dh-how { display: flex; align-items: center; gap: 8px; margin-left: 24px; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; }
-  .dh-how :global(i), .dh-how :global(svg) { display: block; width: 16px; height: 16px; } .dh-how :global(i) { transition: translate .25s var(--ease); }
-  @media (hover: hover) { .dh-how:hover :global(i) { translate: 3px; } }
+  .dh-how { margin-left: 24px; }
   /* The three figures the page's own is made of, each a link to its list in Openscholar. */
   .dh-stats { display: flex; margin: 0; padding: 0; list-style: none; } .dh-stats li { display: flex; padding-inline: 24px; border-left: 1px solid var(--doi-rule); } .dh-stats li:first-child { padding-left: 0; border-left: 0; } .dh-stats li:last-child { padding-right: 0; }
   .dh-stats a { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; color: var(--doi-3); transition: color .25s var(--ease); }
