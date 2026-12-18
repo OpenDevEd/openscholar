@@ -153,6 +153,18 @@ export function useSearchForm(params: SearchParams, updateParams: SearchContextV
       batchUpdates.mincite = updates.minCitations as number | null;
       shouldResetPage = true;
     }
+    if ('doiPrefix' in updates) {
+      batchUpdates.doi = updates.doiPrefix as string | null;
+      shouldResetPage = true;
+    }
+    if ('indexedFrom' in updates) {
+      batchUpdates.xf = updates.indexedFrom as string | null;
+      shouldResetPage = true;
+    }
+    if ('indexedTo' in updates) {
+      batchUpdates.xt = updates.indexedTo as string | null;
+      shouldResetPage = true;
+    }
     if ('hasAbstract' in updates) {
       batchUpdates.abs = updates.hasAbstract as boolean;
       shouldResetPage = true;

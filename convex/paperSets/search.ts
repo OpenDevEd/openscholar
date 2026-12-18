@@ -21,7 +21,7 @@ import { findSearch, ratingsAmong, shortcutExpansions } from "../research/record
 import { personalWorkspaceOf, type InWorkspace } from "../workspaces/actor";
 import { readPaperWork, readSearchRun, searchRequestValidator, type SearchSnapshot } from "./openalex";
 import { noPaperIn, paperSources, type SearchSource } from "../../lib/search/source";
-import { activeSource } from "../lib/searchSource";
+import { requestSource } from "../lib/searchSource";
 import { paperTitle, toPaperKey } from "../../lib/papers/paper-ref";
 import { onceEach } from "../../lib/papers/paper-detail";
 
@@ -48,7 +48,7 @@ export async function filtersOf(ctx: QueryCtx, workspaceId: Id<"workspaces">, sa
   const expansions = await shortcutExpansions(ctx, workspaceId, shortcutNames(saved.query));
   const filters = paramsToBucketSearchFilters(params, { expand: (query) => expandShortcuts(query, expansions) });
   // The source it reads goes with the request, so what's kept of it, a job's snapshot among them, stays on that source.
-  return { params, filters: filters && { ...filters, openAlexQuery: { ...filters.openAlexQuery, source: await activeSource(ctx) } } };
+  return { params, filters: filters && { ...filters, openAlexQuery: { ...filters.openAlexQuery, source: await requestSource(ctx, filters.openAlexQuery) } } };
 }
 
 /** The request a search's results page makes for it, and its rating filter: a saved search's, or one that's only being tried. */

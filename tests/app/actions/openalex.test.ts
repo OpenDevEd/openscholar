@@ -92,6 +92,17 @@ describe("OpenAlex searches", () => {
     vi.unstubAllEnvs();
   });
 
+  it("asks OpenAlex alone for works by what their DOI starts with or the days they were indexed, while our index is active", async () => {
+    vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.invalid");
+    get.mockResolvedValueOnce({ status: 200, data: { results: [{ id: "https://openalex.org/W7250719860" }], meta: { count: 4294 } } });
+
+    // `fetch`, which reads our index, rejects here: the search never asks it.
+    expect(await getSearchResults("", { ...filters, doiPrefix: "10.71105/", indexedFrom: "2026-12-08" }, "openscholar")).toMatchObject({ ok: true, data: { meta: { count: 4294 } } });
+    expect(new URL(get.mock.calls[0]![0]).searchParams.get("filter")?.split(",")).toEqual(expect.arrayContaining(["doi_starts_with:10.71105/", "from_created_date:2026-12-08"]));
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it("shows the reason from the one request the reader paid for", async () => {
     const message = "Wildcards (* or ?) require the exact (no-stem) field.";
     get.mockRejectedValueOnce({ response: { status: 400, data: { message, error: "Invalid query" } } });

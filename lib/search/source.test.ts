@@ -9,7 +9,7 @@ import { fetchOqlWorks } from "../openalex/oql-works";
 import { fetchWorksPage } from "../openalex/read-works";
 import { worksUrl } from "../openalex/works-url";
 import { worksOql } from "../openalex/oql";
-import { paperOfQuery, paperSources, readHeld, servedFilterText, servedOql, sourceForId } from "./source";
+import { doiStart, paperOfQuery, paperSources, readHeld, servedFilterText, servedOql, sourceForFilters, sourceForId, sourceForRequest } from "./source";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -217,5 +217,33 @@ describe("a query that is a paper's ID", () => {
     expect(paperOfQuery("W2")).toBeNull();
     expect(paperOfQuery("OS2")).toBeNull();
     expect(paperOfQuery("10.53832/openscholar-reports.r100666")).toBeNull();
+  });
+});
+
+describe("a filter only OpenAlex serves", () => {
+  it("sends the search to OpenAlex whichever source is active, by its settings or by the request kept of them", () => {
+    expect(sourceForFilters({ doiPrefix: "10.71105/" }, "openscholar")).toBe("openalex");
+    expect(sourceForFilters({ indexedTo: "2026-12-10" }, "openscholar")).toBe("openalex");
+    expect(sourceForFilters({ doiPrefix: null, indexedFrom: null, indexedTo: null }, "openscholar")).toBe("openscholar");
+    expect(sourceForRequest({ filter: "is_retracted:false,doi_starts_with:10.71105/" }, "openscholar")).toBe("openalex");
+    expect(sourceForRequest({ filter: "to_created_date:2026-12-10" }, "openscholar")).toBe("openalex");
+    expect(sourceForRequest({ oql: worksOql("tutoring", { doi_starts_with: "10.71105/" }) }, "openscholar")).toBe("openalex");
+  });
+
+  it("leaves a search by one whole DOI, or by the days its works were published, on the active source", () => {
+    expect(sourceForRequest({ filter: "doi:https://doi.org/10.71105/dub.2466,from_publication_date:2026-12-01" }, "openscholar")).toBe("openscholar");
+    expect(sourceForRequest({ oql: worksOql("tutoring", { from_publication_date: "2026-12-01" }) }, "openscholar")).toBe("openscholar");
+  });
+});
+
+describe("what a DOI starts with, as someone types or pastes it", () => {
+  it("ends a bare prefix at its slash, so a shorter prefix never matches a longer one", () => {
+    expect(doiStart("10.5383")).toBe("10.5383/");
+    expect(doiStart(" 10.53832/EdTechHub ")).toBe("10.53832/edtechhub");
+    expect(doiStart("https://doi.org/10.71105/dub.")).toBe("10.71105/dub.");
+  });
+
+  it("refuses what no DOI starts with", () => {
+    for (const text of ["", "tutoring", "10.5", "edtechhub.1053", "10.53832/two words"]) expect(doiStart(text)).toBeNull();
   });
 });

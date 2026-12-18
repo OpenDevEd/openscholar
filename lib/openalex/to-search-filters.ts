@@ -44,6 +44,9 @@ export function toSearchFilters(entry: SearchResult): SearchRequestFilters {
     topCitedOnly: entry.topCitedOnly ?? false,
     venuesOnly: entry.venuesOnly ?? false,
     minCitations: entry.minCitations ?? null,
+    doiPrefix: entry.doiPrefix ?? null,
+    indexedFrom: entry.indexedFrom ?? null,
+    indexedTo: entry.indexedTo ?? null,
     hasAbstract: entry.hasAbstract ?? false,
     includeRetracted: entry.includeRetracted ?? false,
   };

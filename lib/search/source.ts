@@ -96,6 +96,27 @@ export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; ke
 };
 const unservedKeys = (source: SearchSource) => UNSERVED_FILTERS[source].map((unserved) => unserved.key);
 
+/**
+ * Filters only OpenAlex serves: their setting, and their key in a works request. A search that sets one runs on OpenAlex
+ * whichever source is active: left out of the request, as the filters above are, a DOI prefix or a range of days would
+ * find everything instead. Every runner of a search asks one of the two rules below, so they agree: the results page
+ * and its count by a search's settings, the backend by the request it keeps of them.
+ */
+export const OPENALEX_ONLY_FILTERS = [
+  { setting: "doiPrefix", key: "doi_starts_with" },
+  { setting: "indexedFrom", key: "from_created_date" },
+  { setting: "indexedTo", key: "to_created_date" },
+] as const;
+type OpenAlexOnlySetting = (typeof OPENALEX_ONLY_FILTERS)[number]["setting"];
+
+/** The source a search with these settings runs on. */
+export const sourceForFilters = (filters: Partial<Record<OpenAlexOnlySetting, unknown>>, active: SearchSource): SearchSource =>
+  OPENALEX_ONLY_FILTERS.some(({ setting }) => filters[setting]) ? "openalex" : active;
+
+/** The source a works request runs on: its filter as the API writes it (`key:values,key:values`), or its OQL (`key is (values)`). */
+export const sourceForRequest = (request: { filter?: string; oql?: string }, active: SearchSource): SearchSource =>
+  OPENALEX_ONLY_FILTERS.some(({ key }) => new RegExp(`(?:^|,)${key}:`).test(request.filter ?? "") || new RegExp(`\\b${key} is \\(`).test(request.oql ?? "")) ? "openalex" : active;
+
 /** A search's filters as `source` runs them, for showing and counting: the settings it can't serve are left empty. */
 export const servedFilters = <Filters extends object>(filters: Filters, source: SearchSource): Filters => ({
   ...filters,
@@ -124,6 +145,12 @@ export function paperOfQuery(query: string): string | null {
   // Six digits at least, as a report's key has: a shorter one ("W2", "OS2") is more likely words someone searches for.
   return id && /\d{6}$/.test(id) ? `/papers/${id}` : null;
 }
+
+/** What a DOI starts with, as someone types or pastes it: without its address, in lower case, null when it isn't the start of a DOI. A bare prefix ends at its slash, so `10.5383` never matches `10.53832`. */
+export const doiStart = (value: string) => {
+  const start = value.trim().toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, "");
+  return /^10\.\d{4,9}(?:\/\S*)?$/.test(start) ? (start.includes("/") ? start : `${start}/`) : null;
+};
 
 /** The DOI a whole query is, with or without its address, in the form a filter takes it; null for anything else. */
 export function doiOfQuery(query: string): string | null {

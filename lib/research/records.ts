@@ -67,6 +67,10 @@ export const searchFields = {
   topCitedOnly: v.optional(v.boolean()),
   venuesOnly: v.optional(v.boolean()),
   minCitations: v.optional(v.number()),
+  /** What a work's DOI starts with, and the days OpenAlex indexed it between (YYYY-MM-DD). */
+  doiPrefix: v.optional(v.string()),
+  indexedFrom: v.optional(v.string()),
+  indexedTo: v.optional(v.string()),
   hasAbstract: v.optional(v.boolean()),
   includeRetracted: v.optional(v.boolean()),
   language: v.optional(v.string()),

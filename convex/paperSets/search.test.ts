@@ -183,6 +183,19 @@ describe("a screening of a search for a DOI our index has no paper for", () => {
   });
 });
 
+describe("a screening of a search by what a DOI starts with, or by the days OpenAlex indexed its works", () => {
+  it("reads OpenAlex, which alone serves those filters, while our index is the active source", async () => {
+    vi.stubEnv("OPENSCHOLAR_API_URL", "https://search.test");
+    const { t, screen } = await setup({ ...search, query: "", isYearRangeEnabled: false, sortBy: "relevance_score:desc", doiPrefix: "10.71105/", indexedFrom: "2026-12-08", indexedTo: "2026-12-12" });
+    await t.run((ctx) => ctx.db.insert("featureFlags", { key: "search.openscholar", enabled: true, updatedAt: 1 }));
+
+    // `openAlex` above refuses a request to any other host, so the papers it gave are OpenAlex's.
+    expect((await screen({ first: 1, last: 3 })).papers).toHaveLength(3);
+    expect(requests.length).toBeGreaterThan(0);
+    for (const { url } of requests) expect(url.searchParams.get("filter")?.split(",")).toEqual(expect.arrayContaining(["doi_starts_with:10.71105/", "from_created_date:2026-12-08", "to_created_date:2026-12-12"]));
+  });
+});
+
 describe("a screening of a search only our index has", () => {
   const answering = (asked: URL[]) => vi.fn(async (input: string | URL) => {
     const url = new URL(String(input));
