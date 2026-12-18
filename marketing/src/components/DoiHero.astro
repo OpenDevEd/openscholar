@@ -9,7 +9,7 @@
 // so. Only the figure is as wide as the bar above it; the words keep the page's own edges. Without scripts the
 // figure is plain type.
 import Arrow from "./Arrow.astro";
-import { AS_OF, BURUNDI, FIGURES, ORGS, PERIODS, SINCE, TOTAL, dated, month, num, utc } from "../data/publithons.mjs";
+import { AS_OF, BURUNDI, FIGURES, ORGS, PERIODS, SINCE, TOTAL, dated, num, span, utc } from "../data/publithons.mjs";
 const DAY = 864e5, days = (p) => (utc(p.to) - utc(p.from)) / DAY + 1;
 const whole = `${dated(SINCE)} to ${dated(AS_OF)}`, all = [...ORGS, BURUNDI];
 // The field the dots fill on a narrow screen: as near square as divides the count into full rows, where it can be.
@@ -17,7 +17,7 @@ let cols = Math.ceil(Math.sqrt(TOTAL)); while (TOTAL % cols && cols < Math.sqrt(
 if (TOTAL % cols) cols = Math.ceil(Math.sqrt(TOTAL * 1.1));
 const rows = Math.ceil(TOTAL / cols);
 const dots = { ids: all.map((org) => org.id), colors: all.map((org) => org.color), whole, cols, rows,
-  periods: PERIODS.map((p) => ({ c: ORGS.map((org) => p.counts[org.id]), label: month(p.from),
+  periods: PERIODS.map((p) => ({ c: ORGS.map((org) => p.counts[org.id]), label: span(p),
     b: Object.entries(BURUNDI.days).filter(([date]) => date >= p.from && date <= p.to).map(([date, n]) => [(utc(date) - utc(p.from)) / DAY / days(p), 1 / days(p), n]) })) };
 const key = all.map((org) => ({ ...org, sum: org === BURUNDI ? BURUNDI.total : PERIODS.reduce((a, p) => a + p.counts[org.id], 0) }));
 // The figure's measure in its own type, Ubuntu Medium, in thousandths of an em: how far a digit and a comma advance,

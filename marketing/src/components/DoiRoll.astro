@@ -1,13 +1,13 @@
 ---
-// The timeline under the page's figure: every month since January 2025 as one row, the newest first, under its
-// year, which carries the year's own count and list. A row is its DOIs, one dot each in the colour of the
+// The timeline under the page's figure: one row a week from December 2026 and one a month before it, the newest
+// first, under its year, which carries the year's own count and list. A row is its DOIs, one dot each in the colour of the
 // organisation that registered it, standing on one lattice down the whole timeline, so a count is read by looking
 // and rows compare without a scale. A dot is a link to its DOI and shows its work in a card; the row itself is a
 // link to its works as a list in Openscholar, and shows who registered how many in a card, where each organisation
 // is a link to its own works in the row (scripts/doi-roll.ts).
 // Nothing opens in the page. The University of Burundi's 4,300 are the dots of the week it registered them in, as
 // any organisation's are of their row, which makes that row a wall, and the wall arrives as the page's figure does
-// (scripts/doi-wall.ts). A month's events stand over its row, side by side (DoiEvent.astro).
+// (scripts/doi-wall.ts). An event stands over the row of the week it was held in (DoiEvent.astro).
 // Following an organisation (scripts/doi-follow.ts) steps every other one's dots back and counts its own.
 //
 // Every edge here is a whole pixel at any width. --bar and --text are the page's two edges (the bar at its head, and
@@ -16,7 +16,7 @@
 import Arrow from "./Arrow.astro";
 import DoiEvent from "./DoiEvent.astro";
 import DoiWorks from "./DoiWorks.astro";
-import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, TRIALS, dated, listOf, month, num, when } from "../data/publithons.mjs";
+import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, TRIALS, dated, listOf, num, span as spanOf, when } from "../data/publithons.mjs";
 // A report published at a publithon is tagged with it where its row holds other works too: a row whose works are
 // all one publithon's needs no tag on any.
 const held = new Map(EVENTS.flatMap((e) => (e.reports ?? []).map((work) => [work.doi, e])));
@@ -29,7 +29,7 @@ const rows = [...PERIODS].reverse().map((p) => {
   const label = when(p), year = p.from.slice(0, 4), waiting = p.waiting.map((w) => `, ${num(w.count)} awaiting a DOI`).join("");
   // What the row's card is headed: the period with its year, and how many organisations it holds, which is one where
   // the card needs no list of links: the row's own list is that organisation's.
-  const span = month(p.from), parties = runs.length + (p.burundi > 0 ? 1 : 0);
+  const span = spanOf(p), parties = runs.length + (p.burundi > 0 ? 1 : 0);
   // What the row opens in Openscholar: its works by their DOIs, with everything under the university's prefix in the
   // week it registered. While one organisation is followed the row opens that organisation's alone (`by`).
   const prefix = p.burundi > 0 ? BURUNDI.prefix : undefined, doisOf = (works) => works.map((work) => work.doi);

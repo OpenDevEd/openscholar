@@ -6,11 +6,10 @@
 // publithon dock), and never wider than the window: where the name and the two controls do not fit on one line, the
 // controls stand under the name.
 import Arrow from "./Arrow.astro";
-import { BURUNDI, ORGS, PERIODS, num, searchOf } from "../data/publithons.mjs";
+import { BURUNDI, MONTHS_COVERED, ORGS, PERIODS, monthsOf, num, searchOf } from "../data/publithons.mjs";
 const sum = (org) => org === BURUNDI ? BURUNDI.total : PERIODS.reduce((a, p) => a + p.counts[org.id], 0);
 // In how many of the page's months it registered anything: whether it comes back, which its count alone does not say.
-const months = (org) => PERIODS.filter((p) => (org === BURUNDI ? p.burundi : p.counts[org.id]) > 0).length;
-const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.name, org.color, searchOf(org), `${num(sum(org))} ${sum(org) === 1 ? "DOI" : "DOIs"} in ${months(org)} of ${PERIODS.length} months`]]));
+const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.name, org.color, searchOf(org), `${num(sum(org))} ${sum(org) === 1 ? "DOI" : "DOIs"} in ${monthsOf(org)} of ${MONTHS_COVERED} months`]]));
 ---
 <div class="follow" data-follow-bar data-orgs-by-id={JSON.stringify(orgs)}>
   <p class="only" data-only hidden><span class="whom"><i class="doi-dot"></i><b data-only-name></b><span data-only-sum></span></span><span class="acts"><a class="doi-go" data-only-go href="/">View in Openscholar<Arrow /></a><button type="button" data-follow-clear>Show all</button></span></p>
