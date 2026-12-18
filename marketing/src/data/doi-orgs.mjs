@@ -14,7 +14,7 @@ export const ORGS = [
   { id: "ek", name: "eKitabu", host: "evidence.ekitabu.com", color: "#fb7185", series: ["ekitabu."] },
   { id: "ode", name: "Open Development & Education", host: "docs.opendeved.net", color: "#3b82f6", series: ["opendeved."] },
   { id: "os", name: "Openscholar Reports", host: "discover.openscholar.ai", color: "#ff9d36", series: ["openscholar-reports."] },
-  { id: "be2", name: "Building Evidence in Education", host: "building-evidence-in-education.org", color: "#2dd4bf", series: ["be2."] },
+  { id: "be2", name: "Building Evidence in Education", host: "building-evidence-in-education.org", color: "#c084fc", series: ["be2."] },
 ];
 // It registers under a prefix of its own, thousands at a time, so it is never drawn on the others' scale.
 export const UB = { id: "ub", name: "University of Burundi", host: "repository.ub.edu.bi", color: "#fde047", prefix: "10.71105" };

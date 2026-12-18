@@ -14,8 +14,6 @@ export const num = (n) => n.toLocaleString("en-GB");
 export const names = ({ by, more }) => by.join(", ") + (more ? ` and ${more} more` : "");
 
 export const AS_OF = SNAPSHOT.asOf, SINCE = SNAPSHOT.since;
-// Counted by month until then, and by week, Monday to Sunday, from then on.
-export const WEEKS_FROM = "2026-11-30";
 
 // Who registers under our prefix is doi-orgs.mjs's to say. The University of Burundi registers under its own.
 export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };
@@ -57,20 +55,19 @@ export const EVENTS = [
     link: { href: AFEW.site, label: "africaevidenceweek.org" }, art: "pubs-africa", bg: "#280a00", org: "os", reports: reports("2026-11-30", "2026-12-04") },
 ];
 
-// The line of time, oldest first: a month to a period until WEEKS_FROM, then a week to a period up to the one the
-// snapshot was taken in, which is still `open`. Each holds the works registered in it under our prefix and their
-// count per organisation, the University of Burundi's count, what is waiting, the events that began in it, and the
-// organisations whose first DOI ever it saw.
+// The line of time, oldest first: a month to a period, every one the same, up to the month the snapshot was taken
+// in, which is still `open`. Each holds the works registered in it under our prefix and their count per
+// organisation, the University of Burundi's count, what is waiting, the events that ended in it, oldest first as its
+// dots are, and the organisations whose first DOI ever it saw.
 const periods = [];
-for (let at = utc(SINCE); at < utc(WEEKS_FROM);) { const next = Date.UTC(new Date(at).getUTCFullYear(), new Date(at).getUTCMonth() + 1, 1); periods.push({ kind: "month", from: iso(at), to: iso(Math.min(next, utc(WEEKS_FROM)) - DAY) }); at = next; }
-for (let at = utc(WEEKS_FROM); at <= utc(AS_OF); at += 7 * DAY) periods.push({ kind: "week", from: iso(at), to: iso(at + 6 * DAY) });
+for (let at = utc(SINCE); at <= utc(AS_OF);) { const next = Date.UTC(new Date(at).getUTCFullYear(), new Date(at).getUTCMonth() + 1, 1); periods.push({ from: iso(at), to: iso(next - DAY) }); at = next; }
 const inside = (date, p) => date >= p.from && date <= p.to;
 export const PERIODS = periods.map((p) => {
   const works = SNAPSHOT.works.filter((work) => inside(work.date, p));
   const counts = Object.fromEntries(ORGS.map((org) => [org.id, works.filter((work) => work.org === org.id).length]));
   const burundi = Object.entries(BURUNDI.days).reduce((a, [date, n]) => a + (inside(date, p) ? n : 0), 0);
   return { ...p, open: p.to > AS_OF, works, counts, ours: works.length, burundi, total: works.length + burundi,
-    waiting: WAITING.filter((w) => inside(w.from, p)), events: EVENTS.filter((e) => inside(e.from, p)),
+    waiting: WAITING.filter((w) => inside(w.from, p)), events: EVENTS.filter((e) => inside(e.to, p)).sort((a, b) => a.from.localeCompare(b.from)),
     firsts: ORGS.filter((org) => SNAPSHOT.firsts[org.id] >= SINCE && inside(SNAPSHOT.firsts[org.id], p)) };
 });
 export const PUBLITHONS = EVENTS.reduce((a, e) => a + (e.held ?? 0), 0);
@@ -85,10 +82,9 @@ export const brief = (from, to) => from === to ? day(to) : `${from.slice(0, 7) =
 // The same with the year, where a line runs over more than one: "1 Jan 2025", "Jun 2026", "30 Nov to 6 Dec 2026".
 export const dated = (date) => `${day(date)} ${date.slice(0, 4)}`;
 export const month = (date) => `${mon(date)} ${date.slice(0, 4)}`;
-export const lasting = (from, to) => `${brief(from, to)} ${to.slice(0, 4)}`;
-// What a period is called: a whole month by its name ("Aug"), anything else by the days it really covers, so the
-// week the snapshot was taken in ends on the snapshot's day ("14 to 17 Dec") and a month cut short says so ("1 to 29 Nov").
-export const when = (p) => p.kind === "month" && p.from.endsWith("-01") && p.to === iso(Date.UTC(+p.from.slice(0, 4), +p.from.slice(5, 7), 0)) ? mon(p.from) : brief(p.from, p.to < AS_OF ? p.to : AS_OF);
+// What a period is called: its month ("Aug"). The month the snapshot was taken in is called the same; the page says
+// which day it was counted on.
+export const when = (p) => mon(p.from);
 // Every organisation a DOI on the page can belong to, by id.
 export const WHO = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, org]));
 // What an event's panel is called (DoiEvent.astro), what came of it in one line (`fact`), and what its main action

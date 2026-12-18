@@ -1,9 +1,12 @@
 ---
-// A publithon or a registration, standing in the timeline over the week it happened (DoiRoll.astro): its days, its
+// A publithon or a registration, standing in the timeline over the month it ended in, beside that month's others
+// (DoiRoll.astro, .evs): its days, its
 // name, what came of it in one line, its main action, which opens what it registered as a list in Openscholar (PANELS, publithons.mjs), and
 // where it lives. The picture keeps to the right of the panel; only its subject is
 // shown, and around it the panel is the picture's own flat ground (`bg`), so the two meet without an edge and the
-// words stand in the calm left of it. Every panel is the same height.
+// words stand in the calm left of it. A panel is laid out by the room it is given, not by the window: alone it is
+// a band across the page, and beside others, or on a phone, its picture stands over its words. Panels side by side
+// are the same height.
 import Arrow from "./Arrow.astro";
 import { PANELS, brief } from "../data/publithons.mjs";
 const { event: e } = Astro.props;
@@ -16,7 +19,7 @@ const [from, to, top] = SUBJECT[e.art];
 // back, so every title's ink starts on the words' edge.
 const LEAD = { P: 83, U: 78, 5: 57 };
 ---
-<article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in>
+<div class="ev-cell"><article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in>
   <img class="ev-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 700px) 528px, 960px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
   <p class:list={["ev-when", brief(e.from, e.to)[0] === "1" && "doi-one"]}>{brief(e.from, e.to)}</p>
   <h3>{said.title}</h3>
@@ -25,13 +28,13 @@ const LEAD = { P: 83, U: 78, 5: 57 };
     <a class="ev-more doi-whole" href={said.href}>{said.opens}<Arrow /></a>
     <a class="ev-link doi-whole" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
   </div>
-</article>
+</article></div>
 
 <style>
-  /* As wide as the bar at the head of the page is while a panel is on screen: the page has moved by then, and the bar
-     has drawn in to 1180px at most (Base.astro). --at is where that bar starts, and the panel's words start on the
-     timeline's own edge (--text, DoiRoll.astro). `--h` is how tall it stands, and its picture with it. */
-  .ev { --h: 248px; --wide: min(calc(100vw - 2 * var(--bar)), 1180px); --at: round(calc((100vw - var(--wide)) / 2), 1px); --inset: calc(var(--text) - var(--at)); display: grid; grid-template: auto auto auto 1fr auto / minmax(0, 1fr); justify-items: start; width: var(--wide); height: var(--h); margin: 32px 0 8px calc(var(--inset) * -1); padding: 32px var(--inset); scroll-margin-top: 104px; }
+  /* The room a panel is given (.evs, DoiRoll.astro, which also says how far in its words start: --inset). `--h` is
+     how tall it stands at least, and its picture with it. */
+  .ev-cell { display: grid; container-type: inline-size; }
+  .ev { --h: 248px; display: grid; grid-template: auto auto auto 1fr auto / minmax(0, 1fr); justify-items: start; min-height: var(--h); padding: 32px var(--inset); scroll-margin-top: 104px; }
   /* The subject alone: the picture fades to nothing a little way off it on every side but the one it stands on. */
   .ev-art { --mask: linear-gradient(90deg, transparent calc(var(--x0) - 5%), #000 calc(var(--x0) + 3%), #000 calc(var(--x1) - 2%), transparent calc(var(--x1) + 3%)), linear-gradient(transparent calc(var(--y0) - 8%), #000 calc(var(--y0) + 2%), #000 80%, transparent); position: absolute; top: 0; right: 0; z-index: -1; width: auto; max-width: none; height: var(--h); -webkit-mask-image: var(--mask); -webkit-mask-composite: source-in; mask-image: var(--mask); mask-composite: intersect; }
   .ev-when { font-size: var(--doi-t2); line-height: 20px; color: var(--doi-2); }
@@ -39,6 +42,8 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   .ev-fact { max-width: min(640px, 56%); margin-top: 8px; font-size: var(--doi-t1); line-height: 24px; color: var(--doi-2); text-wrap: balance; }
   /* While another organisation is followed (scripts/doi-follow.ts) a panel steps back as its week's row does. */
   .ev > * { transition: opacity .25s var(--ease); } .ev:global(.off) > * { opacity: .4; }
+  /* Its white control would go muddy at two fifths: it becomes a quiet one instead. */
+  .ev:global(.off) .ev-acts { opacity: 1; } .ev:global(.off) .ev-more { background: rgb(255 255 255 / .12); color: var(--doi-3); } .ev:global(.off) .ev-link { color: var(--doi-3); }
   /* What it leads to stands on the panel's foot, whatever is said above. */
   .ev-acts { grid-row: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
   /* The main action is the page's white control; where the event lives is a plain link beside it. */
@@ -55,11 +60,12 @@ const LEAD = { P: 83, U: 78, 5: 57 };
 
   /* Narrower: the same panel, a little taller, its title on two lines and its two controls one over the other, clear
      of the picture. */
-  @media (max-width: 1000px) { .ev { --h: 336px; } .ev-art { top: auto; bottom: 0; height: 248px; } .ev h3, .ev-fact { max-width: 44%; } .ev-acts { flex-direction: column; align-items: flex-start; } }
-  /* A phone: the picture stands over the words, as tall as shows its subject whole, and every panel is as tall as
-     the ones whose titles take two lines. */
-  @media (max-width: 700px) {
-    .ev { --h: 440px; --art: 176px; grid-template-rows: auto auto auto auto 1fr auto; height: auto; min-height: var(--h); padding-block: 0 24px; }
+  @container (max-width: 1000px) { .ev { --h: 336px; } .ev-art { top: auto; bottom: 0; height: 248px; } .ev h3, .ev-fact { max-width: 44%; } .ev-acts { flex-direction: column; align-items: flex-start; } }
+  /* Beside others, or on a phone: the picture stands over the words, as tall as shows its subject whole, and the
+     controls stand one over the other on the panel's foot. */
+  @container (max-width: 700px) {
+    .ev { --h: 440px; --art: 176px; grid-template-rows: auto auto auto auto 1fr auto; padding-block: 0 24px; }
+    .ev h3 { font-size: 26px; }
     .ev-art { position: static; justify-self: end; height: var(--art); margin: 0 calc(var(--inset) * -1) 8px 0; }
     .ev h3, .ev-fact { max-width: none; } .ev-acts { grid-row: 6; margin-top: 16px; }
   }

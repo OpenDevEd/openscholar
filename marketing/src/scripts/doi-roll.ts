@@ -154,8 +154,11 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   document.addEventListener("click", (event) => { const target = event.target as Element; if (how === "tap" && !card.contains(target) && !target.closest("[data-row] .line")) hide(); });
 
   // Following: each row's count becomes the followed organisation's own, and the row leads to that organisation's
-  // works in it. A row the organisation has nothing in keeps leading to all of its own.
+  // works in it. A row the organisation has nothing in keeps leading to all of its own. A year's count and list do
+  // the same ([data-sum]).
+  const sums = [...ledger.querySelectorAll<HTMLElement>("[data-sum]")].map((head) => { const key = head.querySelector<HTMLAnchorElement>("a.go")!, count = head.querySelector<HTMLElement>(".tot b")!; return { key, count, whole: count.textContent!, all: key.href, counts: JSON.parse(head.dataset.counts!) as Record<string, string>, by: JSON.parse(key.dataset.by!) as Record<string, string> }; });
   const follow = (id: string | null) => {
+    for (const sum of sums) { sum.count.textContent = id === null ? sum.whole : sum.counts[id] ?? "0"; sum.key.href = (id !== null && sum.by[id]) || sum.all; }
     for (const row of rows) {
       const whole = row.querySelector(".tot i")!.textContent!.slice(3), mine = id === null ? whole : row.querySelector(`.who [data-org="${id}"] b`)?.textContent ?? "0";
       row.querySelector(".tot b")!.textContent = mine;
