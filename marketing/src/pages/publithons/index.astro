@@ -11,9 +11,14 @@ import DoiFollow from "../../components/DoiFollow.astro";
 import "../../styles/doi.css";
 import Arrow from "../../components/Arrow.astro";
 import Close from "../../components/Close.astro";
+import SNAPSHOT from "../../data/doi-activity.json";
+import { digestOf } from "../../data/doi-digest.mjs";
 import { ORGS, PUBLITHONS, TOTAL, num } from "../../data/publithons.mjs";
+// The share image is drawn from the count as the site is built (og-publithons.jpg.js). Its address changes with the
+// count, since the places a link is shared keep an image by its address.
+const og = `/og-publithons.jpg?v=${digestOf(SNAPSHOT)}`;
 ---
-<Base og="/og-publithon.jpg" top="#070b1a" title="DOIs registered with Openscholar since 2025" description={`${num(TOTAL)} DOIs registered since January 2025 by ${ORGS.length + 1} organisations, and the ${PUBLITHONS} publithons held so far.`}>
+<Base og={og} ogAlt={`The number ${num(TOTAL)} written in ${num(TOTAL)} dots, one for each DOI registered with Openscholar`} top="#070b1a" title="A timeline of every DOI registered with Openscholar" description={`Since January 2025, ${ORGS.length + 1} organisations have registered ${num(TOTAL)} DOIs with Openscholar, each a permanent link to a piece of research. See them week by week, with the ${PUBLITHONS} publithons held so far.`}>
   <DoiHero />
 
   <DoiRoll />
