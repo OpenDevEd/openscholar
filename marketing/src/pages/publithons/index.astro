@@ -1,9 +1,10 @@
 ---
 // Every DOI registered with us since January 2025: the figure, drawn in that many dots (DoiHero.astro), then the
-// record under it (DoiRoll.astro), a row of dots for every week from December 2026 and every month before it, with
-// our publithons standing over the weeks they were held (DoiEvent.astro). /publithon/ says what a publithon is and
-// how to take part; this page is the record. The counts are a snapshot for now (src/data/publithons.mjs). The
-// pictures are generated glass (art/art-prompts.txt).
+// timeline under it (DoiRoll.astro, #timeline), a row of dots for every week from December 2026 and every month
+// before it, with our publithons standing over the weeks they were held (DoiEvent.astro) and each row opening to
+// its titles (DoiWorks.astro). DoiFollow.astro is the way back from following one organisation. /publithon/ says
+// what a publithon is and how to take part; this page is the record of them. The counts are a snapshot for now
+// (src/data/publithons.mjs). The pictures are generated glass (art/art-prompts.txt).
 import Base from "../../layouts/Base.astro";
 import DoiHero from "../../components/DoiHero.astro";
 import DoiRoll from "../../components/DoiRoll.astro";
@@ -19,5 +20,5 @@ import { ORGS, PUBLITHONS, TOTAL, num } from "../../data/publithons.mjs";
   <DoiRoll />
   <DoiFollow />
 
-  <Close title="Sponsor the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
+  <Close title="Host the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
 </Base>

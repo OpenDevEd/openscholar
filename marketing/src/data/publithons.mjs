@@ -7,13 +7,7 @@ import { AFEW } from "./afew.mjs";
 const DAY = 864e5;
 export const utc = (iso) => Date.parse(`${iso}T00:00:00Z`);
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
-export const say = (date, options) => new Date(utc(date)).toLocaleDateString("en-GB", { timeZone: "UTC", ...options });
 export const num = (n) => n.toLocaleString("en-GB");
-// "14 December 2026", "8 to 12 December 2026", "30 November to 4 December 2026". `year: false` leaves the year off.
-export const span = (from, to, { year = true } = {}) => {
-  const end = say(to, { day: "numeric", month: "long", ...(year && { year: "numeric" }) });
-  return from === to ? end : `${say(from, from.slice(0, 7) === to.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "long" })} to ${end}`;
-};
 export const names = ({ by, more }) => by.join(", ") + (more ? ` and ${more} more` : "");
 
 export const AS_OF = SNAPSHOT.asOf, SINCE = SNAPSHOT.since, PREFIX = "10.53832";
@@ -45,13 +39,13 @@ const reports = (from, to) => SNAPSHOT.works.filter((work) => work.org === "os" 
 export const EVENTS = [
   { id: "hublac", kind: "Publithon", held: 1, short: "HubLAC", from: "2026-12-14", to: "2026-12-14", title: "Publithon with HubLAC", facts: "Online, one session of 75 minutes",
     text: "With the Latin American and the Caribbean Evidence Hub. Researchers brought work that had no DOI yet and published it during the session, with guides in English, Spanish and Portuguese.",
-    link: { href: "https://hublac.org/en", label: "hublac.org" }, art: "pubs-lac", bg: "#012d38", reports: reports("2026-12-14", "2026-12-14") },
+    link: { href: "https://hublac.org/en", label: "hublac.org" }, art: "pubs-lac", bg: "#012d38", org: "os", reports: reports("2026-12-14", "2026-12-14") },
   { id: "burundi", kind: "DOI registration", short: "University of Burundi", from: "2026-12-08", to: "2026-12-12", title: "The University of Burundi registers its theses", facts: "Five days",
     text: "The university registered DOIs for 4,300 theses and dissertations from its repository. Each one now has a permanent link that can be cited and found.",
-    link: { href: "https://repository.ub.edu.bi", label: "repository.ub.edu.bi" }, art: "pubs-archive", bg: "#00261c", days: BURUNDI.days, latest: BURUNDI.latest },
+    link: { href: "https://repository.ub.edu.bi", label: "repository.ub.edu.bi" }, art: "pubs-archive", bg: "#00261c", org: BURUNDI.id, days: BURUNDI.days, latest: BURUNDI.latest },
   { id: "afew", kind: "Publithon", held: 5, short: "Africa Evidence Week", from: "2026-11-30", to: "2026-12-04", title: "Publithons at Africa Evidence Week 2026", facts: "Online, five sessions of one hour",
     text: "The Openscholar Learning Lab: one drop-in session a day for the five days of the week. People came with a finished report or paper and left with it published under their name.",
-    link: { href: AFEW.site, label: "africaevidenceweek.org" }, art: "pubs-africa", bg: "#280a00", reports: reports("2026-11-30", "2026-12-04") },
+    link: { href: AFEW.site, label: "africaevidenceweek.org" }, art: "pubs-africa", bg: "#280a00", org: "os", reports: reports("2026-11-30", "2026-12-04") },
 ];
 
 // The line of time, oldest first: a month to a period until WEEKS_FROM, then a week to a period up to the one the
@@ -71,8 +65,6 @@ export const PERIODS = periods.map((p) => {
     firsts: ORGS.filter((org) => SNAPSHOT.firsts[org.id] >= SINCE && inside(SNAPSHOT.firsts[org.id], p)) };
 });
 export const PUBLITHONS = EVENTS.reduce((a, e) => a + (e.held ?? 0), 0);
-// The scale every bar under our prefix is drawn to: the fullest period.
-export const FULLEST = Math.max(...PERIODS.map((p) => p.ours));
 export const TOTAL = SNAPSHOT.works.length + BURUNDI.total;
 
 // Dates as a row or a label says them: the day and a month of three letters, never the year ("14 Dec", "8 to 12 Dec",
@@ -81,14 +73,18 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const mon = (date) => MONTHS[+date.slice(5, 7) - 1];
 export const day = (date) => `${+date.slice(8, 10)} ${mon(date)}`;
 export const brief = (from, to) => from === to ? day(to) : `${from.slice(0, 7) === to.slice(0, 7) ? +from.slice(8, 10) : day(from)} to ${day(to)}`;
+// The same with the year, where a line runs over more than one: "1 Jan 2025", "Jun 2026", "30 Nov to 6 Dec 2026".
+export const dated = (date) => `${day(date)} ${date.slice(0, 4)}`;
+export const month = (date) => `${mon(date)} ${date.slice(0, 4)}`;
+export const lasting = (from, to) => `${brief(from, to)} ${to.slice(0, 4)}`;
 // What a period is called: a whole month by its name ("Aug"), anything else by the days it really covers, so the
 // week the snapshot was taken in ends on the snapshot's day ("14 to 17 Dec") and a month cut short says so ("1 to 29 Nov").
 export const when = (p) => p.kind === "month" && p.from.endsWith("-01") && p.to === iso(Date.UTC(+p.from.slice(0, 4), +p.from.slice(5, 7), 0)) ? mon(p.from) : brief(p.from, p.to < AS_OF ? p.to : AS_OF);
 // Every organisation a DOI on the page can belong to, by id.
 export const WHO = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, org]));
-// What an event's panel says (DoiEvent.astro): its title and, at most, one sentence.
+// What an event's panel is called (DoiEvent.astro). Its days, its count and its picture say the rest.
 export const PANELS = {
-  hublac: { title: "Publithon with HubLAC", line: "With the Latin American and the Caribbean Evidence Hub, in English, Spanish and Portuguese." },
+  hublac: { title: "Publithon with HubLAC" },
   burundi: { title: "University of Burundi theses" },
-  afew: { title: "5 publithons at Africa Evidence Week", line: "The Openscholar Learning Lab, one drop-in session a day." },
+  afew: { title: "5 publithons at Africa Evidence Week" },
 };

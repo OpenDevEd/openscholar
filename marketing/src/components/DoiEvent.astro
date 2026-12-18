@@ -1,59 +1,69 @@
 ---
-// A publithon or a registration, standing in the roll over the week it happened (DoiRoll.astro): its days, its name,
-// one sentence at most, where it lives, and its own titles, shut until asked for. The picture keeps to the right of
-// the panel with its subject, on the flat colour the panel is (`bg`), so the words stand in the calm left of it.
+// A publithon or a registration, standing in the timeline over the week it happened (DoiRoll.astro): its days, its
+// name, where it lives, and a control that opens its week's row (`row`, that row's id) with this event's titles
+// picked out among the week's (scripts/doi-roll.ts). The picture keeps to the right of the panel; only its subject is
+// shown, and around it the panel is the picture's own flat ground (`bg`), so the two meet without an edge and the
+// words stand in the calm left of it. Every panel is the same height.
 import Arrow from "./Arrow.astro";
-import DoiWorks from "./DoiWorks.astro";
-import { BURUNDI, PANELS, brief, num } from "../data/publithons.mjs";
-const { event: e } = Astro.props;
+import { PANELS, brief, num } from "../data/publithons.mjs";
+const { event: e, row } = Astro.props;
 const said = PANELS[e.id];
 // A publithon lists every report published at it; the registration, the last few of its thousands.
-const works = e.reports ?? e.latest.map((work) => ({ ...work, org: BURUNDI.id }));
-const total = e.days ? Object.values(e.days).reduce((a, n) => a + n, 0) : works.length;
+const listed = (e.reports ?? e.latest).length, total = e.days ? Object.values(e.days).reduce((a, n) => a + n, 0) : listed;
+// Where each picture's subject stands in it, in hundredths of its width and height: from, to, and its top. All
+// three stand on the picture's lower edge, and the archive runs off its right one.
+const SUBJECT = { "pubs-lac": [49, 95, 24], "pubs-archive": [44, 100, 34], "pubs-africa": [50, 96, 32] };
+const [from, to, top] = SUBJECT[e.art];
+// What a title's first letter keeps to its left in the page's face, Ubuntu Medium, in thousandths of an em: taken
+// back, so every title's ink starts on the words' edge.
+const LEAD = { P: 83, U: 78, 5: 57 };
 ---
-<article class="panel ev" id={e.id} style={`--bg:${e.bg}`} data-in>
-  <img class="ev-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 1000px) 100vw, 1152px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
-  <div class="ev-say">
-    <p class="ev-when">{brief(e.from, e.to)}</p>
-    <h3>{said.title}</h3>
-    {e.days ? <p class="ev-line">{num(total)} DOIs under <b>{BURUNDI.prefix}</b></p> : <p class="ev-line">{said.line}</p>}
-    <a class="ev-link" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
+<article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in>
+  <img class="ev-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 700px) 528px, 960px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
+  <p class:list={["ev-when", brief(e.from, e.to)[0] === "1" && "doi-one"]}>{brief(e.from, e.to)}</p>
+  <h3>{said.title}</h3>
+  <div class="ev-acts">
+    <button type="button" class="ev-more doi-whole" aria-expanded="false" aria-controls={row} data-opens={row} data-event={e.id}>{listed === total ? `${num(total)} titles` : `${listed} of ${num(total)} titles`}<i class="doi-plus"></i></button>
+    <a class="ev-link doi-whole" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
   </div>
-  <details class="ev-more">
-    <summary><span>{works.length === total ? `${num(total)} titles` : `${works.length} of ${num(total)} titles`}</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></summary>
-    <DoiWorks works={works} />
-  </details>
 </article>
 
 <style>
-  /* As wide as the bar at the head of the page, so its words start on the roll's own edge. `--h` is how tall the
-     picture stands, and the panel with it while its titles are shut. */
-  .ev { --h: clamp(312px, 25vw, 320px); --top: 40px; display: grid; align-content: start; min-height: var(--h); margin: 36px calc(var(--pad) * -1) 4px; padding: var(--top) var(--pad) 32px; scroll-margin-top: 104px; }
-  .ev-art { position: absolute; top: 0; right: 0; z-index: -1; width: auto; max-width: none; height: var(--h); -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%), linear-gradient(#000 84%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 20%), linear-gradient(#000 84%, transparent); mask-composite: intersect; }
-  /* The words keep the head's height whatever they hold, so the titles under them open from the same place. */
-  .ev-say { display: grid; align-content: start; justify-items: start; gap: 12px; max-width: min(640px, 56%); min-height: calc(var(--h) - var(--top) - 32px - 44px - 16px); }
-  .ev-when { font-size: var(--doi-t2); line-height: 1.4; color: var(--doi-2); margin-bottom: -4px; }
-  .ev h3 { margin: 0; font-weight: 500; font-size: var(--doi-d3); line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
-  .ev-line { max-width: 30em; text-wrap: balance; font-size: var(--doi-t1); line-height: 1.4; color: var(--doi-2); } .ev-line b { font-weight: 500; color: var(--doi-1); }
-  .ev-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; font-size: var(--doi-t1); line-height: 1.4; color: var(--doi-1); }
-  .ev-link :global(svg) { transition: transform .25s var(--ease); }
-  /* The titles, shut until asked for. */
-  .ev-more { margin-top: 16px; }
-  .ev-more summary { display: flex; align-items: center; gap: 12px; width: fit-content; height: 44px; padding-inline: 16px 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font-weight: 500; font-size: var(--doi-t2); line-height: 1; color: var(--doi-1); list-style: none; cursor: pointer; transition: background-color .25s var(--ease); }
-  .ev-more summary::-webkit-details-marker { display: none; }
-  .ev-more svg { flex: none; transition: transform .25s var(--ease); } .ev-more[open] svg { transform: rotate(45deg); }
-  .ev-more :global(.works) { margin-top: 24px; }
-  /* What opens is cut off at its box while it grows (global.css): room there for a title's focus ring. */
-  .ev-more::details-content { margin-inline: -8px; padding-inline: 8px; }
-  @media (hover: hover) { .ev-link:hover :global(svg) { transform: translateX(4px); } .ev-more summary:hover { background-color: rgb(255 255 255 / .1); } }
+  /* As wide as the bar at the head of the page is while a panel is on screen: the page has moved by then, and the bar
+     has drawn in to 1180px at most (Base.astro). --at is where that bar starts, and the panel's words start on the
+     timeline's own edge (--text, DoiRoll.astro). `--h` is how tall it stands, and its picture with it. */
+  .ev { --h: 248px; --wide: min(calc(100vw - 2 * var(--bar)), 1180px); --at: round(calc((100vw - var(--wide)) / 2), 1px); --inset: calc(var(--text) - var(--at)); display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr); justify-items: start; width: var(--wide); height: var(--h); margin: 32px 0 8px calc(var(--inset) * -1); padding: 32px var(--inset); scroll-margin-top: 104px; }
+  /* The subject alone: the picture fades to nothing a little way off it on every side but the one it stands on. */
+  .ev-art { --mask: linear-gradient(90deg, transparent calc(var(--x0) - 5%), #000 calc(var(--x0) + 3%), #000 calc(var(--x1) - 2%), transparent calc(var(--x1) + 3%)), linear-gradient(transparent calc(var(--y0) - 8%), #000 calc(var(--y0) + 2%), #000 80%, transparent); position: absolute; top: 0; right: 0; z-index: -1; width: auto; max-width: none; height: var(--h); -webkit-mask-image: var(--mask); -webkit-mask-composite: source-in; mask-image: var(--mask); mask-composite: intersect; }
+  .ev-when { font-size: var(--doi-t2); line-height: 20px; color: var(--doi-2); }
+  .ev h3 { max-width: min(640px, 56%); margin: 8px 0 0 calc(var(--nib) * -1); font-weight: 500; font-size: var(--doi-d3); line-height: round(up, 1.1em, 1px); letter-spacing: -.025em; text-wrap: balance; }
+  /* While another organisation is followed (scripts/doi-follow.ts) a panel steps back as its week's row does. */
+  .ev > * { transition: opacity .25s var(--ease); } .ev:global(.off) > * { opacity: .4; }
+  /* What it leads to stands on the panel's foot, whatever is said above. */
+  .ev-acts { grid-row: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+  .ev-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; padding-inline: 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 500 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; transition: background-color .25s var(--ease); }
+  /* Its mark is the row's own (DoiRoll.astro): quiet until the control is pointed at or what it opens stands open. */
+  .ev-more[aria-expanded="true"] { background-color: rgb(255 255 255 / .14); } .ev-more .doi-plus { color: var(--doi-3); } .ev-more[aria-expanded="true"] .doi-plus { color: var(--doi-1); }
+  .ev-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; }
+  .ev-link :global(svg) { width: 16px; height: 16px; transition: transform .25s var(--ease); }
+  /* A control the keyboard comes to rest on keeps its ring clear of the window's foot. */
+  .ev-more, .ev-link { scroll-margin-bottom: 24px; }
+  @media (hover: hover) { .ev-link:hover :global(svg) { transform: translateX(4px); } .ev-more:hover { background-color: rgb(255 255 255 / .1); } .ev-more:hover .doi-plus { color: var(--doi-1); } }
+  /* Without scripts a row is opened by its own control, and this one would do nothing. */
+  :global(html:not(.has-js)) .ev-more { display: none; }
 
-  /* It is there from the start and only fades in: nothing on this page moves once it is drawn. */
-  :global(.js) .ev[data-in] { transform: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease); }
+  /* It is there from the start and only fades in: nothing on this page moves once it is drawn. One the keyboard is in is shown at once. */
+  :global(.js) .ev[data-in] { transform: none; transition: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease); }
+  :global(.js) .ev[data-in]:focus-within { opacity: 1; }
 
-  /* Narrower: the picture stands over the words, cut to its subject. */
-  @media (max-width: 1000px) {
-    .ev { --top: 0px; min-height: 0; padding: 0 var(--pad) 24px; }
-    .ev-art { position: static; width: calc(100% + 2 * var(--pad)); height: 176px; margin-inline: calc(var(--pad) * -1); object-fit: cover; object-position: 100% 50%; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
-    .ev-say { max-width: none; min-height: 0; }
+  /* Narrower: the same panel, a little taller, its title on two lines and its two controls one over the other, clear
+     of the picture. */
+  @media (max-width: 1000px) { .ev { --h: 272px; } .ev-art { top: auto; bottom: 0; height: 248px; } .ev h3 { max-width: 44%; } .ev-acts { flex-direction: column; align-items: flex-start; } }
+  /* A phone: the picture stands over the words, as tall as shows its subject whole, and every panel is as tall as
+     the ones whose titles take two lines. */
+  @media (max-width: 700px) {
+    .ev { --h: 408px; --art: 176px; grid-template-rows: auto auto auto 1fr auto; height: auto; min-height: var(--h); padding-block: 0 24px; }
+    .ev-art { position: static; justify-self: end; height: var(--art); margin: 0 calc(var(--inset) * -1) 8px 0; }
+    .ev h3 { max-width: none; } .ev-acts { grid-row: 5; margin-top: 16px; }
   }
 </style>

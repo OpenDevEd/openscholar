@@ -6,10 +6,26 @@
   /* Display sizes, then text sizes. Section headings are the site's own h2. */
   --doi-d1: clamp(40px, 4.6vw, 66px); --doi-d3: clamp(26px, 2.4vw, 34px); --doi-d4: clamp(22px, 2.1vw, 28px); --doi-d5: 20px;
   --doi-t1: 17px; --doi-t2: 15px; --doi-t3: 13px;
+  /* The page's two edges, on whole pixels at any width: the bar at its head, and its words. */
+  --doi-edge: round(calc(max(0px, 50vw - 640px) + var(--gap)), 1px); --doi-words: round(calc(max(0px, 50vw - 640px) + var(--gap) + var(--pad)), 1px);
+  /* The night under the figure's key. The timeline's heading stands 96px under the key whatever this is, and a link
+     to the timeline lands with exactly this much of the figure's section off the top of the window (DoiRoll.astro). */
+  --doi-foot: 48px;
 }
+/* A short window gives the figure's section a smaller foot, so more of it is in the first screen. */
+@media (min-width: 700px) and (max-height: 807px) { :root { --doi-foot: 24px; } }
+@media (min-width: 700px) and (max-height: 740px) { :root { --doi-foot: 16px; } }
+/* A browser that cannot round a length keeps the plain edges. */
+@supports not (width: round(1px, 1px)) { :root { --doi-edge: calc(max(0px, 50vw - 640px) + var(--gap)); --doi-words: calc(max(0px, 50vw - 640px) + var(--gap) + var(--pad)); } }
 /* An organisation's mark beside its name: the dot a DOI is drawn as in the page's figure. --c is its colour. */
 .doi-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .doi-dot.hollow { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
+/* A box whose width is its words' takes the next whole pixel, where the browser can, so that whatever is drawn at
+   its end (a tag's edge, a control's mark) is drawn on one. */
+.doi-tag, .doi-whole { width: calc-size(max-content, round(up, size, 1px)); }
+/* A label that starts with the figure 1, which keeps more to its left than any other (.09em): taken back, so its
+   ink starts on the edge the label stands on, as every other label's does. */
+.doi-one { margin-left: -.09em; }
 /* The one tag. */
 .doi-tag { display: inline-flex; align-items: center; height: 24px; padding-inline: 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 400 var(--doi-t3)/1 var(--sans); color: #fff; white-space: nowrap; }
 /* A link down the page glides to its section, as on the home page. */

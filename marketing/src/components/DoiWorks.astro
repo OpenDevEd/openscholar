@@ -1,23 +1,26 @@
 ---
-// A list of registered works, the same wherever one opens on /publithons/ (a period's row in DoiRoll.astro, an
-// event's panel in DoiEvent.astro): the title, who registered it and on which day, and the DOI, which the whole
-// line opens. While one organisation is followed (scripts/doi-follow.ts) the others' lines are taken out, not
-// dimmed: they are text to read, not marks to compare.
+// The titles of a period's row on /publithons/ (DoiRoll.astro): each work once, with who registered it and on which
+// day, and its DOI, which the whole line opens. A work published at a publithon is that event's (`event`) and may
+// carry its tag (`tag`). `id` names the title, so the dot that stands for the work can be called by it and can show
+// this line as its card (scripts/doi-roll.ts). The list is set in the timeline's columns (--cols, DoiRoll.astro), read
+// across, so a busy month stays short and every rule is on a line with its neighbours. While one organisation is followed (scripts/doi-follow.ts) the others' lines step back, and so do
+// the rest of a week's while one event's titles are asked for (.aside, scripts/doi-roll.ts): nothing moves.
 import { WHO, day } from "../data/publithons.mjs";
 const { works } = Astro.props;
 ---
-<ol class="works">{works.map((work) => <li data-org={work.org}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b>{work.title}</b><span>{WHO[work.org].name}, {day(work.date)}</span><span class="id">{work.doi}</span></a></li>)}</ol>
+<ol class="works">{works.map((work) => <li data-org={work.org} data-event={work.event}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b id={work.id}>{work.title}</b><span>{work.tag && <span class="doi-tag">{work.tag}</span>}<span>{WHO[work.org].name}, {day(work.date)}</span></span><span>{work.doi}</span></a></li>)}</ol>
 
 <style>
-  .works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; margin: 0; padding: 0; list-style: none; }
-  .works li { display: grid; border-top: 1px solid var(--doi-rule); }
-  .works li:global(.off) { display: none; }
-  .works a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-content: start; padding-block: 12px; }
-  .works b { grid-column: 1 / -1; font-weight: 400; font-size: var(--doi-t2); line-height: 1.4; color: var(--doi-1); overflow-wrap: anywhere; }
-  .works span { font-size: var(--doi-t3); line-height: 1.4; color: var(--doi-3); }
-  .works .id { text-align: right; overflow-wrap: anywhere; }
+  /* Its columns are whole pixels wide and the last one ends on the page's edge. */
+  .works { display: grid; grid-template-columns: var(--cols, minmax(0, 1fr)); column-gap: 32px; margin: 0; padding: 0; list-style: none; }
+  .works li { border-top: 1px solid var(--doi-rule); transition: opacity .25s var(--ease); }
+  .works li:is(:global(.off), :global(.aside)) { opacity: .4; }
+  /* Every title the same three lines: the title, who and when (a tag's height, so one with a tag is no taller), the
+     DOI. Where a tag leaves no room beside it, who and when go under it whole, never broken in two. */
+  .works a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-block: 8px; }
+  .works b { font-weight: 400; font-size: var(--doi-t2); line-height: 20px; color: var(--doi-1); overflow-wrap: anywhere; }
+  .works a > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; min-height: 24px; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); overflow-wrap: anywhere; }
+  .works a > span:last-child { min-height: 18px; }
+  .works .doi-tag { flex: none; } .works a > span > span:not(.doi-tag) { white-space: nowrap; }
   @media (hover: hover) { .works a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
-  @media (max-width: 1099px) { .works { grid-template-columns: minmax(0, 1fr); } }
-  /* Narrow: the DOI takes a line of its own, so a long one never squeezes the name beside it. */
-  @media (max-width: 700px) { .works .id { grid-column: 1 / -1; text-align: left; } }
 </style>

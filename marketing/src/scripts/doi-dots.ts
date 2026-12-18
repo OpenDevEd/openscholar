@@ -10,9 +10,12 @@
 // are one, every other organisation's another: a dot is painted onto its picture once, when it lands, and showing an
 // organisation alone only fades those two. The third holds what moves (dots in flight, dots leaning, the light, and a
 // small organisation's dots while it is shown alone) and is the only one redrawn, and only in a frame where something
-// changed: at rest nothing runs at all. Off screen and in a hidden tab it stops; under reduced motion the opening is
-// one still frame and an organisation is shown alone at once.
-const TAU = Math.PI * 2, FLY = 620, FADE = 180, BLEED = 64, REACH = 72, DIM = .1, BUDGET = 4.4e6;
+// changed: at rest nothing runs at all. Off screen and in a hidden tab nothing is drawn, but the opening's time runs on,
+// so whoever comes back finds it as far on as it would have been. Under reduced motion the opening is one still frame
+// and an organisation is shown alone at once. A browser that cannot cut the pictures is left the figure as type.
+// FADE is a little longer than the pictures' own fade (DoiHero.astro), so what is drawn over them never leaves early.
+// No picture is cut larger than BUDGET pixels in all or SIDE along one side, which every browser allows.
+const TAU = Math.PI * 2, FLY = 620, FADE = 200, BLEED = 64, REACH = 72, DIM = .1, BUDGET = 4.4e6, SIDE = 8192;
 // One period: the count registered in it for each organisation, in the page's fixed order, the University of
 // Burundi's days in it as [where in the period the day begins, how long it lasts, its count], and its name.
 type Period = { c: number[]; b: [number, number, number][]; label: string };
@@ -51,13 +54,13 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
   // The dots from left to right, for the light.
   const across = new Int32Array(N);
 
-  let laid = "", width = 0, height = 0, scale = 1, radius = 0, span = [0, 1];
+  let laid = "", width = 0, height = 0, scale = 1, radius = 0, span = [0, 1], cutWide = 0, cutAs = "", recut = 0;
   // The opening's clock; dots before `landed` are at rest, those from there to `next` are in flight.
   let clock = reduced.matches ? END : 0, playing = false, begun = reduced.matches, landed = 0, next = 0, said = "";
-  let frame = 0, last = 0, timer = 0, visible = false, stale = true, lightFrom = 0, lightAt = 0;
+  let frame = 0, last = 0, timer = 0, visible = false, stale = true, lightFrom = 0, lightAt = 0, hiddenAt = 0;
   let only: number | null = null, held: number | null = null, mx = -1e4, my = -1e4, leaning: number[] = [];
   // How strongly each resting picture shows, and each organisation's dots over them while it is shown alone.
-  const level = [1, 1], solo = new Float32Array(colors.length), halo = colors.map(() => document.createElement("canvas")), cover = document.createElement("canvas");
+  const level = [1, 1], aim = [1, 1], solo = new Float32Array(colors.length), halo = colors.map(() => document.createElement("canvas")), cover = document.createElement("canvas");
   const font = () => { const s = getComputedStyle(figure); return `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; };
   await document.fonts.load(font(), figure.textContent ?? "").catch(() => {});
   const size = (b: number) => radius * (b === mass ? 1 : 1.3), sheet = (b: number) => (b === mass ? massPen : restPen);
@@ -74,6 +77,7 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
     if (!(w > 0)) return null;
     // The figure fills its box from side to side, whatever the face in use measures.
     const fit = at.width / w, W = Math.ceil(at.width), H = Math.ceil(h * fit);
+    if (!(W >= 1 && H >= 1 && W <= SIDE && H <= SIDE)) return null;
     mask.width = W; mask.height = H; m.scale(fit, fit); m.font = font(); m.fillStyle = "#000"; m.fillText(text, ink.actualBoundingBoxLeft, ink.actualBoundingBoxAscent);
     const alpha = m.getImageData(0, 0, W, H).data;
     let area = 0; for (let k = 3; k < alpha.length; k += 4) if (alpha[k] > 110) area++;
@@ -95,39 +99,58 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
     return { seats, pitch, reach: at.height };
   }
 
-  // Where the dots stand, and the three pictures cut to fit: as wide as the window, with room above and below the dots
-  // for the ones on their way, and on whole pixels of the screen so that nothing is drawn soft.
+  // Where the dots stand, and the three pictures cut to fit, on whole pixels of the screen so that nothing is drawn
+  // soft. Where the dots write the figure the pictures are as wide as the window, with room above and below for the
+  // ones on their way. Where they fill a field the pictures are the field and no more, so a dot on its way is never
+  // drawn over the type above it, and no glow runs past the bar's edges. False if the pictures could not be cut.
   function lay() {
-    const at = field.getBoundingClientRect(), ratio = devicePixelRatio || 1, began = performance.now();
+    try { return cut(); } catch { laid = ""; field.classList.remove("on"); hero.classList.add("plain"); return false; }
+  }
+  function cut() {
+    const at = field.getBoundingClientRect(), ratio = devicePixelRatio || 1;
     if (!at.width || !figure.getBoundingClientRect().width) return false;
     // The field lies over the figure where the dots write it, and under it where they don't.
     const written = getComputedStyle(field).position === "absolute", was = laid;
     laid = `${written} ${at.width} ${at.height} ${ratio} ${document.documentElement.clientWidth}`;
     if (laid === was) return true;
     const set = written ? glyph(at) : rows(at);
-    if (!set) { laid = ""; return false; }
-    const snap = (v: number) => Math.round(v * ratio) / ratio, middle = at.left + at.width / 2;
-    const left = snap(Math.max(0, middle - 720)), top = snap(at.top + scrollY - BLEED) - scrollY;
-    width = snap(Math.min(document.documentElement.clientWidth, middle + 720) - left); height = snap(set.reach + BLEED * 2);
-    scale = Math.min(ratio, 3, Math.sqrt(BUDGET / (width * height)));
-    for (const el of layers) { el.style.left = `${left - at.left}px`; el.style.top = `${top - at.top}px`; el.style.width = `${width}px`; el.style.height = `${height}px`; el.width = Math.round(width * scale); el.height = Math.round(height * scale); }
+    const snap = (v: number) => Math.round(v * ratio) / ratio, middle = at.left + at.width / 2, room = written ? BLEED : 0;
+    const left = snap(written ? Math.max(0, middle - 720) : at.left), top = snap(at.top + scrollY - room) - scrollY;
+    const wide = snap(written ? Math.min(document.documentElement.clientWidth, middle + 720) - left : at.width), tall = set ? snap(set.reach + room * 2) : 0;
+    field.classList.toggle("on", wide >= 1 && tall >= 1); hero.classList.toggle("plain", !(wide >= 1 && tall >= 1));
+    if (!set || !(wide >= 1 && tall >= 1)) { laid = ""; return false; }
+    width = wide; height = tall;
+    scale = Math.min(ratio, 3, Math.sqrt(BUDGET / (width * height)), SIDE / width, SIDE / height);
+    for (const el of layers) { el.style.left = `${left - at.left}px`; el.style.top = `${top - at.top}px`; el.style.width = `${width}px`; el.style.height = `${height}px`; el.style.transformOrigin = `${at.left - left}px ${at.top - top}px`; el.style.transform = ""; el.width = Math.max(1, Math.round(width * scale)); el.height = Math.max(1, Math.round(height * scale)); }
+    cutWide = at.width; cutAs = String(written);
     for (const c of [massPen, restPen, live]) c.setTransform(liveEl.width / width, 0, 0, liveEl.height / height, 0, 0);
     const ox = at.left - left, oy = at.top - top;
     set.seats.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (let i = 0; i < N; i++) { const [x, y] = set.seats[seat[i]]; homeX[i] = ox + x; homeY[i] = oy + y; across[seat[i]] = i; pushX[i] = pushY[i] = leans[i] = 0; }
     radius = set.pitch * .32; span = [ox, ox + at.width]; leaning = [];
+    // The ink runs from one edge of its box to the other, whichever dots stand at the ends and whatever their size:
+    // the seats are spread by the hair that takes. A field is filled from top to bottom the same way.
+    const spread = (home: Float32Array, from: number, long: number) => {
+      for (let pass = 0; pass < 2; pass++) {
+        let a = 0, b = 0;
+        for (let i = 1; i < N; i++) { if (home[i] - size(whose[i]) < home[a] - size(whose[a])) a = i; if (home[i] + size(whose[i]) > home[b] + size(whose[b])) b = i; }
+        const first = size(whose[a]), by = (long - first - size(whose[b])) / (home[b] - home[a]), lo = home[a];
+        if (!(by > .9 && by < 1.1)) return;
+        for (let i = 0; i < N; i++) home[i] = from + first + (home[i] - lo) * by;
+      }
+    };
+    spread(homeX, ox, at.width); if (!written) spread(homeY, oy, at.height);
     // Each colour's glow, drawn once: a dot lays it under itself.
-    halo.forEach((el, b) => { const k = Math.ceil(radius * 7 * scale); el.width = el.height = k; const g = el.getContext("2d")!, soft = g.createRadialGradient(k / 2, k / 2, 0, k / 2, k / 2, k / 2); soft.addColorStop(0, colors[b] + "66"); soft.addColorStop(.4, colors[b] + "22"); soft.addColorStop(1, colors[b] + "00"); g.fillStyle = soft; g.fillRect(0, 0, k, k); });
+    const patch = Math.max(2, Math.ceil(radius * 7 * scale));
+    halo.forEach((el, b) => { el.width = el.height = patch; const g = el.getContext("2d")!, soft = g.createRadialGradient(patch / 2, patch / 2, 0, patch / 2, patch / 2, patch / 2); soft.addColorStop(0, colors[b] + "66"); soft.addColorStop(.4, colors[b] + "22"); soft.addColorStop(1, colors[b] + "00"); g.fillStyle = soft; g.fillRect(0, 0, patch, patch); });
     // The ground, as a soft round patch: what a leaning dot's seat is covered with.
-    { const n = Math.ceil(radius * 7 * scale), g = cover.getContext("2d")!, soft = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); cover.width = cover.height = n; soft.addColorStop(0, "#000"); soft.addColorStop(.43, "#000"); soft.addColorStop(.69, "#0008"); soft.addColorStop(1, "#0000"); g.fillStyle = getComputedStyle(hero).backgroundColor; g.fillRect(0, 0, n, n); g.globalCompositeOperation = "destination-in"; g.fillStyle = soft; g.fillRect(0, 0, n, n); }
+    { const g = cover.getContext("2d")!, soft = g.createRadialGradient(patch / 2, patch / 2, 0, patch / 2, patch / 2, patch / 2); cover.width = cover.height = patch; soft.addColorStop(0, "#000"); soft.addColorStop(.43, "#000"); soft.addColorStop(.69, "#0008"); soft.addColorStop(1, "#0000"); g.fillStyle = getComputedStyle(hero).backgroundColor; g.fillRect(0, 0, patch, patch); g.globalCompositeOperation = "destination-in"; g.fillStyle = soft; g.fillRect(0, 0, patch, patch); }
     // The shape to be filled, faintly, then every dot that has already landed.
     massPen.clearRect(0, 0, width, height); restPen.clearRect(0, 0, width, height);
     massPen.globalCompositeOperation = "source-over"; massPen.fillStyle = "#9fb0d8"; massPen.globalAlpha = .2; massPen.beginPath();
     for (let i = 0; i < N; i++) { massPen.moveTo(homeX[i] + radius * .8, homeY[i]); massPen.arc(homeX[i], homeY[i], radius * .8, 0, TAU); }
     massPen.fill();
     land(0, landed); stale = true;
-    field.classList.add("on");
-    performance.measure("doi-dots: lay", { start: began, end: performance.now() });
     return true;
   }
 
@@ -145,7 +168,8 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
   function say() {
     let q = periods.length - 1; while (q > 0 && starts[q] > clock) q--;
     const text = clock >= LENGTH ? data.whole : periods[q].label;
-    if (text !== said) when.textContent = said = text;
+    // Only the whole stretch stands on the words' edge to the pixel (.whole, DoiHero.astro): its first figure is known.
+    if (text !== said) { when.textContent = said = text; when.classList.toggle("whole", text === data.whole); }
   }
 
   // Dots of one colour and one brightness are filled together: `groups` gathers them for a frame.
@@ -168,7 +192,9 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
   function fade(by: number) {
     const want = shown(), to = [want === null || want === mass ? 1 : DIM, want === null ? 1 : DIM];
     let moving = false;
-    to.forEach((t, n) => { if (level[n] !== t) { level[n] = t > level[n] ? Math.min(t, level[n] + by) : Math.max(t, level[n] - by); layers[n].style.opacity = String(level[n]); moving = true; } });
+    // The pictures are told once where to fade to and the browser fades them; `level` only keeps count of how far on
+    // they are, for what is drawn over them.
+    to.forEach((t, n) => { if (aim[n] !== t) layers[n].style.opacity = String(aim[n] = t); if (level[n] !== t) { level[n] = t > level[n] ? Math.min(t, level[n] + by) : Math.max(t, level[n] - by); moving = true; } });
     for (let b = 0; b < mass; b++) {
       const was = solo[b];
       if (want === b) solo[b] = Math.min(1, Math.max(solo[b] + by, (level[1] - DIM) / (1 - DIM)));
@@ -232,37 +258,56 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
     }
   }
 
-  // One frame: time moves on, and the picture is drawn again only if something in it changed.
+  // One frame: time moves on, and the picture is drawn again only if something in it changed. The opening's time runs
+  // on while the figure is off screen, where nothing is drawn: the dots that have arrived since are all laid down in
+  // the frame it comes back, or once the opening has ended, whichever is first.
   function tick(now: number) {
     frame = 0;
     const by = Math.min(now - last, 64); last = now;
     let busy = false;
-    if (playing) {
-      clock = Math.min(END, clock + by); say();
+    if (playing) { clock = Math.min(END, clock + by); say(); playing = clock < END; busy = true; }
+    if (begun && landed < N && (visible || !playing)) {
       while (next < N && arrives[next] <= clock) next++;
       const to = landed; while (landed < next && clock - arrives[landed] >= FLY) landed++;
-      land(to, landed);
-      if (clock >= END) playing = false;
-      busy = stale = true;
+      land(to, landed); stale = true;
     }
-    if (fade(by / FADE)) busy = stale = true;
-    if (lean(by)) busy = stale = true;
-    const lit = light(now);
-    // The light is slow: half the screen's pace is plenty for it.
-    if (lit !== null) { busy = true; if (now - lightAt >= 30) { lightAt = now; stale = true; } }
-    if (stale) { draw(lit); stale = false; }
+    if (!visible) still();
+    else {
+      if (fade(by / FADE)) busy = stale = true;
+      if (lean(by)) busy = stale = true;
+      const lit = light(now);
+      // The light is slow: half the screen's pace is plenty for it.
+      if (lit !== null) { busy = true; if (now - lightAt >= 30) { lightAt = now; stale = true; } }
+      if (stale) { draw(lit); stale = false; }
+    }
     if (busy) frame = requestAnimationFrame(tick);
   }
-  function wake() { if (!frame && laid && visible && !document.hidden && !reduced.matches) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+  // Off screen the picture is drawn once when it has changed and nothing is on its way, so it is right the moment it
+  // is seen again.
+  function still() { if (stale && !playing) { draw(null); stale = false; } }
+  function wake() { if (!frame && laid && (visible || playing) && !document.hidden && !reduced.matches) { last = performance.now(); frame = requestAnimationFrame(tick); } }
   // Everything as it ends up, at once: what reduced motion shows, and what any other change starts from.
   function settle() {
     if (!laid) return;
     if (reduced.matches) { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; if (landed < N) { clock = END; next = N; land(landed, N); landed = N; } playing = false; mx = my = -1e4; fade(1); lean(1e4); say(); draw(null); stale = false; return; }
     if (!begun && visible && !document.hidden) begun = playing = true;
-    stale = true; wake();
+    stale = true;
+    // Off screen there is nobody to fade for: whoever comes back finds the organisation already alone.
+    if (!visible) { fade(1); still(); }
+    wake();
   }
 
-  const resize = new ResizeObserver(() => { if (lay()) settle(); });
+  // While the window is being dragged the pictures are only stretched to the figure, about its own corner, which
+  // costs nothing; they are cut again once its size has been the same for 120ms. The first cut, and the change
+  // between the figure written in dots and the field under it, are made at once.
+  const resize = new ResizeObserver(() => {
+    clearTimeout(recut);
+    const wide = field.getBoundingClientRect().width;
+    if (!laid || !cutWide || !wide || String(getComputedStyle(field).position === "absolute") !== cutAs) { if (lay()) settle(); return; }
+    if (wide === cutWide) { for (const el of layers) el.style.transform = ""; if (lay()) settle(); return; }
+    for (const el of layers) el.style.transform = `scale(${wide / cutWide})`;
+    recut = window.setTimeout(() => { if (lay()) settle(); }, 120);
+  });
   resize.observe(field); resize.observe(figure);
   // A mouse or a pen: a finger on its way down the page would only knock the dots about.
   hero.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const box = liveEl.getBoundingClientRect(); mx = e.clientX - box.left; my = e.clientY - box.top; wake(); });
@@ -279,6 +324,15 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
   keys.addEventListener("pointerleave", () => hold(null));
   document.addEventListener("doi:follow", (event) => { const id = (event as CustomEvent<{ id: string | null }>).detail.id; only = id === null ? null : ids.indexOf(id); if (only !== null && only < 0) only = null; settle(); });
   reduced.addEventListener("change", settle);
-  document.addEventListener("visibilitychange", () => { lightFrom = 0; settle(); });
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; lightFrom = 0; if (!visible) { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; } else settle(); }).observe(field);
+  // A hidden tab runs no frames: the time it was away is added when it is back.
+  document.addEventListener("visibilitychange", () => {
+    const now = performance.now();
+    if (document.hidden) hiddenAt = now; else { if (playing && hiddenAt) clock = Math.min(END, clock + now - hiddenAt); hiddenAt = 0; }
+    lightFrom = 0; settle();
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting; lightFrom = 0;
+    if (visible) return settle();
+    clearTimeout(timer); if (!playing) { cancelAnimationFrame(frame); frame = 0; }
+  }).observe(field);
 }
