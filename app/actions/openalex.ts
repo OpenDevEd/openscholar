@@ -11,6 +11,7 @@ import { OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { fetchWorksPage } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
 import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, sourceForFilters, type SearchSource } from "@/lib/search/source";
+import { filtersOnOpenAlex } from "@/lib/openalex/paired-ids";
 
 /**
  * Result of a search action. We return a structured error instead of throwing:
@@ -36,7 +37,7 @@ async function callOpenAlexSDK(
   given: SearchRequestFilters
 ): Promise<SearchActionResult> {
   if (given.similarTo?.length) return { ok: false, status: 400, message: SIMILAR_NEEDS_OWN_INDEX };
-  const filters = asKeywords(given);
+  const filters = asKeywords(await filtersOnOpenAlex(given));
   const query = given.searchField === SEMANTIC_FIELD ? questionAsWords(asked) : asked;
   const searchParams = createSearchParameters(query, filters);
   if (filters.searchField === OQL_FIELD) {
