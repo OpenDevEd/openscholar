@@ -3554,6 +3554,29 @@
    "org": "eth"
   }
  ],
+ "waiting": {
+  "asOf": "2026-12-18",
+  "organizations": [
+   {
+    "slug": "ebase",
+    "name": "eBASE Africa",
+    "days": [
+     {
+      "day": "2026-12-16",
+      "count": 4
+     },
+     {
+      "day": "2026-12-17",
+      "count": 6
+     },
+     {
+      "day": "2026-12-18",
+      "count": 1
+     }
+    ]
+   }
+  ]
+ },
  "burundi": {
   "prefix": "10.71105",
   "total": 4300,

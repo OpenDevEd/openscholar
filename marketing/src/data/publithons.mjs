@@ -14,8 +14,10 @@ export const num = (n) => n.toLocaleString("en-GB");
 export const names = ({ by, more }) => by.join(", ") + (more ? ` and ${more} more` : "");
 
 export const AS_OF = SNAPSHOT.asOf, SINCE = SNAPSHOT.since;
-// Counted by month until then, and by week, Monday to Sunday, from then on: the weeks our publithons began in.
-export const WEEKS_FROM = "2026-11-30";
+// Counted by week, Monday to Sunday, through the snapshot's month and the one before it, and by month until then:
+// the weeks start on the Monday on or before that earlier month's first day, so the page keeps its shape as the
+// snapshot moves on, and a week grows old into its month.
+const earlier = Date.UTC(+AS_OF.slice(0, 4), +AS_OF.slice(5, 7) - 2, 1), WEEKS_FROM = iso(earlier - (new Date(earlier).getUTCDay() + 6) % 7 * DAY);
 
 // Who registers under our prefix is doi-orgs.mjs's to say. The University of Burundi registers under its own.
 export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };
@@ -37,10 +39,6 @@ export const listOf = (dois, prefix) => {
   const asked = (oql) => `${APP}/results?field=oql&q=${encodeURIComponent(oql)}`, list = `doi is (${dois.join(" or ")})`;
   return prefix ? asked(`${list} or doi_starts_with is (${prefix}/)`) : `${asked(list)}&doi=${PREFIX}/`;
 };
-// Submitted to Openscholar Reports and not registered yet, so Crossref doesn't know them: counted from the
-// submissions themselves, by hand, on the snapshot's date.
-export const WAITING = [{ id: "ebase", name: "eBASE Africa", host: "ebaseafrica.org", count: 11, from: "2026-12-16", to: "2026-12-17" }];
-
 // Newest first. A publithon's reports are every one registered in Openscholar Reports on its days, whoever uploaded
 // it: the snapshot has already left out the trials of the registration itself. `held` is how many
 // publithons an entry stands for: Africa Evidence Week had one a day. `short` names it where there is little room.
@@ -58,22 +56,32 @@ export const EVENTS = [
     link: { href: AFEW.site, label: "africaevidenceweek.org" }, art: "pubs-africa", bg: "#280a00", org: "os", reports: reports("2026-11-30", "2026-12-04") },
 ];
 
+// Handed in to Openscholar Reports and not live yet, so Crossref doesn't know them: Openscholar counts them by day
+// for the organisations it names (the app's convex/reports/awaiting.ts), and the snapshot keeps what it said.
+const WAITING = SNAPSHOT.waiting.organizations;
+
 // The line of time, oldest first: a month to a period until WEEKS_FROM, then a week to a period up to the one the
-// snapshot was taken in, which is still `open`. Each holds the works registered in it under our prefix and their
+// snapshot was taken in, which is still `open`. A week the year turns in is two periods, one in each year, so a
+// year's rows hold that year's DOIs and no others. A period nothing was registered in, nothing waits in and no event was held in is
+// no row at all. Each holds the works registered in it under our prefix and their
 // count per organisation, the University of Burundi's count, what is waiting, the events held in it, which stand
 // over its row, and the organisations whose first DOI ever it saw.
 const periods = [];
 for (let at = utc(SINCE); at < utc(WEEKS_FROM);) { const next = Date.UTC(new Date(at).getUTCFullYear(), new Date(at).getUTCMonth() + 1, 1); periods.push({ from: iso(at), to: iso(Math.min(next, utc(WEEKS_FROM)) - DAY) }); at = next; }
-for (let at = utc(WEEKS_FROM); at <= utc(AS_OF); at += 7 * DAY) periods.push({ from: iso(at), to: iso(at + 6 * DAY) });
+for (let at = utc(WEEKS_FROM); at <= utc(AS_OF); at += 7 * DAY) {
+  const end = at + 6 * DAY, turn = Date.UTC(new Date(end).getUTCFullYear(), 0, 1);
+  if (turn > at) periods.push({ from: iso(at), to: iso(turn - DAY) }); if (turn <= utc(AS_OF)) periods.push({ from: iso(Math.max(at, turn)), to: iso(end) });
+}
 const inside = (date, p) => date >= p.from && date <= p.to;
 export const PERIODS = periods.map((p) => {
   const works = SNAPSHOT.works.filter((work) => inside(work.date, p));
   const counts = Object.fromEntries(ORGS.map((org) => [org.id, works.filter((work) => work.org === org.id).length]));
   const burundi = Object.entries(BURUNDI.days).reduce((a, [date, n]) => a + (inside(date, p) ? n : 0), 0);
   return { ...p, open: p.to > AS_OF, works, counts, ours: works.length, burundi, total: works.length + burundi,
-    waiting: WAITING.filter((w) => inside(w.from, p)), events: EVENTS.filter((e) => inside(e.from, p)),
+    waiting: WAITING.map((w) => ({ id: w.slug, name: w.name, count: w.days.reduce((a, d) => a + (inside(d.day, p) ? d.count : 0), 0) })).filter((w) => w.count > 0),
+    events: EVENTS.filter((e) => inside(e.from, p)),
     firsts: ORGS.filter((org) => SNAPSHOT.firsts[org.id] >= SINCE && inside(SNAPSHOT.firsts[org.id], p)) };
-});
+}).filter((p) => p.total > 0 || p.waiting.length > 0 || p.events.length > 0);
 export const PUBLITHONS = EVENTS.reduce((a, e) => a + (e.held ?? 0), 0);
 export const TOTAL = SNAPSHOT.works.length + BURUNDI.total;
 
