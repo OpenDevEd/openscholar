@@ -3,7 +3,7 @@
 // everyone again, and so does Escape. While one is followed <html data-following="id"> is set, every [data-org] that
 // belongs to another organisation carries .off, every [data-orgs] (a space-separated list) that doesn't name it
 // carries .none, and "doi:follow" goes out on document with { id } (null for everyone) for drawings that aren't
-// elements. Nothing here moves the page.
+// elements. Nothing here moves the page: the timeline comes to the organisation's latest row itself (doi-roll.ts).
 let current: string | null = null, wired = false, pressed: HTMLElement | null = null;
 export const following = () => current;
 const shows = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 0 && box.bottom > 0 && box.top < innerHeight; };

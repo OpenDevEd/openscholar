@@ -12,7 +12,8 @@
 // puts away. A year is a row as any month is.
 //
 // The rows are one stop for the Tab key: the arrows go from row to row, and along a row's dots, Enter follows what
-// is focused and Escape goes back from a dot to its row. While one organisation is followed (scripts/doi-follow.ts)
+// is focused and Escape goes back from a dot to its row. Following an organisation (scripts/doi-follow.ts) brings
+// the page to the latest row it registered in. While one is followed
 // each row counts that organisation's DOIs out of its own, and leads to that organisation's alone.
 import { following } from "./doi-follow";
 
@@ -187,6 +188,17 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     }
     keys.forEach((key, i) => { const mine = id !== null && by[i][id]; key.href = mine || all[i]; if (id !== null && !mine) key.setAttribute("aria-disabled", "true"); else key.removeAttribute("aria-disabled"); });
   };
-  document.addEventListener("doi:follow", (event) => follow((event as CustomEvent<{ id: string | null }>).detail.id));
+  // Following an organisation, from wherever it is picked, comes to the latest row it registered in, with the event
+  // over that row, under the bar at the head of the window (.period, DoiRoll.astro), and the keyboard goes with it.
+  // Showing everyone again moves nothing.
+  document.addEventListener("doi:follow", (event) => {
+    const id = (event as CustomEvent<{ id: string | null }>).detail.id;
+    follow(id);
+    const latest = id === null ? undefined : stops.find((row) => row.closest<HTMLElement>(".period")?.dataset.orgs!.split(" ").includes(id));
+    if (!latest) return;
+    // The row takes the keyboard without showing its card: arriving is not asking who registered what.
+    latest.querySelector<HTMLAnchorElement>("a.go")!.focus({ preventScroll: true }); hide();
+    latest.closest(".period")!.scrollIntoView({ block: "start" });
+  });
   if (following() !== null) follow(following());
 }

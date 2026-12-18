@@ -156,6 +156,9 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   /* A row is one link, to its works in Openscholar: all of its line but its dots, with an arrow at its end, which
      ends on the page's edge and stands level with the line's first dots (--at). */
   .row { position: relative; scroll-margin: 104px 0 min(40vh, 320px); }
+  /* Where following an organisation lands: its latest period, 16px clear of the room the page keeps for the bar at
+     the head of the window (scroll-padding-top, global.css). */
+  .period { scroll-margin-top: 16px; }
   .go { color: var(--doi-3); transition: color .25s var(--ease); } .go::after { content: ""; position: absolute; inset: 0 -16px; border-radius: 8px; }
   .line { --at: 22px; }
   .go :global(i) { position: absolute; top: calc(var(--at) - 9px); right: 0; display: grid; width: 18px; height: 18px; transition: translate .25s var(--ease), opacity .25s var(--ease); }
