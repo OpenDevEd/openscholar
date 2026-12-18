@@ -5,6 +5,7 @@
 // ready, without WebGL, on a slow connection or under reduced motion, a still picture of the same idea stands in.
 import Arrow from "./Arrow.astro";
 import { APP } from "../data/site.mjs";
+import { TOTAL, num } from "../data/publithons.mjs";
 const HEAD = ["Publish", "together"];
 // The scene's pictures, named once on the section so its scripts read them from the page (and art/prune.mjs, which
 // keeps only what the built pages name, keeps them): the night lights and their sharper copy, the clouds, the pages
@@ -22,6 +23,8 @@ const MAPS = { night: "/img/earth-night-band-4096.avif", "night-sharp": "/img/ea
     <h1>{HEAD.map((word) => <><span class="wd">{word}</span>{" "}</>)}</h1>
     <p class="lead">At a publithon, researchers publish their own work at the same time, each piece with its own DOI. Bring a finished report or paper, and it goes live under your name for anyone to read and cite.</p>
     <div class="acts"><a class="btn" href={`${APP}/publish`}>Publish your work<Arrow /></a><a class="btn ghost" href="#sponsor">Sponsor a publithon</a></div>
+    {/* What has been published this way so far, counted from Crossref with the timeline it opens (publithons.mjs). */}
+    <a class="onward ph-count" href="/publithons/">{num(TOTAL)} DOIs registered with Openscholar<Arrow /></a>
   </div>
 </section>
 {/* The scene's first pictures are fetched as the page arrives, not once its script has run, unless the still will stand in. */}
@@ -260,7 +263,9 @@ void main(){
   .ph-copy .lead { max-width: 29em; color: rgb(255 255 255 / .88); text-shadow: 0 1px 18px rgb(7 11 26 / .9); }
   /* The words come in as they do on every other page's hero (.rises, global.css): the heading, the paragraph and the
      buttons each rise 18 px and fade in over .8 s, .06 s apart. */
-  .ph-copy > :nth-child(2) { animation-delay: .06s; } .ph-copy > :nth-child(3) { animation-delay: .12s; }
+  .ph-copy > :nth-child(2) { animation-delay: .06s; } .ph-copy > :nth-child(3) { animation-delay: .12s; } .ph-copy > :nth-child(4) { animation-delay: .18s; }
+  /* The count under the buttons: a line of its own, as tall as a finger needs and no further from them for it. */
+  .ph-count { min-height: 44px; margin-block: -12px; font-size: 16px; text-shadow: 0 1px 18px rgb(7 11 26 / .9); }
   .wd { display: inline-block; white-space: nowrap; }
   /* The headline takes the scene's light, as the planet does: a cool white while it is in the planet's shade, and once
      the sun is coming up its warm light crosses the words from the right, the side the sun is on. Both lines share one

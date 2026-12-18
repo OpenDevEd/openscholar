@@ -19,8 +19,8 @@ import AgentMarks from "./AgentMarks.astro";
   </div>
 </section>
 <script>
-  import { drawRibbon } from "../scripts/agent-ribbon";
-  drawRibbon(document.querySelector<HTMLCanvasElement>("#agents canvas")!);
+  import { agentRibbon } from "../scripts/ribbon";
+  agentRibbon(document.querySelector<HTMLCanvasElement>("#agents canvas")!);
 </script>
 <style>
   #agents {

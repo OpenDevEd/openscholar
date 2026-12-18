@@ -1,0 +1,48 @@
+name: Refresh the marketing site
+
+# /publithons/ counts DOIs from Crossref, and what awaits one from Openscholar, when the site's image is built
+# (marketing/Dockerfile). Every night this counts them again and compares with what the page was built with. Only
+# when something changed does it rebuild the head of `marketing`, the same code with the new count, and it fails
+# when the page has not caught up (scripts/marketing-refresh.mjs). It also fails when a DOI is in a series no
+# organisation owns: the page leaves it out until somebody says whose it is (marketing/src/data/doi-orgs.mjs).
+on:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: marketing-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Rebuild when the count changed
+    runs-on: openscholar-secret
+    timeout-minutes: 30
+    steps:
+      # What is live: the branch the site is built from.
+      - uses: actions/checkout@v7
+        with:
+          ref: marketing
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Count again
+        run: |
+          set -o pipefail
+          node marketing/src/data/doi-activity.snapshot.mjs | tee snapshot.log
+
+      - name: Rebuild the site if the page is behind, and wait for it
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_MARKETING_APP: ${{ secrets.COOLIFY_MARKETING_APP }}
+        run: node scripts/marketing-refresh.mjs
+
+      - name: Name any DOI the page leaves out
+        run: "! grep -q '^::warning::' snapshot.log"

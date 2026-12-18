@@ -1,0 +1,62 @@
+---
+// What following one organisation leads to (scripts/doi-follow.ts): its name and how many DOIs it registered, its
+// works in Openscholar, which is
+// the main action, and "Show all", the way back. It floats at the foot of the window for as long as one is followed,
+// so it moves nothing. It stands clear of whatever else is at the foot of the window (the cookie choice, the
+// publithon dock), and never wider than the window: where the name and the two controls do not fit on one line, the
+// controls stand under the name.
+import Arrow from "./Arrow.astro";
+import { BURUNDI, ORGS, PERIODS, num, searchOf } from "../data/publithons.mjs";
+const sum = (org) => org === BURUNDI ? BURUNDI.total : PERIODS.reduce((a, p) => a + p.counts[org.id], 0);
+const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.name, org.color, searchOf(org), `${num(sum(org))} ${sum(org) === 1 ? "DOI" : "DOIs"}`]]));
+---
+<div class="follow" data-follow-bar data-orgs-by-id={JSON.stringify(orgs)}>
+  <p class="only" data-only hidden><span class="whom"><i class="doi-dot"></i><b data-only-name></b><span data-only-sum></span></span><span class="acts"><a class="doi-go" data-only-go href="/">View in Openscholar<Arrow /></a><button type="button" data-follow-clear>Show all</button></span></p>
+  <span class="sr" role="status" data-only-said></span>
+</div>
+<script>
+  import { wireFollow } from "../scripts/doi-follow";
+  wireFollow();
+  const bar = document.querySelector<HTMLElement>("[data-follow-bar]");
+  if (bar) {
+    const orgs: Record<string, [string, string, string, string]> = JSON.parse(bar.dataset.orgsById!);
+    const only = bar.querySelector<HTMLElement>("[data-only]")!, name = bar.querySelector<HTMLElement>("[data-only-name]")!, sum = bar.querySelector<HTMLElement>("[data-only-sum]")!, go = bar.querySelector<HTMLAnchorElement>("[data-only-go]")!, said = bar.querySelector<HTMLElement>("[data-only-said]")!;
+    // Clear of what else stands at the foot of the window, where it would lie over it.
+    const clear = () => {
+      if (only.hidden) return;
+      bar.style.removeProperty("--foot");
+      const pill = only.getBoundingClientRect(); let foot = 0;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-consent], [data-dock] .dk-bar")) {
+        const box = el.getBoundingClientRect();
+        if (getComputedStyle(el).visibility === "hidden" || !el.offsetHeight || box.right <= pill.left || box.left >= pill.right) continue;
+        // Its top is the highest thing in it: the cookie stands above the panel it belongs to.
+        let top = box.top; for (const part of el.querySelectorAll("*")) { const at = part.getBoundingClientRect(); if (at.height) top = Math.min(top, at.top); }
+        foot = Math.max(foot, innerHeight - top + 12);
+      }
+      if (foot) bar.style.setProperty("--foot", `${foot}px`);
+    };
+    document.addEventListener("doi:follow", (event) => {
+      const id = (event as CustomEvent<{ id: string | null }>).detail.id;
+      if (id !== null) { name.textContent = orgs[id][0]; sum.textContent = orgs[id][3]; only.style.setProperty("--c", orgs[id][1]); go.href = orgs[id][2]; }
+      said.textContent = id === null ? "Showing all organisations" : `Following ${orgs[id][0]}`;
+      only.hidden = id === null; clear();
+    });
+    addEventListener("resize", clear);
+    // The cookie choice comes and goes with a class on the page, and takes a moment to.
+    new MutationObserver(() => { clear(); setTimeout(clear, 600); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+</script>
+<style>
+  .follow { position: fixed; z-index: 40; left: var(--gap); right: var(--gap); bottom: var(--foot, max(16px, env(safe-area-inset-bottom))); display: flex; justify-content: center; pointer-events: none; }
+  /* The header's dark glass. */
+  .only { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; padding: 6px; border-radius: 16px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); font: 500 var(--doi-t2) / 20px var(--sans); color: #fff; pointer-events: auto; transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
+  .only[hidden] { display: none; opacity: 0; translate: 0 12px; } @starting-style { .only { opacity: 0; translate: 0 12px; } }
+  .whom { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding-left: 10px; } .whom b { min-width: 0; font-weight: 500; } .whom span { font-weight: 400; color: var(--doi-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .acts { display: flex; flex: 1 1 auto; justify-content: flex-end; gap: 6px; }
+  /* Its works in Openscholar are the main action: the page's white control (.doi-go, doi.css). The way back is the
+     quiet one, of the same height and corners. */
+  .acts a { flex: 1 1 auto; }
+  .acts button { display: flex; flex: none; align-items: center; height: 40px; padding-inline: 14px; border-radius: 10px; background: rgb(255 255 255 / .12); font: 500 var(--doi-t2) / 20px var(--sans); color: #fff; white-space: nowrap; transition: background-color .25s var(--ease); }
+  @media (hover: hover) { .acts button:hover { background: rgb(255 255 255 / .2); } }
+  @media (max-width: 899px), (pointer: coarse) { .whom { min-height: 44px; } .acts a { --h: 44px; } .acts button { height: 44px; } }
+</style>
