@@ -70,7 +70,7 @@ export async function getSearchResults(
   filters: SearchRequestFilters,
   source?: SearchSource,
 ): Promise<SearchActionResult> {
-  if (sourceForFilters(filters, await chosenSource(source)) !== "openscholar") return callOpenAlexSDK(query, filters);
+  if (sourceForFilters(filters, await chosenSource(source), query) !== "openscholar") return callOpenAlexSDK(query, filters);
   const found = await searchOwnIndex(query, filters);
   // A DOI our index has no paper for is looked for on OpenAlex before the search says there is none.
   return found.ok && sourceAskedNext(found.data.meta.count, "openscholar", !!doiSearched(query, filters)) ? callOpenAlexSDK(query, filters) : found;

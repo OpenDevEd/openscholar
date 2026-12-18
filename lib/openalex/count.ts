@@ -35,7 +35,7 @@ export async function fetchOpenAlexCount(
   filters: SearchFilters | SearchRequestFilters,
   active: SearchSource = "openalex",
 ): Promise<{ count: number }> {
-  const source = sourceForFilters(filters, active);
+  const source = sourceForFilters(filters, active, query);
   if (source === "openalex" && filters.similarTo?.length) throw new Error(`OpenAlex API error: ${SIMILAR_NEEDS_OWN_INDEX}`);
   const words = source === "openalex" && filters.searchField === SEMANTIC_FIELD ? questionAsWords(query) : query;
   const params = createSearchParameters(words, source === "openalex" ? asKeywords(filters) : filters);

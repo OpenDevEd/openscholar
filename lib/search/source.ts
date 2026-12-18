@@ -1,6 +1,7 @@
 import type { FlagRows } from "@/convex/featureFlags/queries";
 import { flagIn } from "../feature-flags/resolve";
 import { openalexWork, ownWork, reportKey } from "../papers/paper-ref";
+import { OQL_FIELD } from "../openalex/oql";
 
 /**
  * Which source OpenScholar's searches read: OpenAlex, or our own index (the OpenScholar API). One is active for the
@@ -109,9 +110,12 @@ export const OPENALEX_ONLY_FILTERS = [
 ] as const;
 type OpenAlexOnlySetting = (typeof OPENALEX_ONLY_FILTERS)[number]["setting"];
 
-/** The source a search with these settings runs on. */
-export const sourceForFilters = (filters: Partial<Record<OpenAlexOnlySetting, unknown>>, active: SearchSource): SearchSource =>
-  OPENALEX_ONLY_FILTERS.some(({ setting }) => filters[setting]) ? "openalex" : active;
+/**
+ * The source a search with these settings runs on. `query` is what was typed: in OQL it can name one of these filters
+ * itself (`doi_starts_with is (10.71105/)`), and a query that does is OpenAlex's as well.
+ */
+export const sourceForFilters = (filters: Partial<Record<OpenAlexOnlySetting, unknown>> & { searchField?: string }, active: SearchSource, query = ""): SearchSource =>
+  OPENALEX_ONLY_FILTERS.some(({ setting }) => filters[setting]) ? "openalex" : filters.searchField === OQL_FIELD ? sourceForRequest({ oql: query }, active) : active;
 
 /** The source a works request runs on: its filter as the API writes it (`key:values,key:values`), or its OQL (`key is (values)`). */
 export const sourceForRequest = (request: { filter?: string; oql?: string }, active: SearchSource): SearchSource =>
