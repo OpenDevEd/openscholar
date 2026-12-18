@@ -17,7 +17,7 @@ import { reportSettings, seriesFor, seriesReader, settingsChangedAt } from "./se
 import { namedOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
-import { liveSupplements, type Metadata, type Supplement, REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
+import { liveSupplements, type Metadata, type Supplement, REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile, pdfVersion } from "../../lib/reports/report";
 
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 
@@ -195,15 +195,16 @@ export const record = internalQuery({
 });
 
 /**
- * Whether a live report's page offers its PDF (app/papers/[id]/report.pdf), asked as that address asks it every time:
- * one whose file only the people who can change it get, or that is held until a date, offers none.
+ * Which PDF a live report's page offers (app/papers/[id]/report.pdf, lib/reports/report.ts `pdfVersion`), asked as that
+ * address asks it every time; null when one whose file only the people who can change it get, or that is held until a
+ * date, offers none.
  */
-export const offersPdf = internalQuery({
+export const offeredPdf = internalQuery({
   args: { key: v.string() },
-  returns: v.boolean(),
+  returns: v.union(v.string(), v.null()),
   handler: async (ctx, { key }) => {
     const report = await byKey(ctx, key);
-    return report?.status === "live" && !!report.pdf && readersGetFile(report);
+    return report?.status === "live" && report.pdf && readersGetFile(report) ? pdfVersion(report.pdf.file) : null;
   },
 });
 
@@ -240,7 +241,8 @@ const communityReportValidator = v.union(
     supplements: v.array(v.object({ id: v.string(), title: v.string(), description: v.string(), url: v.optional(v.string()), file: v.optional(v.object({ name: v.string(), type: v.string(), bytes: v.number() })) })),
     series: v.string(),
     pdfFilename: v.string(),
-    hasPdf: v.boolean(),
+    /** Which PDF it gets (lib/reports/report.ts `pdfVersion`), or null for none: convex/evidenceLibraries/paperLinks.ts gives its address. */
+    pdfVersion: v.union(v.string(), v.null()),
   }),
 );
 
@@ -296,7 +298,7 @@ export const forCommunity = internalQuery({
           supplements: liveSupplements(metadata).flatMap((supplement) => (supplement.file && !getsFile ? [] : [{ id: supplement.id, title: supplement.title, description: supplement.description, ...(supplement.url && { url: supplement.url }), ...(supplement.file && { file: { name: supplement.file.name, type: supplement.file.type, bytes: supplement.file.bytes } }) }])),
           series: namedOf(await seriesOf(report)),
           pdfFilename: reportPdfName(report.key, metadata),
-          hasPdf: report.pdf !== undefined && getsFile,
+          pdfVersion: report.pdf && getsFile ? pdfVersion(report.pdf.file) : null,
         };
       }),
     );
