@@ -9,14 +9,14 @@ import { jsonResponse, readBearerCredential } from "../lib/libraryServiceHttp";
 import { readConvexErrorData } from "../lib/errors";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { storedCopyLink } from "../lib/paperPdfs";
-import { PAGE_ORDERED_SORT, readSearchPage, readWork } from "../paperSets/openalex";
+import { PAGE_ORDERED_SORT, readPaperWork, readSearchPage } from "../paperSets/openalex";
 import { spender } from "../paperSets/search";
 import { OpenAlexLimitedError } from "../../lib/openalex/limited";
 import { normalDoi, openalexWork } from "../../lib/papers/paper-ref";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
 import { publicLibraryHeaders } from "../../lib/evidence-libraries/library-shield";
-import { REPORTS_ASKED_MAX, REPORTS_PER_READ, communitySupplements } from "../../lib/reports/report";
+import { REPORTS_ASKED_MAX, REPORTS_PER_READ, communitySupplements, reportPdfAddress } from "../../lib/reports/report";
 import { MAX_PDF_URL_LENGTH } from "../../lib/pdf/url-allowlist";
 
 /** A paper as a community takes it: its OpenAlex work, its DOI, or both. */
@@ -67,11 +67,12 @@ export async function paperOfLink(ctx: Pick<ActionCtx, "runQuery">, raw: string,
     const known = await ctx.runQuery(internal.evidenceLibraries.paperLinks.recordPaper, { origin: link.origin, itemKey: link.itemKey });
     return known.paper ?? (known.community ? await recordOnSite(link.origin, link.itemKey) : null);
   }
-  // An OpenAlex work is taken as it is, unless its DOI is wanted too, which our index gives as it does an own work's.
+  // An OpenAlex work is taken as it is, unless its DOI is wanted too, which our index gives as it does an own work's,
+  // and OpenAlex gives for a work ours lacks.
   if (link.kind === "work" && !withDoi) return { openalexId: link.openalexId, doi: null };
   const id = link.kind === "work" ? link.openalexId : link.work;
   // A failure to read (an allowance spent, the index down) is the caller's to report: only no such work is null.
-  const work = await readWork<{ id?: string; doi?: string | null }>(id, "id,doi", spend, "openscholar");
+  const work = (await readPaperWork<{ id?: string; doi?: string | null }>(id, "id,doi", spend, "openscholar"))?.paper;
   const ids = { openalexId: openalexWork(work?.id ?? "") ?? (link.kind === "work" ? link.openalexId : null), doi: normalDoi(work?.doi) };
   return ids.openalexId || ids.doi ? ids : null;
 }
@@ -160,13 +161,14 @@ export const reportRecords: ReturnType<typeof httpAction> = httpAction(async (ct
     return jsonResponse(200, {
       reports: reports.map((report) => {
         if (report?.state !== "live") return report;
-        const { hasPdf, supplements, ...details } = report;
-        // Every address stays the same for as long as the report is live (app/papers/[id]/report.pdf and supplements):
-        // an uploaded supplement opens at its own here, a linked one where it is.
+        const { pdfVersion, supplements, ...details } = report;
+        // Its PDF at an address that changes only with the file, so a community that hosts it fetches a replaced one again
+        // (new-el keeps a hosted PDF while its address stays the same). A supplement stays linked, at an address that stays
+        // the same for as long as the report is live: an uploaded one at its own here, a linked one where it is.
         return {
           ...details,
           pageUrl: `${site}/papers/${report.key}`,
-          pdfUrl: hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
+          pdfUrl: pdfVersion ? reportPdfAddress(site, report.key, pdfVersion) : null,
           supplements: communitySupplements(site, report.key, supplements),
         };
       }),

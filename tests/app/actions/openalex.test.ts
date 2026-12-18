@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Request limits are tested in tests/openalex-request-limit.test.ts.
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/search/active-source", () => ({ chosenSource: async () => "openalex", activeSearchSource: async () => "openalex" }));
+vi.mock("@/lib/search/active-source", () => ({ chosenSource: async (given?: unknown) => (given === "openscholar" ? given : "openalex"), activeSearchSource: async () => "openalex" }));
 vi.mock("@/lib/openalex/spend-requests", () => ({
   spendOpenAlexRequests: vi.fn(),
   spendWhile: vi.fn(async (run: () => Promise<unknown>) => run()),
@@ -75,6 +75,32 @@ describe("OpenAlex searches", () => {
     expect(displayed.searchParams.get("filter")).toContain("title_and_abstract.search:C# & R+D");
     expect(displayed.searchParams.has("api_key")).toBe(false);
     expect(displayed.searchParams.has("mailto")).toBe(false);
+  });
+
+  it("looks on OpenAlex for a pasted DOI our index has no paper for, and leaves a search by words that finds nothing as it is", async () => {
+    vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.invalid");
+    const index = vi.fn(async (_url: URL | string) => Response.json({ meta: { count: 0 }, results: [] }));
+    vi.stubGlobal("fetch", index);
+    get.mockResolvedValueOnce({ status: 200, data: { results: [{ id: "https://openalex.org/W7250719860" }], meta: { count: 1 } } });
+
+    expect(await getSearchResults("https://doi.org/10.71105/dub.2466", filters, "openscholar")).toMatchObject({ ok: true, data: { results: [{ id: "https://openalex.org/W7250719860" }], meta: { count: 1 } } });
+    expect(new URL(index.mock.calls[0]![0]).searchParams.get("filter")).toContain("doi:https://doi.org/10.71105/dub.2466");
+    expect(new URL(get.mock.calls[0]![0]).searchParams.get("filter")).toContain("doi:https://doi.org/10.71105/dub.2466");
+
+    expect(await getSearchResults("kirundi interference", filters, "openscholar")).toMatchObject({ ok: true, data: { meta: { count: 0 } } });
+    expect(get).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
+  });
+
+  it("asks OpenAlex alone for works by what their DOI starts with or the days they were indexed, while our index is active", async () => {
+    vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.invalid");
+    get.mockResolvedValueOnce({ status: 200, data: { results: [{ id: "https://openalex.org/W7250719860" }], meta: { count: 4294 } } });
+
+    // `fetch`, which reads our index, rejects here: the search never asks it.
+    expect(await getSearchResults("", { ...filters, doiPrefix: "10.71105/", indexedFrom: "2026-12-08" }, "openscholar")).toMatchObject({ ok: true, data: { meta: { count: 4294 } } });
+    expect(new URL(get.mock.calls[0]![0]).searchParams.get("filter")?.split(",")).toEqual(expect.arrayContaining(["doi_starts_with:10.71105/", "from_created_date:2026-12-08"]));
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it("shows the reason from the one request the reader paid for", async () => {

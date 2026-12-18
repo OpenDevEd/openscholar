@@ -247,7 +247,7 @@ Return a more targeted version of this query.`;
     {/* By its own width: a tablet with the filters open has less room than a phone turned sideways. */}
     <div className="flex flex-col gap-3 px-4 py-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
       {/* Left: Results count */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <AnimatedCount
             value={shownCount ?? totalCount}

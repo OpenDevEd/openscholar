@@ -1,7 +1,7 @@
 // A live report as Openscholar's search index takes it (OpenDevEd/openalex-count#1437): the record the search engine
 // reads from the feed (convex/reports/searchIndex.ts) and writes into the index, where its API serves it as a work with
 // its R… id. The engine refuses a record that breaks its rules, so every list keeps only values in the form it takes.
-import { fullTitle, isAuthor, isOrcid, type Metadata } from "./report";
+import { fullTitle, isAuthor, isOrcid, reportPdfAddress, type Metadata } from "./report";
 import { issnOf, namedOf } from "./settings";
 
 export type IndexRecord = {
@@ -34,7 +34,7 @@ const formed = (value: string, form: RegExp) => (form.test(value) ? value : null
  * Its authors are the people its citation names; a topic a person picked above the topics (a field, a subfield) and a
  * funder OpenAlex doesn't know have no ID the index takes, so they stay on the report's page alone.
  */
-export function indexRecord(report: { key: string; hasPdf: boolean }, m: Metadata, series: { name: string; issn: string; publisher: string }, site: string): IndexRecord {
+export function indexRecord(report: { key: string; /** Which PDF its readers get (`pdfVersion`), or null for none. */ pdfVersion: string | null }, m: Metadata, series: { name: string; issn: string; publisher: string }, site: string): IndexRecord {
   return {
     title: fullTitle(m),
     abstract: m.abstract,
@@ -55,7 +55,8 @@ export function indexRecord(report: { key: string; hasPdf: boolean }, m: Metadat
     // The index takes no record without a series' name: a report with none is filed under its publisher.
     series: { name: namedOf(series), issn: issnOf(series) || null },
     pageUrl: `${site}/papers/${report.key}`,
-    pdfUrl: report.hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
+    // Marked with its file: the record changes when the PDF is replaced, and a copy kept of the old file is never taken for it.
+    pdfUrl: report.pdfVersion ? reportPdfAddress(site, report.key, report.pdfVersion) : null,
   };
 }
 

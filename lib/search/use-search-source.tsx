@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import { useDbFlags } from "@/lib/feature-flags/provider";
-import { searchSourceIn, type SearchSource } from "./source";
+import { searchSourceIn, sourceForFilters, type SearchSource } from "./source";
 
 const Pinned = createContext<SearchSource | null>(null);
 
@@ -15,3 +15,11 @@ export function useSearchSource(): SearchSource {
   const flags = useDbFlags();
   return pinned ?? searchSourceIn(flags);
 }
+
+/**
+ * The source a search with these filters runs on (`sourceForFilters`): the one its filters are offered, shown and
+ * counted by, so a filter that source serves is never hidden while it narrows the results. `typed` is the search's
+ * field and what was typed in it, which in OQL can name a filter only OpenAlex serves.
+ */
+export const useSourceFor = (filters: Parameters<typeof sourceForFilters>[0], typed: { field?: string; query?: string }): SearchSource =>
+  sourceForFilters({ ...filters, searchField: typed.field }, useSearchSource(), typed.query);

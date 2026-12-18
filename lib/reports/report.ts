@@ -3,6 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
+import { seedOf } from "../papers/cover";
 import { SERVICE_IDS, addOnsOf, withAccounts, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
@@ -417,6 +418,17 @@ export const pdfChangeableUntil = (report: { status: string; activatedAt?: numbe
   const from = report.zenodoPublishedAt ?? report.activatedAt;
   return report.status === "live" && from !== undefined ? from + ZENODO_FILE_DAYS * 24 * 60 * 60 * 1000 : null;
 };
+/**
+ * Which PDF a live report serves, from the file it is kept in: another once the PDF is replaced (a correction, a
+ * reviewer's new PDF, the page Openscholar added written again under the same `at`), and the same while it isn't.
+ */
+export const pdfVersion = (file: string) => seedOf(file).toString(36);
+/**
+ * A live report's PDF for those that keep a copy of what an address served (a community, the search index, Openscholar's
+ * paper store): its lasting address (app/papers/[id]/report.pdf, which ignores `v`) marked with `pdfVersion`, so each of
+ * them fetches the file again exactly when it is replaced. A page and a registrar keep the lasting address.
+ */
+export const reportPdfAddress = (site: string, key: string, version: string) => `${site.replace(/\/+$/, "")}/papers/${key}/report.pdf?v=${version}`;
 /** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
 /** `at` is the file's version, which the route ignores: a file replaced since has another address, so a page that showed it loads the new one. */
 export const openFilePath = (key: string, part: "pdf" | "cover", at: number) => `/reports/open?key=${encodeURIComponent(key)}&part=${part}&at=${at}`;

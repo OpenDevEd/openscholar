@@ -12,15 +12,14 @@ import { requireAppUrl } from "../lib/env";
 import { createError } from "../lib/errors";
 import { paperPdf, storedLink, type PdfPayer } from "../lib/paperPdfs";
 import { forConnections } from "../lib/userActions";
-import { readWork } from "../paperSets/openalex";
-import { spender, toPaper, type Work } from "../paperSets/search";
+import { readPaperById, toPaper, type Work } from "../paperSets/search";
 import type { screeningPaperInputValidator } from "../screening/validators";
 import { parseSourceAddress } from "../../lib/evidence-libraries/source-address";
 import { workUrl } from "../../lib/openalex/work-id";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { ownWork, paperIdOf, parsePaperKey, reportKey } from "../../lib/papers/paper-ref";
 import { PAPER_PDF_CREDITS } from "../../lib/pricing";
-import { SEARCH_SOURCE_NAMES, sourceForId } from "../../lib/search/source";
+import { reportPdfAddress } from "../../lib/reports/report";
 import type { paperPdfValidator, paperRecordValidator } from "./searchValidators";
 
 /** A paper by its OpenAlex ID or its DOI, as OpenAlex's address for one work takes it. */
@@ -64,9 +63,7 @@ export async function copyOf(ctx: ActionCtx, payer: PdfPayer, id: string, asked:
   const path = workPath(id);
   const person: { clerkId: string } | null = await ctx.runQuery(internal.users.internal.getUserById, { userId });
   if (!person) throw createError("UNAUTHENTICATED", "Authentication required");
-  const source = sourceForId(path, await ctx.runQuery(internal.featureFlags.internal.searchSource, {}));
-  const work = await readWork<Work>(path, "id,display_name,title,doi,best_oa_location,primary_location,has_content", spender(ctx, person.clerkId), source);
-  if (!work) throw createError("NOT_FOUND", `${SEARCH_SOURCE_NAMES[source]} has no paper by that ID.`);
+  const { paper: work } = await readPaperById<Work>(ctx, person.clerkId, path, "id,display_name,title,doi,best_oa_location,primary_location,has_content");
   const { paper, title, pdfUrl } = toPaper(work);
   const openalexId = paperIdOf(paper);
   // The person was asked about the paper by the title the model gave: one that isn't this ID's reads nothing.
@@ -85,9 +82,11 @@ async function reportPdf(ctx: ActionCtx, payer: PdfPayer, key: string, asked: st
   if (!found) throw createError("NOT_FOUND", "Openscholar has no live report by that key.");
   if (asked && !sameTitle(asked, found.title)) throw createError("VALIDATION_ERROR", `${key} is "${found.title}" on Openscholar, not "${asked}". Check the report's key, and read it again.`);
   // Asked before it is fetched, so a file held back is never looked for elsewhere, nor remembered as missing once it opens.
-  if (!(await ctx.runQuery(internal.reports.paper.offersPdf, { key }))) throw createError("VALIDATION_ERROR", `This report's page offers no PDF: its file is kept for the people who can change the report, or held until a date.${otherwise}`);
-  const url = `${requireAppUrl()}/papers/${key}/report.pdf`;
-  // Its own address alone: a copy found by its DOI elsewhere isn't the file its page offers.
+  const version: string | null = await ctx.runQuery(internal.reports.paper.offeredPdf, { key });
+  if (!version) throw createError("VALIDATION_ERROR", `This report's page offers no PDF: its file is kept for the people who can change the report, or held until a date.${otherwise}`);
+  // Its own address alone: a copy found by its DOI elsewhere isn't the file its page offers. Marked with the file, so a
+  // replaced PDF is fetched again, never read from the copy kept of the one before.
+  const url = reportPdfAddress(requireAppUrl(), key, version);
   const got = await paperPdf(ctx, payer, { url }, { maxBytes: PROVIDER_PDF_BYTES, bytes: false, charge: "self", allowHttp: false });
   if ("error" in got) throw createError(got.credits ? "INSUFFICIENT_CREDITS" : "VALIDATION_ERROR", got.error + otherwise);
   if (!got.key) throw createError("VALIDATION_ERROR", `This report's PDF can't be kept to send.${otherwise}`);

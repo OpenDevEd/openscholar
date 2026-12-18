@@ -45,6 +45,9 @@ export const DEFAULT_FILTERS = {
   topCitedOnly: false,
   venuesOnly: false,
   minCitations: null as number | null,
+  doiPrefix: null as string | null,
+  indexedFrom: null as string | null,
+  indexedTo: null as string | null,
   hasAbstract: false,
   includeRetracted: false,
 } as const;
@@ -80,6 +83,9 @@ export function clearedFilterUpdates() {
     topCitedOnly: DEFAULT_FILTERS.topCitedOnly,
     venuesOnly: DEFAULT_FILTERS.venuesOnly,
     minCitations: DEFAULT_FILTERS.minCitations,
+    doiPrefix: DEFAULT_FILTERS.doiPrefix,
+    indexedFrom: DEFAULT_FILTERS.indexedFrom,
+    indexedTo: DEFAULT_FILTERS.indexedTo,
     hasAbstract: DEFAULT_FILTERS.hasAbstract,
     includeRetracted: DEFAULT_FILTERS.includeRetracted,
   };
@@ -94,6 +100,7 @@ const FILTER_KEYS: Record<FilterType, string[]> = {
   sdg: ["sdgs"], openAccess: ["openAccessOnly"], workLanguage: ["workLanguages"], institutionType: ["institutionTypes"],
   funder: ["funders"], author: ["authors"], journal: ["journals"], institution: ["institutions"], studyDesign: ["studyDesigns"],
   topCited: ["topCitedOnly"], venuesOnly: ["venuesOnly"], minCitations: ["minCitations"], hasAbstract: ["hasAbstract"],
+  doiPrefix: ["doiPrefix"], indexed: ["indexedFrom", "indexedTo"],
   includeRetracted: ["includeRetracted"],
 };
 
@@ -136,6 +143,9 @@ export function createDefaultFilters(): SearchFilters {
     topCitedOnly: DEFAULT_FILTERS.topCitedOnly,
     venuesOnly: DEFAULT_FILTERS.venuesOnly,
     minCitations: DEFAULT_FILTERS.minCitations,
+    doiPrefix: DEFAULT_FILTERS.doiPrefix,
+    indexedFrom: DEFAULT_FILTERS.indexedFrom,
+    indexedTo: DEFAULT_FILTERS.indexedTo,
     hasAbstract: DEFAULT_FILTERS.hasAbstract,
     includeRetracted: DEFAULT_FILTERS.includeRetracted,
   };
@@ -320,6 +330,9 @@ export async function downloadWithMetadata(
 const COUNTRIES_OQL_REFUSES = new Set(['EH', 'TF', 'UM']);
 const KEYWORD_FIELDS = new Set<string>(['title_and_abstract', 'default', 'title', 'abstract', 'fulltext', 'display_name']);
 
+/** The DOI a search is for, when its whole query is one and it searches by keywords: that paper, not the words in it. Null for any other search. */
+export const doiSearched = (query: string, filters: Pick<SearchFilters, 'searchField'>) => (KEYWORD_FIELDS.has(filters.searchField) ? doiOfQuery(query.trim()) : null);
+
 /** A work as a cites, cited_by or related_to filter takes it: its address, or our index's ID as it is. */
 const workFilterValue = (id: string) => (id.startsWith('https://') || id.startsWith('OS') ? id : `https://openalex.org/${id}`);
 
@@ -344,8 +357,7 @@ export function createSearchParameters(rawQuery: string, filters: SearchFilters 
   // Handle search based on field type. A blank query lists every work.
   const query = rawQuery.trim();
   if (filters.similarTo?.length) searchParams.similar = filters.similarTo.join('|');
-  // A DOI pasted as the whole query means that paper, not the words in it.
-  const doi = KEYWORD_FIELDS.has(filters.searchField) ? doiOfQuery(query) : null;
+  const doi = doiSearched(query, filters);
   if (doi) {
     apiFilters.doi = doi;
   } else if (filters.searchField === 'semantic' && !searchParams.similar) {
@@ -472,6 +484,11 @@ export function createSearchParameters(rawQuery: string, filters: SearchFilters 
   if (filters.topCitedOnly) apiFilters.citation_normalized_percentile = { is_in_top_10_percent: true };
   // OpenAlex takes "more than", so at least N is more than N - 1.
   if (filters.minCitations) apiFilters.cited_by_count = `>${filters.minCitations - 1}`;
+  // A prefix ends at its slash, so `10.5383` never matches `10.53832`; a longer start names one series under it.
+  if (filters.doiPrefix) apiFilters.doi_starts_with = filters.doiPrefix;
+  // When OpenAlex indexed the work, which is days after its DOI was registered, not when it was published.
+  if (filters.indexedFrom) apiFilters.from_created_date = filters.indexedFrom;
+  if (filters.indexedTo) apiFilters.to_created_date = filters.indexedTo;
   if (filters.hasAbstract) apiFilters.has_abstract = true;
   if (!filters.includeRetracted) apiFilters.is_retracted = false;
 

@@ -366,6 +366,24 @@ describe("the assistant's search tools", () => {
     await expect(alice.mutation(api.research.searches.deleteSearch, { id })).rejects.toThrow(/not found/i);
   });
 
+  it("search by how a DOI starts and by the days OpenAlex added a paper, with no query", async () => {
+    const { alice, make, edit, update, search } = await setup();
+    // A registrant's prefix, as a link or bare, is a search by itself.
+    requests = [];
+    expect((await alice.action(api.research.papers.search, { doiPrefix: "https://doi.org/10.71105", indexedFrom: "2026-12-10", indexedTo: "2026-12-10" })).total).toBe(57);
+    const asked = decodeURIComponent(reads()[0].url.search);
+    for (const part of ["doi_starts_with:10.71105/", "from_created_date:2026-12-10", "to_created_date:2026-12-10"]) expect(asked).toContain(part);
+    // A saved search keeps them as its page does. An end left out stays, and null takes a setting off.
+    const { id } = await make({ doiPrefix: "10.71105/dub", indexedFrom: "2026-12-01" });
+    expect(await search(id)).toMatchObject({ doiPrefix: "10.71105/dub", indexedFrom: "2026-12-01" });
+    await edit({ id, doiPrefix: null, indexedTo: "2026-12-10" });
+    expect(await search(id)).toMatchObject({ indexedFrom: "2026-12-01", indexedTo: "2026-12-10" });
+    expect((await search(id))!.doiPrefix).toBeUndefined();
+    await expect(update({ id, doiPrefix: "burundi" })).rejects.toThrow(/starts with 10\./);
+    await expect(update({ id, indexedTo: "2026-11-01" })).rejects.toThrow(/after the last/);
+    await expect(update({ id, indexedFrom: "2026-02-30" })).rejects.toThrow(/the calendar has/);
+  });
+
   it("search and count by a query written in OQL, as the search page's OQL mode takes it", async () => {
     const { alice } = await setup();
     const query = "(title_and_abstract.search:tutoring) AND publication_year:2020";

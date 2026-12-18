@@ -14,6 +14,7 @@ import { countSearch, PAGE_ORDERED_SORT, readSearchPage } from "../paperSets/ope
 import { ASSISTANT_FIELDS, keptByRating, requestOf, savedSearchValidator, spender, toPaper, type SavedSearchRequest, type SearchPaper, type Work } from "../paperSets/search";
 import { AUTHOR_COUNTRIES_MAX, getCountryCodesForRegions, MIN_YEAR, placeCatalog, regionId } from "../../lib/constants";
 import { hasWildcardInQuotedPhrase, withoutQuotedQuestionMarks } from "../../lib/search/wildcard";
+import { doiStart } from "../../lib/search/source";
 import { authorFilterValue } from "../../lib/openalex/author-filter";
 import { institutionId, openAlexId, sourceId, workId } from "../../lib/openalex/ids";
 import { INSTITUTION_TYPES, STUDY_DESIGNS, WORK_LANGUAGES, WORK_TYPES } from "../../lib/openalex/vocabulary";
@@ -48,7 +49,7 @@ type Settings = ObjectType<typeof searchSettings>;
 
 const needsQuery = () => createError("VALIDATION_ERROR", "A search needs a query, or a filter to search by.");
 /** The fields that narrow a search by themselves, so it can do without a query: its page searches by a filter alone too. */
-const NARROWS = ["authors", "funders", "journals", "institutions", "studyDesigns", "topCitedOnly", "venuesOnly", "researchAreas", "selectedRegions", "selectedCountryFocus", "workTypes", "workLanguages", "institutionTypes", "sdgs", "similarTo", "citesItemId", "citedByItemId", "relatedToItemId", "dateRange", "yearRange", "minCitations", "openAccessOnly", "hasAbstract", "reviewFilter", "onlyRatedPapers"] as const;
+const NARROWS = ["authors", "funders", "journals", "institutions", "studyDesigns", "topCitedOnly", "venuesOnly", "researchAreas", "selectedRegions", "selectedCountryFocus", "workTypes", "workLanguages", "institutionTypes", "sdgs", "similarTo", "citesItemId", "citedByItemId", "relatedToItemId", "dateRange", "yearRange", "minCitations", "doiPrefix", "indexedFrom", "indexedTo", "openAccessOnly", "hasAbstract", "reviewFilter", "onlyRatedPapers"] as const;
 // A citation minimum of none is no filter: the request leaves it out.
 const off = (value: unknown) => value === undefined || value === false || value === 0 || value === "" || (Array.isArray(value) && !value.length);
 const narrowed = (search: Partial<SavedSearch>) => Boolean(search.query?.trim()) || NARROWS.some((field) => !off(search[field]));
@@ -277,6 +278,16 @@ function savedFields(settings: Settings, current?: SavedSearch, thisYear = new D
     if (!Number.isInteger(settings.minCitations) || settings.minCitations < 0) throw createError("VALIDATION_ERROR", "The citation minimum is a whole number, 0 or more.");
     fields.minCitations = settings.minCitations;
   }
+  if (settings.doiPrefix === null) clear.push("doiPrefix");
+  else if (settings.doiPrefix !== undefined) fields.doiPrefix = doiStart(settings.doiPrefix) ?? invalid("A DOI prefix starts with 10. and the registrant's number, such as 10.71105/.");
+  // The days OpenAlex added a work to its index. An end left out stays as it is.
+  const indexed = (["indexedFrom", "indexedTo"] as const).map((end) => {
+    const day = settings[end];
+    if (day === null) clear.push(end);
+    else if (day !== undefined) fields[end] = isDay(day) ? day : invalid("A day is written YYYY-MM-DD, and is one the calendar has.");
+    return day === undefined ? current?.[end] : day;
+  });
+  if (indexed[0] && indexed[1] && indexed[0] > indexed[1]) invalid("The first day is after the last.");
   if (settings.sort !== undefined) fields.sortBy = SORTS[settings.sort];
   return { fields, clear };
 }

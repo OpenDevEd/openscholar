@@ -27,7 +27,7 @@ import { yearRangeOf } from '../search-params/converters';
 import { buildShareableUrl, effectiveSort, paramsToFilters } from '../search-params';
 import type { SearchWithFiltersParams } from '../search-utils';
 import { getSearchResultsWithFilters } from './search-results';
-import { paramsAsRun, SEMANTIC_FIELD, type SearchSource } from './source';
+import { paramsAsRun, SEMANTIC_FIELD, sourceForFilters, type SearchSource } from './source';
 import { useSearchSource } from './use-search-source';
 import { SearchError, rejectedQuery } from './search-error';
 import { PassNotEarned } from '@/lib/visitor-pass';
@@ -286,6 +286,9 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
       top10: urlParams.top10,
       venue: urlParams.venue,
       mincite: urlParams.mincite,
+      doi: urlParams.doi,
+      xf: urlParams.xf,
+      xt: urlParams.xt,
       abs: urlParams.abs,
       retracted: urlParams.retracted,
     });
@@ -331,6 +334,9 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     urlParams.top10,
     urlParams.venue,
     urlParams.mincite,
+    urlParams.doi,
+    urlParams.xf,
+    urlParams.xt,
     urlParams.abs,
     urlParams.retracted,
     urlParams.page,
@@ -558,6 +564,9 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     currentParams.top10,
     currentParams.venue,
     currentParams.mincite,
+    currentParams.doi,
+    currentParams.xf,
+    currentParams.xt,
     currentParams.abs,
     currentParams.retracted,
     currentParams.lang,
@@ -652,6 +661,9 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     if ('top10' in updates) storeUpdates.topCitedOnly = updates.top10;
     if ('venue' in updates) storeUpdates.venuesOnly = updates.venue;
     if ('mincite' in updates) storeUpdates.minCitations = updates.mincite ?? undefined;
+    if ('doi' in updates) storeUpdates.doiPrefix = updates.doi ?? undefined;
+    if ('xf' in updates) storeUpdates.indexedFrom = updates.xf ?? undefined;
+    if ('xt' in updates) storeUpdates.indexedTo = updates.xt ?? undefined;
     if ('abs' in updates) storeUpdates.hasAbstract = updates.abs;
     if ('retracted' in updates) storeUpdates.includeRetracted = updates.retracted;
     if ('lang' in updates) storeUpdates.language = updates.lang || undefined;
@@ -663,6 +675,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
   }, [setUrlParams, syncToStore, urlParams, account]);
   
   const form = useSearchForm(urlParams, updateParams);
+  const runsOn = sourceForFilters(form.filters, source, urlParams.q);
 
   // Get shareable URL - pass base URL to serializer to avoid double ?
   // Expands keyword bookmarks before generating the URL so shared links work for everyone
@@ -694,6 +707,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     local: inPlace,
     
     params: urlParams as SearchParams,
+    source: runsOn,
     
     // Results
     // A rejected query ran nothing, so the last search's results are not shown as its own.
@@ -727,6 +741,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     searchId,
     inPlace,
     urlParams,
+    runsOn,
     data,
     oql,
     rejected,

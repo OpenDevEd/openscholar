@@ -9,7 +9,7 @@ import { httpAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { internalMutation, internalQuery } from "../lib/functions";
 import { rateLimit } from "../lib/rateLimit";
-import { activeSource } from "../lib/searchSource";
+import { requestSource } from "../lib/searchSource";
 import { captureGenerationLater } from "../lib/analyticsEvents";
 import { effortValidator } from "../aiModelConfig/validators";
 import { presetPick } from "../ai/serverModel";
@@ -45,7 +45,7 @@ export const prepare = internalQuery({
     if (isRatingFilterActive([params.rmin, params.rmax], params.rated)) return { reason: "ratings" as const };
     // A visitor has no shortcuts of their own to expand.
     const filters = paramsToBucketSearchFilters(params, { expand: (query) => ({ expandedQuery: query, warnings: [] }) });
-    const request = filters && { ...filters.openAlexQuery, source: await activeSource(ctx) };
+    const request = filters && { ...filters.openAlexQuery, source: await requestSource(ctx, filters.openAlexQuery) };
     if (!request || request.oql || (request.source === "openscholar" && (request.semantic || request.similarTo))) return { reason: "oql" as const };
     return { request };
   },

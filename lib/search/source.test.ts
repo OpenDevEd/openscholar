@@ -9,7 +9,7 @@ import { fetchOqlWorks } from "../openalex/oql-works";
 import { fetchWorksPage } from "../openalex/read-works";
 import { worksUrl } from "../openalex/works-url";
 import { worksOql } from "../openalex/oql";
-import { paperOfQuery, servedFilterText, servedOql, sourceForId } from "./source";
+import { doiStart, paperOfQuery, paperSources, readHeld, servedFilterText, servedOql, sourceForFilters, sourceForId, sourceForRequest } from "./source";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -128,6 +128,23 @@ describe("IDs and lookups by source", () => {
     expect(sourceForId("W123", "openscholar")).toBe("openscholar");
   });
 
+  it("asks OpenAlex for a paper our index lacks, but never for one of our own IDs or when our index can't answer", async () => {
+    expect(paperSources("OS123", "openscholar")).toEqual(["openscholar"]);
+    expect(paperSources("W123", "openalex")).toEqual(["openalex"]);
+    const sources = paperSources("https://doi.org/10.71105/dub.2466", "openscholar");
+    const asked: string[] = [];
+    const held = (holder: string) => async (source: string) => (asked.push(source), source === holder ? { id: "W1" } : null);
+    expect(await readHeld(sources, held("openalex"))).toEqual({ paper: { id: "W1" }, source: "openalex" });
+    expect(asked).toEqual(["openscholar", "openalex"]);
+    asked.length = 0;
+    // Ours holds it: OpenAlex isn't asked.
+    expect(await readHeld(sources, held("openscholar"))).toEqual({ paper: { id: "W1" }, source: "openscholar" });
+    expect(asked).toEqual(["openscholar"]);
+    expect(await readHeld(sources, held("neither"))).toBeNull();
+    // An index that is down isn't an index without the paper.
+    await expect(readHeld(sources, async (source) => { if (source === "openscholar") throw new Error("down"); return { id: "W1" }; })).rejects.toThrow("down");
+  });
+
   it("keeps an author's ID on our index as an ID, not a name", () => {
     expect(authorFilterValue("https://openscholar.ai/OSA2259683")).toBe("OSA2259683");
     expect(authorFilterValue("osa2259683")).toBe("OSA2259683");
@@ -200,5 +217,41 @@ describe("a query that is a paper's ID", () => {
     expect(paperOfQuery("W2")).toBeNull();
     expect(paperOfQuery("OS2")).toBeNull();
     expect(paperOfQuery("10.53832/openscholar-reports.r100666")).toBeNull();
+  });
+});
+
+describe("a filter only OpenAlex serves", () => {
+  it("sends the search to OpenAlex whichever source is active, by its settings or by the request kept of them", () => {
+    expect(sourceForFilters({ doiPrefix: "10.71105/" }, "openscholar")).toBe("openalex");
+    expect(sourceForFilters({ indexedTo: "2026-12-10" }, "openscholar")).toBe("openalex");
+    expect(sourceForFilters({ doiPrefix: null, indexedFrom: null, indexedTo: null }, "openscholar")).toBe("openscholar");
+    expect(sourceForRequest({ filter: "is_retracted:false,doi_starts_with:10.71105/" }, "openscholar")).toBe("openalex");
+    expect(sourceForRequest({ filter: "to_created_date:2026-12-10" }, "openscholar")).toBe("openalex");
+    expect(sourceForRequest({ oql: worksOql("tutoring", { doi_starts_with: "10.71105/" }) }, "openscholar")).toBe("openalex");
+  });
+
+  it("sends a query typed in OQL to OpenAlex when the query names one itself", () => {
+    const typed = "doi is (10.53832/edtechhub.1227) or doi_starts_with is (10.71105/)";
+    expect(sourceForFilters({ searchField: "oql" }, "openscholar", typed)).toBe("openalex");
+    // Keywords have no fields: the same words there name nothing.
+    expect(sourceForFilters({ searchField: "title_and_abstract" }, "openscholar", typed)).toBe("openscholar");
+    expect(sourceForFilters({ searchField: "oql" }, "openscholar", "doi is (10.53832/edtechhub.1227)")).toBe("openscholar");
+  });
+
+  it("leaves a search by one whole DOI, or by the days its works were published, on the active source", () => {
+    expect(sourceForRequest({ filter: "doi:https://doi.org/10.71105/dub.2466,from_publication_date:2026-12-01" }, "openscholar")).toBe("openscholar");
+    expect(sourceForRequest({ oql: worksOql("tutoring", { from_publication_date: "2026-12-01" }) }, "openscholar")).toBe("openscholar");
+  });
+});
+
+describe("what a DOI starts with, as someone types or pastes it", () => {
+  it("ends a bare prefix at its slash, so a shorter prefix never matches a longer one", () => {
+    expect(doiStart("10.5383")).toBe("10.5383/");
+    expect(doiStart(" 10.53832/EdTechHub ")).toBe("10.53832/edtechhub");
+    expect(doiStart("https://doi.org/10.71105/dub.")).toBe("10.71105/dub.");
+  });
+
+  it("refuses what no DOI starts with", () => {
+    for (const text of ["", "tutoring", "10.5", "edtechhub.1053", "10.53832/two words"]) expect(doiStart(text)).toBeNull();
   });
 });

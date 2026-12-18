@@ -5,6 +5,7 @@
 
 import { format } from "date-fns";
 import { formatCalendarDay } from "@/lib/calendar-day";
+import { searchDay } from "@/lib/search-params/dates";
 import { SEARCH_FIELDS } from "@/lib/types/search.types";
 import { COUNTRIES } from "@/lib/constants";
 import {
@@ -254,6 +255,19 @@ export function buildFilterData(
       );
     }
   }
+  // When OpenAlex indexed the work: a range apart from when it was published, so both can narrow one search.
+  if (params.indexedFrom || params.indexedTo) {
+    const day = (value: string) => {
+      const date = searchDay(value);
+      return formatDateTime ? formatCalendarDay(date, formatDateTime) : format(date, "MMM dd, yyyy");
+    };
+    const displayValue = params.indexedFrom && params.indexedTo
+      ? `${day(params.indexedFrom)} - ${day(params.indexedTo)}`
+      : params.indexedFrom
+        ? (t ? t("indexedSince", { from: day(params.indexedFrom) }) : `since ${day(params.indexedFrom)}`)
+        : (t ? t("indexedUntil", { to: day(params.indexedTo!) }) : `until ${day(params.indexedTo!)}`);
+    timeItems.push(createFilterItem("indexed", "indexed", displayValue, t ? t("filterLabelIndexed") : "Indexed"));
+  }
   if (timeItems.length > 0) {
     sections.push(createSection("time", timeItems, t));
   }
@@ -389,6 +403,9 @@ export function buildFilterData(
   if (params.minCitations) {
     const label = t ? t("atLeastCitations", { count: params.minCitations }) : `At least ${params.minCitations} citations`;
     contentItems.push(createFilterItem("minCitations", "minCitations", label, label));
+  }
+  if (params.doiPrefix) {
+    contentItems.push(createFilterItem("doiPrefix", "doiPrefix", params.doiPrefix, t ? t("doiPrefix") : "DOI prefix"));
   }
   if (params.openAccessOnly) {
     const label = t ? t("onlyOpenAccess") : "Only open access";

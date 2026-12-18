@@ -6,7 +6,7 @@ import { topicIdSchema } from "@/lib/topics/contract";
 import { ensureTopicCatalog } from "@/lib/topics/ensure-catalog";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
 import { activeSearchSource, chosenSource } from "@/lib/search/active-source";
-import { sourceForId, type SearchSource } from "@/lib/search/source";
+import { paperSources, readHeld, type SearchSource } from "@/lib/search/source";
 
 export async function readTopic(id: string) {
   topicIdSchema.parse(id);
@@ -21,12 +21,11 @@ export async function readTopicWorks(id: string, cursor: string, given?: SearchS
   return (await spendOpenAlexRequests()) ?? readOpenAlexWorks({filter: {...({topics: {id}}), is_paratext: false, is_retracted: false}, cursor, perPage: 10, sortBy: {field: "cited_by_count", order: "desc"}}, source);
 }
 
-/** One work by its ID, as a list's paper: for focus mode on a paper a chat names. Null when its source has none. */
+/** One work by its ID, as a list's paper: for focus mode on a paper a chat names. Null when no source it is read from has it. */
 export async function readWork(id: string) {
   const work = /^(?:https:\/\/(?:openalex\.org|openscholar\.ai)\/)?((?:W|OS)\d+)$/i.exec(id)?.[1]?.toUpperCase();
   if (!work) throw new Error("Invalid work ID");
-  const source = sourceForId(work, await activeSearchSource());
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  return readWorkById(work, source);
+  return (await readHeld(paperSources(work, await activeSearchSource()), (source) => readWorkById(work, source)))?.paper ?? null;
 }

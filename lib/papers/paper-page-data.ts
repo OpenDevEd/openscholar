@@ -7,7 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { readOpenAlexWork, readOpenAlexWorks, readWorkById } from "@/lib/openalex/read-works";
 import type { Visitor } from "@/lib/openalex/request-url";
 import { SearchError } from "@/lib/search/search-error";
-import { isOwnId } from "@/lib/search/source";
+import { isOwnId, paperSources, readHeld } from "@/lib/search/source";
 import { MAX_LOCATIONS, normalizeDoi } from "@/lib/topics/identity";
 import { readPublicationPdf } from "@/lib/evidence-libraries/publication-card";
 import { addressFields, readReferenceRows, readSimilarRows, type SimilarPaper } from "./paper-lists";
@@ -99,13 +99,20 @@ export async function readCommunityCopies(keys: readonly string[]): Promise<Comm
   }));
 }
 
-/** The paper our index holds for a DOI, as the address of its page, or null. Kept a day, as the page's own read is. */
+/**
+ * The paper a DOI names, as the address of its page, or null: the one our index holds, or OpenAlex's where ours has none
+ * yet, whose page then reads it from OpenAlex. Kept a day, as the page's own read is.
+ */
 export const readPaperPathByDoi = daily(
-  "paper-page-by-doi",
+  "paper-page-by-doi-or-openalex",
   async (doi: string): Promise<string | null> => {
-    const read = await readOpenAlexWorks({ filter: { doi }, cursor: "*", perPage: 1, select: addressFields }, "openscholar");
-    const paper = read.results[0];
-    return paper ? paperAddress(paper).path : null;
+    const address = `https://doi.org/${doi}`;
+    const found = await readHeld(paperSources(address, "openscholar"), async (source) => {
+      // Encoded, so no character of a DOI is read as part of the request's address.
+      if (source === "openalex") return readOpenAlexWork(`https://doi.org/${encodeURIComponent(doi)}`, addressFields);
+      return (await readOpenAlexWorks({ filter: { doi }, cursor: "*", perPage: 1, select: addressFields }, source)).results[0];
+    });
+    return found && paperAddress(found.paper).path;
   },
 );
 
@@ -125,12 +132,13 @@ export async function readPageRecord(raw: string) {
     const report = await readReport(asked);
     return report?.state === "live" ? pageRecord(reportPaper(report, report.metadata, report.series)) : null;
   }
-  const openalexId = asked.startsWith("W") ? asked : null;
-  const indexed = await readPaperForPage(asked).catch((error: unknown) => { if (!openalexId) throw error; return quietly("our index's record", asked, null)(error); });
-  if (indexed) return pageRecord(indexed);
-  if (!openalexId) return null;
-  const fallback = await readOpenAlexForPage(openalexId).catch(quietly("OpenAlex record", openalexId, null));
-  return fallback && pageRecord(fallback, openalexId);
+  const sources = paperSources(asked, "openscholar");
+  const found = await readHeld(sources, (source) => {
+    if (source === "openalex") return readOpenAlexForPage(asked).catch(quietly("OpenAlex record", asked, null));
+    // With OpenAlex still to ask, our index failing to answer is logged and passed over.
+    return readPaperForPage(asked).catch((error: unknown) => { if (sources.length === 1) throw error; return quietly("our index's record", asked, null)(error); });
+  });
+  return found && pageRecord(found.paper, found.source === "openalex" ? asked : undefined);
 }
 
 /** The slug as the title gives it: Next passes some slugs still percent-encoded, and a stray `%` mustn't throw. */

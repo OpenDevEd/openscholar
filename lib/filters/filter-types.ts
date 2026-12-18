@@ -39,6 +39,8 @@ export type FilterType =
   | "topCited"
   | "venuesOnly"
   | "minCitations"
+  | "doiPrefix"
+  | "indexed"
   | "hasAbstract"
   | "includeRetracted";
 
@@ -91,6 +93,8 @@ export interface FilterSection {
  */
 export interface FilterParams {
   field?: SearchField;
+  /** What was typed in that field. Not a filter: it decides, with the field, which source the search runs on. */
+  query?: string;
   sortBy?: string;
   yearRange?: [number, number];
   dateRange?: DateRange;
@@ -120,6 +124,9 @@ export interface FilterParams {
   topCitedOnly?: boolean;
   venuesOnly?: boolean;
   minCitations?: number | null;
+  doiPrefix?: string | null;
+  indexedFrom?: string | null;
+  indexedTo?: string | null;
   hasAbstract?: boolean;
   includeRetracted?: boolean;
 }
