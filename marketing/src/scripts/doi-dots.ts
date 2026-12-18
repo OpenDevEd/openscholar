@@ -17,16 +17,16 @@
 // No picture is cut larger than BUDGET pixels in all or SIDE along one side, which every browser allows.
 const TAU = Math.PI * 2, FLY = 620, FADE = 200, BLEED = 64, REACH = 72, DIM = .1, BUDGET = 4.4e6, SIDE = 8192;
 // One period: the count registered in it for each organisation, in the page's fixed order, the University of
-// Burundi's days in it as [where in the period the day begins, how long it lasts, its count], and its name.
-type Period = { c: number[]; b: [number, number, number][]; label: string };
+// Burundi's days in it as [where in the period the day begins, how long it lasts, its count].
+type Period = { c: number[]; b: [number, number, number][] };
 // `ids` and `colors` are the organisations' and then Burundi's. `cols` by `rows` is the field on a narrow screen.
-export type Dots = { ids: string[]; colors: string[]; periods: Period[]; whole: string; cols: number; rows: number };
-type Parts = { figure: HTMLElement; field: HTMLElement; when: HTMLElement; keys: HTMLElement };
+export type Dots = { ids: string[]; colors: string[]; periods: Period[]; cols: number; rows: number };
+type Parts = { figure: HTMLElement; field: HTMLElement; keys: HTMLElement };
 
 // The same scatter on every visit.
 function random(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export async function drawDots(data: Dots, { figure, field, when, keys }: Parts) {
+export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
   const layers = [...field.querySelectorAll("canvas")], pens = layers.map((el) => el.getContext("2d"));
   if (layers.length < 3 || pens.some((pen) => !pen)) return;
   const [massEl, restEl, liveEl] = layers, [massPen, restPen, live] = pens as CanvasRenderingContext2D[];
@@ -35,7 +35,7 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
 
   // Every DOI in the order it was registered: whose it is, and when in the opening it sets off. A period lasts a beat
   // and a little more for each DOI in it, up to a ceiling, and its DOIs set off evenly through it.
-  const whose: number[] = [], arrives: number[] = [], starts: number[] = [];
+  const whose: number[] = [], arrives: number[] = [];
   let LENGTH = 0;
   for (const p of periods) {
     const here: [number, number][] = [];
@@ -44,7 +44,7 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
     here.sort((a, b) => a[0] - b[0]);
     const lasts = Math.min(1300, 55 + here.length * 1.5);
     here.forEach(([, b], i) => { whose.push(b); arrives.push(LENGTH + lasts * (i + .5) / here.length); });
-    starts.push(LENGTH); LENGTH += lasts;
+    LENGTH += lasts;
   }
   const N = whose.length, END = LENGTH + FLY, rand = random(N);
   const mine: number[][] = colors.map(() => []); whose.forEach((b, i) => mine[b].push(i));
@@ -56,7 +56,7 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
 
   let laid = "", width = 0, height = 0, scale = 1, radius = 0, span = [0, 1], cutWide = 0, cutAs = "", recut = 0;
   // The opening's clock; dots before `landed` are at rest, those from there to `next` are in flight.
-  let clock = reduced.matches ? END : 0, playing = false, begun = reduced.matches, landed = 0, next = 0, said = "";
+  let clock = reduced.matches ? END : 0, playing = false, begun = reduced.matches, landed = 0, next = 0;
   let frame = 0, last = 0, timer = 0, visible = false, stale = true, lightFrom = 0, lightAt = 0, hiddenAt = 0;
   let only: number | null = null, held: number | null = null, mx = -1e4, my = -1e4, leaning: number[] = [];
   // How strongly each resting picture shows, and each organisation's dots over them while it is shown alone.
@@ -165,13 +165,6 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
     fill(massPen, mass, mass + 1); fill(restPen, 0, mass);
   }
 
-  function say() {
-    let q = periods.length - 1; while (q > 0 && starts[q] > clock) q--;
-    const text = clock >= LENGTH ? data.whole : periods[q].label;
-    // Only the whole stretch stands on the words' edge to the pixel (.whole, DoiHero.astro): its first figure is known.
-    if (text !== said) { when.textContent = said = text; when.classList.toggle("whole", text === data.whole); }
-  }
-
   // Dots of one colour and one brightness are filled together: `groups` gathers them for a frame.
   const LEVELS = 10, groups: number[][] = Array.from({ length: colors.length * LEVELS }, () => []);
   const gather = (b: number, a: number, x: number, y: number, r: number) => { if (a > .03) groups[b * LEVELS + Math.max(0, Math.min(LEVELS - 1, Math.round(a * LEVELS) - 1))].push(x, y, r); };
@@ -265,7 +258,7 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
     frame = 0;
     const by = Math.min(now - last, 64); last = now;
     let busy = false;
-    if (playing) { clock = Math.min(END, clock + by); say(); playing = clock < END; busy = true; }
+    if (playing) { clock = Math.min(END, clock + by); playing = clock < END; busy = true; }
     if (begun && landed < N && (visible || !playing)) {
       while (next < N && arrives[next] <= clock) next++;
       const to = landed; while (landed < next && clock - arrives[landed] >= FLY) landed++;
@@ -289,7 +282,7 @@ export async function drawDots(data: Dots, { figure, field, when, keys }: Parts)
   // Everything as it ends up, at once: what reduced motion shows, and what any other change starts from.
   function settle() {
     if (!laid) return;
-    if (reduced.matches) { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; if (landed < N) { clock = END; next = N; land(landed, N); landed = N; } playing = false; mx = my = -1e4; fade(1); lean(1e4); say(); draw(null); stale = false; return; }
+    if (reduced.matches) { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; if (landed < N) { clock = END; next = N; land(landed, N); landed = N; } playing = false; mx = my = -1e4; fade(1); lean(1e4); draw(null); stale = false; return; }
     if (!begun && visible && !document.hidden) begun = playing = true;
     stale = true;
     // Off screen there is nobody to fade for: whoever comes back finds the organisation already alone.
