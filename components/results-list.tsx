@@ -481,7 +481,7 @@ export function ResultsList({
   };
 
   return (
-    <QueryMatchProvider query={search.params.q} field={search.params.field}>
+    <QueryMatchProvider query={search.params.q} field={search.params.field} source={search.source}>
     <TranslationContext.Provider
       value={{
         loadingPaperIds: translationLoadingPaperIds,
@@ -570,13 +570,13 @@ export function ResultsList({
           return (
             <>
               {queryError ? (
-                <QueryErrorState detail={queryError} oql={search.params.field === OQL_FIELD} />
+                <QueryErrorState detail={queryError} oql={search.params.field === OQL_FIELD} source={search.source} />
               ) : unchecked ? (
                 <UncheckedState onRetry={() => void search.mutate()} />
               ) : isSearching || isInitialLoading ? (
                 <LoadingResults />
               ) : isEmptySearch && failed ? (
-                <QueryErrorState detail={failed} oql={search.params.field === OQL_FIELD} />
+                <QueryErrorState detail={failed} oql={search.params.field === OQL_FIELD} source={search.source} />
               ) : isEmptySearch ? (
                 <NoResults
                   query={currentQuery}

@@ -8,6 +8,7 @@ import { worksUrl } from "./works-url";
 import type { OpenAlexWorksQuery } from "./search-params";
 import { fetchWorksPage } from "./read-works";
 import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, sourceForFilters, type SearchSource } from "../search/source";
+import { filtersOnOpenAlex, requestOnOpenAlex } from "./paired-ids";
 
 /** Count the same matches as the results page, asking for one ID and no paper details. */
 const countView = { perPage: 1, select: "id" };
@@ -35,10 +36,10 @@ export async function fetchOpenAlexCount(
   filters: SearchFilters | SearchRequestFilters,
   active: SearchSource = "openalex",
 ): Promise<{ count: number }> {
-  const source = sourceForFilters(filters, active);
+  const source = sourceForFilters(filters, active, query);
   if (source === "openalex" && filters.similarTo?.length) throw new Error(`OpenAlex API error: ${SIMILAR_NEEDS_OWN_INDEX}`);
   const words = source === "openalex" && filters.searchField === SEMANTIC_FIELD ? questionAsWords(query) : query;
-  const params = createSearchParameters(words, source === "openalex" ? asKeywords(filters) : filters);
+  const params = createSearchParameters(words, source === "openalex" ? asKeywords(await filtersOnOpenAlex(filters)) : filters);
   if (filters.searchField === OQL_FIELD) return oqlCount(worksOql(query, params.filter ?? {}), source);
   if (source === "openscholar") {
     // Without its sort: a count has no order, and our index refuses a relevance sort where no text is searched.
@@ -56,12 +57,13 @@ export async function fetchOpenAlexCount(
 }
 
 /**
- * How many works a stored OpenAlex request finds, asked exactly as stored,
- * as a library source imports it.
+ * How many works a stored OpenAlex request finds, asked as stored, as a library source imports it: with OpenAlex's
+ * record for each of our index's it names.
  */
 async function fetchOpenAlexQueryCount(
-  query: OpenAlexWorksQuery,
+  stored: OpenAlexWorksQuery,
 ): Promise<{ count: number }> {
+  const query = await requestOnOpenAlex(stored);
   if (query.oql) return oqlCount(query.oql);
   return openAlexCount(
     () => openAlexUrl("works", { filter: query.filter || undefined, search: query.search || undefined, ...countParameters }),

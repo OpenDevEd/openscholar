@@ -3,7 +3,7 @@
 import { FilterCountControl } from "@/components/shared/filter-count-control";
 import React from "react";
 import { SEMANTIC_FIELD, servedFilters } from "@/lib/search/source";
-import { useSourceFor } from "@/lib/search/use-search-source";
+import { useSearch } from "@/lib/search/context";
 import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { useCurrentSearchFormState, useUpdateSearchFilter } from "@/lib/hooks";
@@ -24,9 +24,9 @@ import { SidebarContent } from "./search-sidebar";
 /** The search's filters as its chips and the sidebar's count read them. */
 function useActiveFilterParams(): FilterParams {
   const formState = useCurrentSearchFormState();
-  const source = useSourceFor(formState);
+  const { source } = useSearch();
   // A filter the index this search runs on can't serve is kept in the search but not counted, as its panel isn't shown.
-  return { ...servedFilters(formState, source), field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
+  return { ...servedFilters(formState, source), query: formState.currentQuery, field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
 }
 
 /**

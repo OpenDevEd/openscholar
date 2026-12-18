@@ -224,6 +224,30 @@ describe("the assistant's tools", () => {
     expect(await t.run(async (ctx) => ctx.db.query("billingHolds").collect())).toEqual([]);
   });
 
+  it("read what a change made, when the model makes both in one request, change first", async () => {
+    const t = convexTest(schema);
+    const { say } = await chatOf(t);
+    vi.stubEnv("OPENALEX_CONTACT_EMAIL", "contact@example.test");
+    const autumn = fakeAutumnFetch();
+    // The save reads the paper from OpenAlex first, which takes a moment: the read made with it waits for it.
+    fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+      if (!String(input).includes("openalex.org")) return autumn(input as never, init as never);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return new Response(JSON.stringify({ id: "https://openalex.org/W7", display_name: "Tutoring at scale", publication_year: 2021 }), { status: 200 });
+    });
+    mockDoStream
+      .mockImplementationOnce(
+        calling(
+          { id: "save", name: "library_papers_save", input: { id: "W7", rating: null } },
+          { id: "list", name: "run_action", input: { name: "library/queries:papers", arguments: {} } },
+        ),
+      )
+      .mockImplementationOnce(finishingDoStream(["Saved it; it's the only paper in your library."]));
+    await say("Save that paper and tell me what my library holds");
+    vi.unstubAllEnvs();
+    expect(told(1, "list")).toMatchObject({ papers: [{ title: "Tutoring at scale" }] });
+  });
+
   it("run a change that an action makes after reading from outside, with its write ending the step once, undo and all", async () => {
     const t = convexTest(schema);
     const { ada, say, steps, results, shown } = await chatOf(t);

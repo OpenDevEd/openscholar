@@ -82,9 +82,9 @@ export function SearchMode({ history, isLoading, isValidating }: ModeProps) {
 
   const isFormDisabled = isLoading || isValidating || isTranslating || isEnhancing;
   const isOql = search?.params?.field === OQL_FIELD;
-  const source = useSearchSource();
+  const siteSource = useSearchSource();
   // A question saved on our index runs as words on OpenAlex, and reads that way here.
-  const byMeaning = search?.params?.field === SEMANTIC_FIELD && source === "openscholar";
+  const byMeaning = search?.params?.field === SEMANTIC_FIELD && (search?.source ?? siteSource) === "openscholar";
   // AI writes and translates in the search's own query language.
   const syntax = isOql ? ('oql' as const) : undefined;
   const isLanguageSelectorDisabled = isTranslating || isEnhancing;

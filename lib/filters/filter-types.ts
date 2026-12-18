@@ -93,6 +93,8 @@ export interface FilterSection {
  */
 export interface FilterParams {
   field?: SearchField;
+  /** What was typed in that field. Not a filter: it decides, with the field, which source the search runs on. */
+  query?: string;
   sortBy?: string;
   yearRange?: [number, number];
   dateRange?: DateRange;

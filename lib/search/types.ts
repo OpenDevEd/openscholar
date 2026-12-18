@@ -10,6 +10,7 @@
 
 import type { SearchField, PaperResult } from '../types';
 import type { ParsedSearchParams } from '../search-params/parsers';
+import type { SearchSource } from './source';
 
 export type SearchParams = ParsedSearchParams;
 
@@ -50,6 +51,11 @@ export interface SearchContextValue {
   
   // Current params from URL (source of truth)
   params: SearchParams;
+  /**
+   * The source this search runs on: the site's, or OpenAlex when it sets a filter only OpenAlex serves
+   * (`sourceForFilters`). Its panels, pickers, search box and messages go by it.
+   */
+  source: SearchSource;
   
   // Results from SWR
   results: PaperResult[];

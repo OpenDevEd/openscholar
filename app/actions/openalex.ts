@@ -11,6 +11,7 @@ import { OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { fetchWorksPage } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
 import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, sourceForFilters, type SearchSource } from "@/lib/search/source";
+import { filtersOnOpenAlex } from "@/lib/openalex/paired-ids";
 
 /**
  * Result of a search action. We return a structured error instead of throwing:
@@ -36,16 +37,14 @@ async function callOpenAlexSDK(
   given: SearchRequestFilters
 ): Promise<SearchActionResult> {
   if (given.similarTo?.length) return { ok: false, status: 400, message: SIMILAR_NEEDS_OWN_INDEX };
-  const filters = asKeywords(given);
-  const query = given.searchField === SEMANTIC_FIELD ? questionAsWords(asked) : asked;
-  const searchParams = createSearchParameters(query, filters);
-  if (filters.searchField === OQL_FIELD) {
-    return counted(() => fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), {
-      perPage: searchParams.perPage,
-      sort: filters.sortBy,
-    }));
-  }
-  return counted(() => fetchNumberedWorks(searchParams));
+  // Counted from the first request: asking our index for the OpenAlex records of its own is one of them.
+  return counted(async () => {
+    const filters = asKeywords(await filtersOnOpenAlex(given));
+    const query = given.searchField === SEMANTIC_FIELD ? questionAsWords(asked) : asked;
+    const searchParams = createSearchParameters(query, filters);
+    if (filters.searchField === OQL_FIELD) return fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), { perPage: searchParams.perPage, sort: filters.sortBy });
+    return fetchNumberedWorks(searchParams);
+  });
 }
 
 /** The same search on our index, which the SDK can't reach. */
@@ -70,7 +69,7 @@ export async function getSearchResults(
   filters: SearchRequestFilters,
   source?: SearchSource,
 ): Promise<SearchActionResult> {
-  if (sourceForFilters(filters, await chosenSource(source)) !== "openscholar") return callOpenAlexSDK(query, filters);
+  if (sourceForFilters(filters, await chosenSource(source), query) !== "openscholar") return callOpenAlexSDK(query, filters);
   const found = await searchOwnIndex(query, filters);
   // A DOI our index has no paper for is looked for on OpenAlex before the search says there is none.
   return found.ok && sourceAskedNext(found.data.meta.count, "openscholar", !!doiSearched(query, filters)) ? callOpenAlexSDK(query, filters) : found;

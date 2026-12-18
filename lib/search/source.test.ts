@@ -230,6 +230,14 @@ describe("a filter only OpenAlex serves", () => {
     expect(sourceForRequest({ oql: worksOql("tutoring", { doi_starts_with: "10.71105/" }) }, "openscholar")).toBe("openalex");
   });
 
+  it("sends a query typed in OQL to OpenAlex when the query names one itself", () => {
+    const typed = "doi is (10.53832/edtechhub.1227) or doi_starts_with is (10.71105/)";
+    expect(sourceForFilters({ searchField: "oql" }, "openscholar", typed)).toBe("openalex");
+    // Keywords have no fields: the same words there name nothing.
+    expect(sourceForFilters({ searchField: "title_and_abstract" }, "openscholar", typed)).toBe("openscholar");
+    expect(sourceForFilters({ searchField: "oql" }, "openscholar", "doi is (10.53832/edtechhub.1227)")).toBe("openscholar");
+  });
+
   it("leaves a search by one whole DOI, or by the days its works were published, on the active source", () => {
     expect(sourceForRequest({ filter: "doi:https://doi.org/10.71105/dub.2466,from_publication_date:2026-12-01" }, "openscholar")).toBe("openscholar");
     expect(sourceForRequest({ oql: worksOql("tutoring", { from_publication_date: "2026-12-01" }) }, "openscholar")).toBe("openscholar");
