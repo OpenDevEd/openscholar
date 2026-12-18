@@ -79,7 +79,7 @@ describe("a report's page", () => {
     const ask = (...dois: string[]) => world.t.query(internal.reports.paper.forCommunity, { dois, libraryId: "community-1" });
     // In the order asked; a DOI that is no report of ours, and a report that never went live, name nothing.
     const [first, other, unpublished] = await ask(doi.toUpperCase(), "10.1000/elsewhere", (await row(world.t, waiting.key)).doi);
-    expect(first).toMatchObject({ state: "live", key, doi, title: "Shade trees and maize yields", series: "Openscholar Reports", hasPdf: true });
+    expect(first).toMatchObject({ state: "live", key, doi, title: "Shade trees and maize yields", series: "Openscholar Reports", pdfVersion: expect.any(String) });
     expect([other, unpublished]).toEqual([null, null]);
     // A reviewer's edit is the report's at once: the community is told by the version.
     const seenAt = (await row(world.t, key)).updatedAt;
@@ -100,6 +100,8 @@ describe("a report's page", () => {
     expect((await ask(doi))[0]).toMatchObject({ supplements: [supplements[0]] });
     await world.t.run((ctx) => ctx.db.patch("reports", liveId, keptAccess({ mode: "open" })));
     expect(corrected!.version).not.toBe(first!.version);
+    // Its details alone corrected, its PDF is the same file: a community that hosts it keeps its copy.
+    expect(corrected).toMatchObject({ pdfVersion: first?.state === "live" ? first.pdfVersion : "first is live" });
     await decide(world, key, "withdraw");
     const [withdrawn] = await ask(doi);
     expect(withdrawn).toMatchObject({ state: "withdrawn", key, doi });
@@ -268,7 +270,7 @@ describe("a report's page", () => {
       // Its cover is a picture of the PDF's first page, held back with the PDF.
       await world.t.run(async (ctx) => ctx.db.patch("reports", reportId, { fileAccess: { mode: "private" }, cover: { file: await ctx.storage.store(new Blob(["first page"])), at: 1 } }));
       expect(await page()).toMatchObject({ pdfUrl: null, coverUrl: null, fileAccess: { mode: "private" } });
-      expect(await community("community-1")).toMatchObject({ hasPdf: false });
+      expect(await community("community-1")).toMatchObject({ pdfVersion: null });
       // Its workspace and the reviewers open it at an address that asks who they are, never the file store's own,
       // which would open for anyone the owner passed it to.
       expect(await read(world.author, world.own, key)).toMatchObject({ pdf: { url: expect.stringMatching(new RegExp(`^/api/reports/files/${key}\\?at=\\d+$`)) } });
@@ -291,7 +293,7 @@ describe("a report's page", () => {
       vi.setSystemTime(new Date("2026-11-21T00:30:00Z"));
       expect(await world.t.mutation(internal.reports.fileAccess.openEmbargoes, {})).toBe(1);
       expect(await page()).toMatchObject({ pdfUrl: expect.any(String), coverUrl: expect.any(String), fileAccess: { mode: "open" } });
-      expect(await community("community-1")).toMatchObject({ hasPdf: true });
+      expect(await community("community-1")).toMatchObject({ pdfVersion: expect.any(String) });
 
       // Under the author's own licence that isn't open, readers here get the file, and a community only once agreed.
       const [agreed, other] = await world.t.run(async (ctx) => {
@@ -300,23 +302,23 @@ describe("a report's page", () => {
       });
       await world.t.run((ctx) => ctx.db.patch("reports", reportId, { licence: { name: "Our terms", url: "https://example.org/terms", open: false }, fileAccess: { mode: "readers" }, pdfCommunities: [] }));
       expect(await page()).toMatchObject({ pdfUrl: expect.any(String) });
-      expect(await community(agreed)).toMatchObject({ hasPdf: false });
+      expect(await community(agreed)).toMatchObject({ pdfVersion: null });
       await world.t.run((ctx) => ctx.db.patch("reports", reportId, { pdfCommunities: [agreed] }));
-      expect(await community(agreed)).toMatchObject({ hasPdf: true });
-      expect(await community(other)).toMatchObject({ hasPdf: false });
+      expect(await community(agreed)).toMatchObject({ pdfVersion: expect.any(String) });
+      expect(await community(other)).toMatchObject({ pdfVersion: null });
 
       // A connection is told what a community is asked, and answers it, for a report of the workspace it works in.
       const here = { userId: world.authorId, workspaceId: world.own };
       expect(await world.t.query(internal.reports.communityPdf.questionForAccess, { ...here, doi })).toMatchObject({ key, licence: "Our terms", agreed: [agreed] });
       await world.t.mutation(internal.reports.communityPdf.answerForAccess, { ...here, doi, libraryId: other, give: true });
-      expect(await community(other)).toMatchObject({ hasPdf: true });
+      expect(await community(other)).toMatchObject({ pdfVersion: expect.any(String) });
       await world.t.mutation(internal.reports.communityPdf.answerForAccess, { ...here, doi, libraryId: other, give: false });
-      expect(await community(other)).toMatchObject({ hasPdf: false });
+      expect(await community(other)).toMatchObject({ pdfVersion: null });
       // From another workspace its author is in, the report isn't one the connection was given: nothing is asked or decided.
       const elsewhere = { userId: world.authorId, workspaceId: world.lab };
       expect(await world.t.query(internal.reports.communityPdf.questionForAccess, { ...elsewhere, doi })).toBeNull();
       await expect(world.t.mutation(internal.reports.communityPdf.answerForAccess, { ...elsewhere, doi, libraryId: other, give: true })).rejects.toThrow(/Only someone who can change this report/);
-      expect(await community(other)).toMatchObject({ hasPdf: false });
+      expect(await community(other)).toMatchObject({ pdfVersion: null });
     } finally {
       vi.useRealTimers();
     }

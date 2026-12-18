@@ -16,7 +16,7 @@ import { normalDoi, openalexWork } from "../../lib/papers/paper-ref";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
 import { publicLibraryHeaders } from "../../lib/evidence-libraries/library-shield";
-import { REPORTS_ASKED_MAX, REPORTS_PER_READ, communitySupplements } from "../../lib/reports/report";
+import { REPORTS_ASKED_MAX, REPORTS_PER_READ, communitySupplements, reportPdfAddress } from "../../lib/reports/report";
 import { MAX_PDF_URL_LENGTH } from "../../lib/pdf/url-allowlist";
 
 /** A paper as a community takes it: its OpenAlex work, its DOI, or both. */
@@ -161,13 +161,14 @@ export const reportRecords: ReturnType<typeof httpAction> = httpAction(async (ct
     return jsonResponse(200, {
       reports: reports.map((report) => {
         if (report?.state !== "live") return report;
-        const { hasPdf, supplements, ...details } = report;
-        // Every address stays the same for as long as the report is live (app/papers/[id]/report.pdf and supplements):
-        // an uploaded supplement opens at its own here, a linked one where it is.
+        const { pdfVersion, supplements, ...details } = report;
+        // Its PDF at an address that changes only with the file, so a community that hosts it fetches a replaced one again
+        // (new-el keeps a hosted PDF while its address stays the same). A supplement stays linked, at an address that stays
+        // the same for as long as the report is live: an uploaded one at its own here, a linked one where it is.
         return {
           ...details,
           pageUrl: `${site}/papers/${report.key}`,
-          pdfUrl: hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
+          pdfUrl: pdfVersion ? reportPdfAddress(site, report.key, pdfVersion) : null,
           supplements: communitySupplements(site, report.key, supplements),
         };
       }),

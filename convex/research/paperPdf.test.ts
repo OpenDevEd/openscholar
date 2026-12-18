@@ -16,7 +16,7 @@ import { callingDoStream, finishingDoStream, waitFor } from "../assistant/turn.t
 import { COMPACT_AT_TOKENS } from "../assistant/context";
 import { paperKeys, paperPdf, type PdfOptions } from "../lib/paperPdfs";
 import { MAX_PDF_BYTES } from "../../lib/files/limits";
-import { blankDetails } from "../../lib/reports/report";
+import { blankDetails, pdfVersion } from "../../lib/reports/report";
 import { PAPER_PDF_CREDITS as STORED_PDF_CREDITS } from "../../lib/pricing";
 import { fakeStore, storeAnswer, storedAddress, stubPaperStore } from "../lib/paperPdfs.test-support";
 
@@ -268,20 +268,34 @@ describe("reading a paper's PDF", () => {
     const t = convexTest(schema);
     const { asAda, ada, home } = await chat(t);
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
-    const report = "https://app.example.test/papers/R100001/report.pdf";
+    let report = "";
     const answer = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input instanceof Request ? input.url : input) === report ? new Response(PDF_BYTES, { status: 200, headers: { "content-type": "application/pdf" } }) : answer(input, init),
+      report && String(input instanceof Request ? input.url : input) === report ? new Response(PDF_BYTES, { status: 200, headers: { "content-type": "application/pdf" } }) : answer(input, init),
     );
     await t.run(async (ctx) => {
       const file = await ctx.storage.store(new Blob([PDF_BYTES], { type: "application/pdf" }));
       const reportId = await ctx.db.insert("reports", { pdf: { file, name: "report.pdf", bytes: PDF_BYTES.length, at: 1, pages: 1 }, key: "R100001", doi: "10.53832/openscholar-reports.r100001", status: "live", step: "done", title: "Shade trees and maize yields", ownerId: ada, workspaceId: home.ada, agreementVersion: 1, archive: "none", deposit: "none", byline: "Published in Openscholar Reports", checksVersion: 1, fileAccess: { mode: "open" }, licence: "CC BY 4.0", payWith: "card", registration: { crossref: true, zenodo: false, policy: "reuse-crossref" }, seriesName: "Openscholar Reports", signedAt: 1, signedBy: { name: "Ada", onBehalfOfAll: true }, updatedAt: 1 });
       await ctx.db.insert("reportDetails", { reportId, metadata: { ...blankDetails("report.pdf", "2026-11-10"), title: "Shade trees and maize yields" } });
+      // Its page's address, marked with the file it serves.
+      report = `https://app.example.test/papers/R100001/report.pdf?v=${pdfVersion(file)}`;
     });
 
     expect(await asAda.action(api.research.papers.readPdf, { id: "R100001" })).toMatchObject({ title: "Shade trees and maize yields", paperPdf: report, stored: await byLink(report) });
     expect(await asAda.action(api.research.papers.readPdf, { id: "https://discover.openscholar.ai/papers/R100001" })).toMatchObject({ paperPdf: report });
     await expect(asAda.action(api.research.papers.readPdf, { id: "R100002" })).rejects.toThrow(/no live report/);
+
+    // Its PDF replaced, the new file is fetched, never the copy kept of the one before.
+    const kept = await byLink(report);
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", "R100001")).unique())!;
+      const file = await ctx.storage.store(new Blob([PDF_BYTES], { type: "application/pdf" }));
+      await ctx.db.patch("reports", row._id, { pdf: { ...row.pdf!, file } });
+      report = `https://app.example.test/papers/R100001/report.pdf?v=${pdfVersion(file)}`;
+    });
+    const replaced = await asAda.action(api.research.papers.readPdf, { id: "R100001" });
+    expect(replaced).toMatchObject({ paperPdf: report, stored: await byLink(report) });
+    expect(replaced.stored).not.toBe(kept);
 
     // Its file made private, it is neither fetched nor looked for by its DOI: the person is asked for the PDF.
     await t.run(async (ctx) => {

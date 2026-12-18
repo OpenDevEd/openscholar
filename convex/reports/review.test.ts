@@ -360,6 +360,8 @@ describe("a live report's new PDF (#1696)", () => {
     const { key, reportId } = await live(world);
     await world.t.run(async (ctx) => ctx.db.patch("reports", reportId, { registration: { ...(await ctx.db.get("reports", reportId))!.registration, zenodo: true } }));
     const before = (await row(world.t, key)).pdf!;
+    const community = async () => (await world.t.query(internal.reports.paper.forCommunity, { dois: [(await row(world.t, key)).doi], libraryId: "community-1" }))[0]!;
+    const held = await community();
     const file = await uploaded(world);
     expect(await attach(world, key, file)).toBeNull();
     // Still being read: the changes wait for it, as the checks read its text.
@@ -376,6 +378,11 @@ describe("a live report's new PDF (#1696)", () => {
     expect(after.nextPdf).toBeUndefined();
     expect(after.filePending).toEqual({ at: after.pdf!.at, zenodo: true });
     expect(await fileRow(world, before.file)).toBeNull();
+    // Communities are told of another PDF, so one that hosts the report fetches the new file instead of keeping the old.
+    const now = await community();
+    if (held.state !== "live" || now.state !== "live") throw new Error("The report isn't live");
+    expect(now.pdfVersion).toEqual(expect.any(String));
+    expect(now.pdfVersion).not.toBe(held.pdfVersion);
   });
 
   it("is taken for 30 days after Zenodo published the record, and given up leaves the report's PDF as it was", async () => {
