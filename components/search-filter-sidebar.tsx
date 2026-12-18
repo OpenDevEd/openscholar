@@ -24,9 +24,9 @@ import { SidebarContent } from "./search-sidebar";
 /** The search's filters as its chips and the sidebar's count read them. */
 function useActiveFilterParams(): FilterParams {
   const formState = useCurrentSearchFormState();
-  const source = useSourceFor(formState);
+  const source = useSourceFor(formState, { field: formState.currentSearchField, query: formState.currentQuery });
   // A filter the index this search runs on can't serve is kept in the search but not counted, as its panel isn't shown.
-  return { ...servedFilters(formState, source), field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
+  return { ...servedFilters(formState, source), query: formState.currentQuery, field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
 }
 
 /**

@@ -18,6 +18,8 @@ export function useSearchSource(): SearchSource {
 
 /**
  * The source a search with these filters runs on (`sourceForFilters`): the one its filters are offered, shown and
- * counted by, so a filter that source serves is never hidden while it narrows the results.
+ * counted by, so a filter that source serves is never hidden while it narrows the results. `typed` is the search's
+ * field and what was typed in it, which in OQL can name a filter only OpenAlex serves.
  */
-export const useSourceFor = (filters: Parameters<typeof sourceForFilters>[0]): SearchSource => sourceForFilters(filters, useSearchSource());
+export const useSourceFor = (filters: Parameters<typeof sourceForFilters>[0], typed: { field?: string; query?: string }): SearchSource =>
+  sourceForFilters({ ...filters, searchField: typed.field }, useSearchSource(), typed.query);
