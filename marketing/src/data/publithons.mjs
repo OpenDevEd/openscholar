@@ -27,9 +27,13 @@ export const searchOf = (org) => `${APP}/results?doi=${org.prefix ? `${org.prefi
 // Works as a list in Openscholar's search: exactly the ones whose DOIs are given, asked for in OpenAlex Query
 // Language, which the search page takes as a query (`field=oql`), and with `prefix` every work under that prefix
 // too. A prefix alone is the search's own filter for one. Nothing for an empty list.
+// The list is read from OpenAlex, which holds every one of these; our own index held fewer (25 of August 2025's 65
+// on 18 December 2026). What sends a search there is a DOI's start: the list names our prefix as the search's own
+// filter, which takes nothing from it, or the other prefix inside the query.
 export const listOf = (dois, prefix) => {
   if (!dois.length) return prefix ? `${APP}/results?doi=${prefix}/` : undefined;
-  return `${APP}/results?field=oql&q=${encodeURIComponent([`doi is (${dois.join(" or ")})`, ...(prefix ? [`doi_starts_with is (${prefix}/)`] : [])].join(" or "))}`;
+  const asked = (oql) => `${APP}/results?field=oql&q=${encodeURIComponent(oql)}`, list = `doi is (${dois.join(" or ")})`;
+  return prefix ? asked(`${list} or doi_starts_with is (${prefix}/)`) : `${asked(list)}&doi=${PREFIX}/`;
 };
 // Submitted to Openscholar Reports and not registered yet, so Crossref doesn't know them: counted from the
 // submissions themselves, by hand, on the snapshot's date.
