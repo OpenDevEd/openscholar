@@ -51,14 +51,16 @@ const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.na
 <style>
   .follow { position: fixed; z-index: 40; left: var(--gap); right: var(--gap); bottom: var(--foot, max(16px, env(safe-area-inset-bottom))); display: flex; justify-content: center; pointer-events: none; }
   /* The header's dark glass. */
-  .only { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; padding: 6px; border-radius: 14px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); font: 500 var(--doi-t2) / 20px var(--sans); color: #fff; pointer-events: auto; transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
+  .only { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; padding: 6px; border-radius: 16px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); font: 500 var(--doi-t2) / 20px var(--sans); color: #fff; pointer-events: auto; transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
   .only[hidden] { display: none; opacity: 0; translate: 0 12px; } @starting-style { .only { opacity: 0; translate: 0 12px; } }
-  .whom { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding-left: 10px; } .whom b { min-width: 0; font-weight: 500; } .whom span { font-weight: 400; color: var(--doi-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .whom { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding-left: 10px; } .whom b { min-width: 0; font-weight: 500; } .whom span { font-weight: 400; color: var(--doi-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .acts { display: flex; flex: 1 1 auto; justify-content: flex-end; gap: 6px; }
-  .acts :is(a, button) { display: flex; flex: none; align-items: center; gap: 8px; height: 36px; padding-inline: 12px; border-radius: 8px; font: 500 var(--doi-t2) / 1 var(--sans); white-space: nowrap; transition: background-color .15s var(--ease); }
+  .acts :is(a, button) { display: flex; flex: none; align-items: center; gap: 8px; height: 40px; padding-inline: 14px; border-radius: 10px; font: 500 var(--doi-t2) / 1 var(--sans); white-space: nowrap; transition: background-color .15s var(--ease); }
   /* Its works in Openscholar are the main action: the white control. The way back is the quiet one. */
   .acts a { flex: 1 1 auto; justify-content: space-between; padding-right: 10px; background: #fff; color: var(--ink); } .acts button { background: rgb(255 255 255 / .12); color: #fff; }
   .acts :global(svg) { display: block; width: 16px; height: 16px; transition: transform .25s var(--ease); }
   @media (hover: hover) { .acts a:hover { background: rgb(255 255 255 / .86); } .acts a:hover :global(svg) { transform: translateX(3px); } .acts button:hover { background: rgb(255 255 255 / .2); } }
   @media (max-width: 899px), (pointer: coarse) { .whom { min-height: 44px; } .acts :is(a, button) { height: 44px; } }
+  /* On a phone the name has a line to itself, and what it registered stands under it. */
+  @media (max-width: 699px) { .whom { display: grid; grid-template-columns: 10px minmax(0, 1fr); align-content: center; row-gap: 0; padding-block: 4px; padding-right: 10px; } .whom span { grid-column: 2; } }
 </style>

@@ -36,14 +36,14 @@ const rows = [...PERIODS].reverse().map((p) => {
   const list = listOf(doisOf(listed), prefix), by = Object.fromEntries([...runs.map((run) => [run.org.id, listOf(doisOf(run.works))]), ...(prefix ? [[BURUNDI.id, listOf([], prefix)]] : [])]);
   return { ...p, runs, listed, list, by, label, year, span, parties, id: `p-${p.from}`, said: `${label} ${year}, ${num(p.total)} DOIs${waiting}`, dots: runs.reduce((a, run) => a + run.works.length, 0), orgs: [...runs.map((run) => run.org.id), ...(p.burundi > 0 ? [BURUNDI.id] : [])] };
 });
-// A year: its rows, how many organisations registered in it, its own count, the list that count opens, and per
-// organisation the count and the list it becomes while that organisation is followed.
+// A year is a row too: who registered how many in it, its own count, the list that count opens, and per
+// organisation the list it becomes while that organisation is followed.
 const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   const mine = rows.filter((p) => p.year === year), works = mine.flatMap((p) => p.listed), burundi = mine.reduce((a, p) => a + p.burundi, 0), prefix = burundi > 0 ? BURUNDI.prefix : undefined;
   const of = (org) => works.filter((work) => work.org === org.id), held = ORGS.filter((org) => of(org).length > 0);
-  const counts = Object.fromEntries([...held.map((org) => [org.id, num(of(org).length)]), ...(prefix ? [[BURUNDI.id, num(burundi)]] : [])]);
   const by = Object.fromEntries([...held.map((org) => [org.id, listOf(of(org).map((work) => work.doi))]), ...(prefix ? [[BURUNDI.id, listOf([], prefix)]] : [])]);
-  return { year, rows: mine, parties: held.length + (prefix ? 1 : 0), total: works.length + burundi, list: listOf(works.map((work) => work.doi), prefix), counts, by };
+  const who = [...held.map((org) => ({ org, count: of(org).length })), ...(prefix ? [{ org: BURUNDI, count: burundi }] : [])];
+  return { year, rows: mine, who, total: works.length + burundi, list: listOf(works.map((work) => work.doi), prefix), by };
 });
 ---
 <section class="bleed rec" id="timeline" aria-labelledby="rec-h">
@@ -54,7 +54,16 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
 
     <div class="ledger" data-roll>
       {years.map((group, g) => <section class="grp" aria-labelledby={`y-${group.year}`}>
-        <header class="line head" data-sum data-counts={JSON.stringify(group.counts)}><h3 id={`y-${group.year}`}>{group.year}</h3><span class="of">{group.parties} {group.parties === 1 ? "organisation" : "organisations"}</span><span class="tot" aria-hidden="true"><b>{num(group.total)}</b><i>of {num(group.total)}</i></span><a class="go" href={group.list} data-by={JSON.stringify(group.by)}><span class="sr">{group.year}, {num(group.total)} DOIs. View in Openscholar</span><Arrow /></a></header>
+        <div class="row" data-row>
+          <header class="line head"><h3 id={`y-${group.year}`}>{group.year}</h3><span class="mid of"><span>{group.who.length} {group.who.length === 1 ? "organisation" : "organisations"}</span></span><span class="tot" aria-hidden="true"><b>{num(group.total)}</b><i>of {num(group.total)}</i></span><a class="go" href={group.list} data-by={JSON.stringify(group.by)}><span class="sr">{group.year}, {num(group.total)} DOIs. View in Openscholar</span><Arrow /></a></header>
+          <div hidden>
+            <div class="about">
+              <p class="span"><b>{group.year}</b><span>{num(group.total)} DOIs</span></p>
+              <ul class="who">{group.who.map(({ org, count }) => <li data-org={org.id} style={`--c:${org.color}`}><a href={group.by[org.id]}><span class="name"><i class="doi-dot"></i>{org.name}</span><b>{num(count)}</b><span class="sr"> DOIs. View in Openscholar</span><Arrow /></a></li>)}</ul>
+              <a class="all" href={group.list}>View all {num(group.total)} in Openscholar<Arrow /></a>
+            </div>
+          </div>
+        </div>
         <ol>
           {group.rows.map((p) => { let i = 0; return <li class="period" data-orgs={p.orgs.join(" ")}>
             {p.events.length > 0 && <div class="evs" style={`--n:${Math.min(p.events.length, 3)}`}>{p.events.map((e) => <DoiEvent event={e} />)}</div>}
@@ -65,7 +74,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
                   <span class="trk">{p.runs.map((run, k) => <>{k > 0 && " "}<span class="run" data-org={run.org.id} style={`--c:${run.org.color}`}>{run.works.map((work) => <a class="dot" data-dot href={`https://doi.org/${work.doi}`} rel="noopener" tabindex="-1" aria-labelledby={work.id} style={`--i:${i++}`}></a>)}</span></>)}{p.burundi > 0 && <>{p.dots > 0 && " "}<span class="run wall" data-org={BURUNDI.id} data-wall data-count={p.burundi} style={`--c:${BURUNDI.color}`}><span class="fill bulk" aria-hidden="true">{"0".repeat(p.burundi)}</span></span></>}{p.waiting.map((w) => <>{p.dots + p.burundi > 0 && " "}<span class="fill wait" aria-hidden="true" style={`--i:${i}`}>{"0".repeat(w.count)}</span></>)}</span>
                   {/* What the row's dots cannot say themselves: that the hollow ones are pending, and whose first DOI is among them. */}
                   {(p.waiting.length > 0 || p.firsts.length > 0) && <span class="tags" style={`--i:${i}`}>
-                    {p.waiting.map((w) => <span class="doi-tag wait" aria-hidden="true">{num(w.count)} from {w.name} awaiting a DOI</span>)}
+                    {p.waiting.map((w) => <span class="doi-tag wait" aria-hidden="true"><i class="doi-dot hollow"></i>{num(w.count)} from {w.name} awaiting a DOI</span>)}
                     {p.firsts.map((org) => <span class="doi-tag first"><i class="doi-dot" data-org={org.id} style={`--c:${org.color}`}></i>First DOI from {org.name}</span>)}
                   </span>}
                 </span>
@@ -131,11 +140,11 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .tot i { display: none; min-width: 64px; margin-left: 5px; font-style: normal; color: var(--doi-3); } :global([data-following]) .tot i { display: block; }
   /* A year, and over the columns what they hold. One line of type, on one baseline. A prefix or a date that starts
      with a 1 has its ink on the edge all the same (.doi-one, doi.css). */
-  .head { --at: 24px; padding-block: 12px 8px; } .head .tot { height: 24px; font: 500 var(--doi-d5) / 24px var(--sans); letter-spacing: -.015em; }
+  .head { --at: 26px; padding-block: 12px 8px; } .head .tot { height: 24px; font: 500 var(--doi-d5) / 24px var(--sans); letter-spacing: -.015em; }
   .head h3 { font-weight: 500; font-size: var(--doi-d5); line-height: 24px; letter-spacing: -.015em; color: var(--doi-1); }
   /* How many organisations the year's count is from, over the dots' own column. It is of everyone, so it goes while
      one organisation is followed. */
-  .head { align-items: baseline; } .of { font-size: var(--doi-t2); line-height: 24px; color: var(--doi-3); white-space: nowrap; transition: opacity .25s var(--ease); } :global([data-following]) .of { opacity: 0; }
+  .head { align-items: baseline; } .of { font-size: var(--doi-t2); line-height: 24px; color: var(--doi-3); white-space: nowrap; transition: opacity .25s var(--ease), color .25s var(--ease); } :global([data-following]) .of { opacity: 0; }
 
   /* A month's events over its row, side by side, oldest first as its dots are. Together they are as wide as the bar
      at the head of the page is while they are on screen: the page has moved by then, and the bar has drawn in to
@@ -152,7 +161,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .go :global(i) { position: absolute; top: calc(var(--at) - 9px); right: 0; display: grid; width: 18px; height: 18px; transition: translate .25s var(--ease); }
   /* From the keyboard the ring goes round the whole row, and round a dot. */
   .go:focus-visible { outline: none; } .go:focus-visible::after { outline: 3px solid #fff; outline-offset: -3px; }
-  .dot:focus-visible, .dot:global(.at) { outline: 2px solid #fff; outline-offset: 0; }
+  .dot:focus-visible, .dot:global(.at) { outline: 2px solid #fff; outline-offset: 1px; }
 
   /* What a row says beside its dots stands after them, and under them where they leave it no room. */
   .mid { grid-column: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px calc(16px - var(--slack) / 2); min-width: 0; }
@@ -190,15 +199,19 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   /* Under a pointer a dot lifts, and a row lights and its arrow steps on. */
   @media (hover: hover) and (pointer: fine) {
     .dot { transition: scale .25s var(--ease); } .dot:hover { scale: 1.5; }
-    .line:hover :is(.go, .lab) { color: var(--doi-1); } .line:hover .go :global(i) { translate: 4px; }
+    .line:hover :is(.go, .lab, .of) { color: var(--doi-1); } .line:hover .go :global(i) { translate: 4px; }
     .go::after { transition: background-color .25s var(--ease); } .line:hover .go::after { background-color: rgb(255 255 255 / .04); }
   }
 
   /* The one card: over a dot its work, on a row who registered what, each a link to its own works in the row, so
-     under a pointer a row's card can be reached (.reach). It keeps --m clear of the window's edges, which on a phone
-     is the bar's own edge, and its shadow is too short to reach the row it describes. */
-  .tip { --m: min(12px, var(--doi-edge)); position: fixed; left: 0; top: 0; z-index: 3; width: max-content; width: calc-size(max-content, round(up, size, 1px)); max-width: min(380px, calc(100vw - 2 * var(--m))); border-radius: 16px; background: #0d1220; box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 20px 40px -20px rgb(0 0 0 / .9); translate: clamp(var(--m), var(--x, 0px), calc(100vw - 100% - var(--m))) var(--y, 0px); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility .25s; }
+     under a pointer or from the keyboard a row's card can be reached (.reach). It is the glass the bar at the head of
+     the page and the one at its foot (DoiFollow.astro) are made of. It keeps --m clear of the window's edges, which
+     on a phone is the bar's own edge, and its shadow ends short of the row it describes (scripts/doi-roll.ts keeps
+     it 12px off). */
+  .tip { --m: min(12px, var(--doi-edge)); position: fixed; left: 0; top: 0; z-index: 3; width: max-content; width: calc-size(max-content, round(up, size, 1px)); max-width: min(380px, calc(100vw - 2 * var(--m))); border-radius: 16px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 0 0 1px rgb(4 7 16 / .6), 0 8px 16px -8px rgb(0 0 0 / .6); translate: clamp(var(--m), var(--x, 0px), calc(100vw - 100% - var(--m))) var(--y, 0px); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility .25s; }
   .tip:global(.on) { opacity: 1; visibility: visible; } .tip:global(:is(.tap, .reach)) { pointer-events: auto; }
+  /* Under a pointer a dot's card is only looked at, the dot being the link; under a finger the card is the link, and says so. */
+  .tip:not(:global(.tap)) :global(.to i) { display: none; }
   /* A row's card: the period and its count, as a heading; who registered how many, each a link to its own works in
      the row where there is more than one; and the row's own list as the page's white control. */
   .about { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 272px; padding: 14px 16px 16px; }
@@ -214,7 +227,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   /* What is awaiting a DOI is not in the row's count, and is as quiet as its hollow dots; why is said under its name. */
   .who li.wait { row-gap: 0; padding-bottom: 6px; } .who li.wait .name { color: var(--doi-2); } .who li.wait b { font-weight: 400; color: var(--doi-2); }
   .why { grid-column: 1 / -1; padding-left: 18px; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); white-space: nowrap; }
-  .all { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 40px; margin-top: 10px; padding-inline: 14px 10px; border-radius: 12px; background: #fff; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--ink); white-space: nowrap; transition: background-color .25s var(--ease); }
+  .all { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 40px; margin-top: 10px; padding-inline: 14px 10px; border-radius: 10px; background: #fff; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--ink); white-space: nowrap; transition: background-color .25s var(--ease); }
   .all :global(i), .all :global(svg) { display: block; width: 16px; height: 16px; } .all :global(svg) { transition: transform .25s var(--ease); }
   .all:hover { background-color: rgb(255 255 255 / .86); } .all:hover :global(svg) { transform: translateX(3px); }
 
@@ -244,7 +257,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
     .line { grid-template-columns: minmax(0, 1fr) auto; padding-block: 0 12px; }
     .lab, .tot { height: 44px; } .lab { grid-area: 1 / 1; } .tot { grid-area: 1 / 2; }
     .mid { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; row-gap: 8px; } .trk { max-width: calc(var(--trk) + var(--slack)); } .tags { flex-basis: 100%; flex-wrap: wrap; row-gap: 8px; height: auto; min-height: 24px; }
-    .head { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; padding-block: 0 8px; } .head h3, .of { line-height: 44px; } .head .tot { grid-area: 1 / 3; height: 44px; }
+    .head { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; padding-block: 0 8px; } .head h3, .of { line-height: 44px; } .head .mid { grid-area: auto; } .head .tot { grid-area: 1 / 3; height: 44px; }
     .wall { --cell: 6px; --dot: 4px; display: block; width: var(--wall); line-height: var(--cell); }
   }
   /* A browser that cannot round a length keeps the plain columns. */

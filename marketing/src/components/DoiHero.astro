@@ -134,7 +134,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   /* Under 1120px the two figures no longer fit beside the publithons' own, so that stands under them;
      under 760px they no longer fit on one line, so they stand one under another. */
   @media (max-width: 1119px) { .dh-under { grid-template-columns: minmax(0, 1fr); } .dh-pub { flex-wrap: wrap; gap: 12px 24px; } }
-  @media (max-width: 759px) { .dh-stats { flex-direction: column; row-gap: 4px; } .dh-stats li { padding-inline: 0; border-left: 0; } .dh-stats a { min-height: 44px; } }
+  @media (max-width: 759px) { .dh-under { row-gap: 4px; } .dh-when { margin-bottom: 8px; } .dh-stats { flex-direction: column; row-gap: 4px; } .dh-stats li { padding-inline: 0; border-left: 0; } .dh-stats a { min-height: 44px; } }
   /* A narrow screen: the figure is type whose ink runs from the words' edge to their other edge, and the dots fill a
      field as wide as the bar under it. The heading is one line, sized to end where the figure does (it is --fits of
      its own size long). Its rhythm is a closer one at any height: a phone has less to give. */

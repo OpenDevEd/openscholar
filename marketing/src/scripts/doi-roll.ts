@@ -6,8 +6,10 @@
 // are drawn from what the row keeps out of sight, so nothing is written twice. On a dot a pointer is already on the
 // link, so its card is only looked at and comes at once. A row's card holds links, so a pointer can go to it: it
 // waits OPEN to come, stays STAY after the pointer has left, and stays while the pointer is on its way to it across
-// other rows (`aimed`). From the keyboard a card is only looked at. A finger is wider than a dot, so a tap takes the
-// nearest dot and the card it shows is the link; a tap anywhere else on a row follows the row.
+// other rows (`aimed`). From the keyboard Tab goes from a row into its card and on down the page from the card's
+// last link, and Escape comes back to the row. A finger is wider than a dot, so a tap takes the nearest dot and the
+// card it shows is the link; a tap anywhere else on a row follows the row, unless a card is open, which it only
+// puts away. A year is a row as any month is.
 //
 // The rows are one stop for the Tab key: the arrows go from row to row, and along a row's dots, Enter follows what
 // is focused and Escape goes back from a dot to its row. While one organisation is followed (scripts/doi-follow.ts)
@@ -20,6 +22,7 @@ const OPEN = 250, STAY = 80;
 export function roll(ledger: HTMLElement, card: HTMLElement) {
   const rows = [...ledger.querySelectorAll<HTMLElement>("[data-row]")];
   // The rows that lead somewhere, and each one's link.
+  const narrow = matchMedia("(max-width: 905px)");
   const stops = rows.filter((row) => row.querySelector("a.go")), keys = stops.map((row) => row.querySelector<HTMLAnchorElement>("a.go")!);
   const all = keys.map((key) => key.href), by = keys.map((key) => JSON.parse(key.dataset.by!) as Record<string, string>);
   const dotsOf = (row: Element) => [...row.querySelectorAll<HTMLElement>("a[data-dot]")];
@@ -38,8 +41,10 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     let x: number, y: number;
     if (shown.matches("[data-dot]")) {
       const row = shown.closest<HTMLElement>("[data-row]")!, at = shown.getBoundingClientRect(), line = row.querySelector(".line")!.getBoundingClientRect();
-      const clear = line.height > 44.5 ? line : at, above = clear.top - height - 8, under = clear.bottom + 8;
+      const clear = line.height > 44.5 ? line : at, above = clear.top - height - 12, under = clear.bottom + 12;
       x = at.left + at.width / 2 - width / 2;
+      // Where the counts stand in a column of their own, the card keeps off it, as a row's does.
+      if (!narrow.matches) x = Math.min(x, row.querySelector(".tot b")!.getBoundingClientRect().left - 16 - width);
       y = above < 88 && under + height <= innerHeight - 12 ? under : above;
     } else {
       const line = shown.querySelector(".line")!.getBoundingClientRect(), mid = shown.querySelector(".mid")!, lead = mid.getBoundingClientRect();
@@ -66,8 +71,8 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     for (const part of content.querySelectorAll(".off")) part.classList.remove("off");
     shown?.classList.remove("at");
     card.replaceChildren(content); shown = el; how = by;
-    // A row's card under a pointer can be gone to: its organisations are links.
-    const reach = by === "point" && !el.matches("[data-dot]");
+    // A row's card can be gone to, by a pointer or the Tab key: its organisations are links.
+    const reach = by !== "tap" && !el.matches("[data-dot]");
     card.inert = by !== "tap" && !reach; card.classList.toggle("tap", by === "tap"); card.classList.toggle("reach", reach); card.classList.add("on");
     if (by === "tap") el.classList.add("at");
     place();
@@ -118,11 +123,22 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     else if (seen && target.matches("a[data-dot]")) show(target, "key");
     else if (how === "key") hide();
   });
-  ledger.addEventListener("focusout", (event) => { if (how === "key" && !ledger.contains(event.relatedTarget as Node | null)) hide(); });
+  const gone = (event: FocusEvent) => { const to = event.relatedTarget as Node | null; if (how === "key" && !ledger.contains(to) && !card.contains(to)) hide(); };
+  ledger.addEventListener("focusout", gone); card.addEventListener("focusout", gone);
+  // Inside a row's card: Escape, or Shift+Tab from its first link, goes back to the row. Tab from its last puts the
+  // card away and goes on from the row, to whatever follows it down the page.
+  const links = () => [...card.querySelectorAll<HTMLElement>("a[href]")];
+  card.addEventListener("keydown", (event) => {
+    const key = how === "key" ? shown?.querySelector<HTMLAnchorElement>("a.go") : null, inside = links();
+    if (!key) return;
+    if (event.key === "Escape" || (event.key === "Tab" && event.shiftKey && event.target === inside[0])) { event.preventDefault(); key.focus(); }
+    else if (event.key === "Tab" && !event.shiftKey && event.target === inside.at(-1)) { key.focus(); hide(); }
+  });
   ledger.addEventListener("keydown", (event) => {
     const target = event.target as HTMLElement, row = target.closest<HTMLElement>("[data-row]"), at = row ? stops.indexOf(row) : -1;
     const onKey = keys[at] === target, onDot = target.matches("a[data-dot]");
     if (at < 0 || !(onKey || onDot) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Tab" && !event.shiftKey && onKey && how === "key" && shown === row && links().length) { event.preventDefault(); return links()[0].focus(); }
     const dots = dotsOf(row!), here = dots.indexOf(target);
     let to: HTMLElement | undefined;
     if (event.key === "ArrowDown") to = keys[at + 1];
@@ -147,18 +163,19 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   };
   ledger.addEventListener("click", (event) => {
     const target = event.target as Element, row = target.closest(".line")?.closest<HTMLElement>("[data-row]");
-    if (!row || !touched) return;
-    const dot = target.closest<HTMLElement>("a[data-dot]") ?? nearest(row, event.clientX, event.clientY);
-    if (dot) { event.preventDefault(); show(dot, "tap"); }
+    if (!touched) return;
+    const dot = row ? target.closest<HTMLElement>("a[data-dot]") ?? nearest(row, event.clientX, event.clientY) : null;
+    // A second tap on the dot whose card is open follows it, as a tap on the card does.
+    if (dot && dot === shown && how === "tap") return;
+    if (dot) { event.preventDefault(); return show(dot, "tap"); }
+    // With a card open, a tap anywhere else in the timeline only puts it away.
+    if (how === "tap") { event.preventDefault(); hide(); }
   });
   document.addEventListener("click", (event) => { const target = event.target as Element; if (how === "tap" && !card.contains(target) && !target.closest("[data-row] .line")) hide(); });
 
   // Following: each row's count becomes the followed organisation's own, and the row leads to that organisation's
-  // works in it. A row the organisation has nothing in keeps leading to all of its own. A year's count and list do
-  // the same ([data-sum]).
-  const sums = [...ledger.querySelectorAll<HTMLElement>("[data-sum]")].map((head) => { const key = head.querySelector<HTMLAnchorElement>("a.go")!, count = head.querySelector<HTMLElement>(".tot b")!; return { key, count, whole: count.textContent!, all: key.href, counts: JSON.parse(head.dataset.counts!) as Record<string, string>, by: JSON.parse(key.dataset.by!) as Record<string, string> }; });
+  // works in it. A row the organisation has nothing in keeps leading to all of its own.
   const follow = (id: string | null) => {
-    for (const sum of sums) { sum.count.textContent = id === null ? sum.whole : sum.counts[id] ?? "0"; sum.key.href = (id !== null && sum.by[id]) || sum.all; }
     for (const row of rows) {
       const whole = row.querySelector(".tot i")!.textContent!.slice(3), mine = id === null ? whole : row.querySelector(`.who [data-org="${id}"] b`)?.textContent ?? "0";
       row.querySelector(".tot b")!.textContent = mine;

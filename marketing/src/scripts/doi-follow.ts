@@ -15,10 +15,11 @@ export function follow(id: string | null) {
   for (const el of document.querySelectorAll<HTMLElement>("[data-org]")) el.classList.toggle("off", id !== null && el.dataset.org !== id);
   for (const el of document.querySelectorAll<HTMLElement>("[data-orgs]")) el.classList.toggle("none", id !== null && !el.dataset.orgs!.split(" ").includes(id));
   // The way back goes when everyone is shown again. If the keyboard was on it, it returns to that organisation's
-  // control: the one on screen, or else the one that was pressed.
+  // control where one is on screen, or else stays where the reader is: on the first row on screen ([data-row] a),
+  // and only failing both on the control that was pressed.
   const lost = id === null && document.activeElement?.closest("[data-follow-clear]");
   document.dispatchEvent(new CustomEvent("doi:follow", { detail: { id } }));
-  if (lost) ([...document.querySelectorAll<HTMLElement>(`button[data-follow="${was}"]`)].find(shows) ?? pressed)?.focus({ preventScroll: true });
+  if (lost) ([...document.querySelectorAll<HTMLElement>(`button[data-follow="${was}"]`)].find(shows) ?? [...document.querySelectorAll<HTMLElement>("[data-row] a.go")].find(shows) ?? pressed)?.focus({ preventScroll: true });
 }
 export function wireFollow() {
   if (wired) return; wired = true;

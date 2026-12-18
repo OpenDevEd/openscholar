@@ -19,7 +19,7 @@ const [from, to, top] = SUBJECT[e.art];
 // back, so every title's ink starts on the words' edge.
 const LEAD = { P: 83, U: 78, 5: 57 };
 ---
-<div class="ev-cell"><article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in>
+<div class="ev-cell"><article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in="edge">
   <img class="ev-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 700px) 528px, 960px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
   <p class:list={["ev-when", brief(e.from, e.to)[0] === "1" && "doi-one"]}>{brief(e.from, e.to)}</p>
   <h3>{said.title}</h3>
@@ -54,7 +54,7 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   .ev-more, .ev-link { scroll-margin-bottom: 24px; }
   @media (hover: hover) { .ev-acts a:hover :global(svg) { transform: translateX(4px); } .ev-more:hover { background-color: rgb(255 255 255 / .86); } }
 
-  /* It is there from the start and only fades in: nothing on this page moves once it is drawn. One the keyboard is in is shown at once. */
+  /* It is there from the start and only fades in, as soon as it is on screen, as the rows do: nothing on this page moves once it is drawn. One the keyboard is in is shown at once. */
   :global(.js) .ev[data-in] { transform: none; transition: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease); }
   :global(.js) .ev[data-in]:focus-within { opacity: 1; }
 
