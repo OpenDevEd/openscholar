@@ -1195,6 +1195,12 @@
     "noAccess": "No tiene acceso a este trabajo de extracción"
   },
   "searchCommand": {
+    "dois": {
+      "note": "Es posible que los DOI registrados recientemente aún no aparezcan.",
+      "title": "Por qué puede variar un recuento de DOI",
+      "why": "Un DOI se registra primero, en Crossref o en otro registro. Openscholar encuentra los artículos en el índice de OpenAlex, al que un DOI nuevo llega más tarde: normalmente en unos días, a veces más.",
+      "so": "Por eso una búsqueda por DOI puede mostrar menos artículos de los que tiene el registro. Un DOI que aún no aparece se abre igualmente en doi.org."
+    },
     "researchQuestion": "Pregunta de investigación",
     "keywords": "Palabras clave",
     "oqlQuery": "Consulta OQL",

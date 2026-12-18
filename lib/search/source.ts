@@ -117,6 +117,17 @@ type OpenAlexOnlySetting = (typeof OPENALEX_ONLY_FILTERS)[number]["setting"];
 export const sourceForFilters = (filters: Partial<Record<OpenAlexOnlySetting, unknown>> & { searchField?: string }, active: SearchSource, query = ""): SearchSource =>
   OPENALEX_ONLY_FILTERS.some(({ setting }) => filters[setting]) ? "openalex" : filters.searchField === OQL_FIELD ? sourceForRequest({ oql: query }, active) : active;
 
+/**
+ * How a search is held to DOIs, if it is: by a list of them an OQL query names (`doi is (…)`), which is `listed`, or
+ * only by what they start with (`doi`, or `doi_starts_with is (…)` in OQL), which is `open`. Either count can be
+ * under the registry's, since the index learns of a DOI after it is registered, and the results page says so beside
+ * the count. An open search's count is a floor as well: nothing says how many DOIs there are to find.
+ */
+export function doiHold({ doi, field, q }: { doi?: string | null; field?: string | null; q?: string | null }): "listed" | "open" | null {
+  const oql = field === OQL_FIELD ? q ?? "" : "", listed = /\bdoi is \(/.test(oql);
+  return /\bdoi_starts_with is \(/.test(oql) || (doi && !listed) ? "open" : listed ? "listed" : null;
+}
+
 /** The source a works request runs on: its filter as the API writes it (`key:values,key:values`), or its OQL (`key is (values)`). */
 export const sourceForRequest = (request: { filter?: string; oql?: string }, active: SearchSource): SearchSource =>
   OPENALEX_ONLY_FILTERS.some(({ key }) => new RegExp(`(?:^|,)${key}:`).test(request.filter ?? "") || new RegExp(`\\b${key} is \\(`).test(request.oql ?? "")) ? "openalex" : active;

@@ -1194,6 +1194,12 @@
     "noAccess": "您无权访问此提取任务"
   },
   "searchCommand": {
+    "dois": {
+      "note": "最近注册的 DOI 可能尚未列出。",
+      "title": "DOI 数量为何可能不同",
+      "why": "DOI 先在 Crossref 或其他注册机构注册。Openscholar 在 OpenAlex 的索引中查找论文，新的 DOI 稍后才会进入该索引：通常在几天内，有时更久。",
+      "so": "因此，按 DOI 搜索时显示的论文可能少于注册机构的记录。尚未列出的 DOI 仍可在 doi.org 打开。"
+    },
     "researchQuestion": "研究问题",
     "keywords": "关键词",
     "oqlQuery": "OQL 查询",
