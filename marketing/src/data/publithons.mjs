@@ -16,8 +16,6 @@ export const names = ({ by, more }) => by.join(", ") + (more ? ` and ${more} mor
 export const AS_OF = SNAPSHOT.asOf, SINCE = SNAPSHOT.since;
 // Counted by month until then, and by week, Monday to Sunday, from then on: the weeks our publithons began in.
 export const WEEKS_FROM = "2026-11-30";
-// What the snapshot leaves out, which the page says beside its date: trials of the registration itself.
-export const TRIALS = SNAPSHOT.left.trials;
 
 // Who registers under our prefix is doi-orgs.mjs's to say. The University of Burundi registers under its own.
 export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };

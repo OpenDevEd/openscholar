@@ -16,7 +16,7 @@
 import Arrow from "./Arrow.astro";
 import DoiEvent from "./DoiEvent.astro";
 import DoiWorks from "./DoiWorks.astro";
-import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, TRIALS, dated, listOf, num, span as spanOf, when } from "../data/publithons.mjs";
+import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, dated, listOf, num, span as spanOf, when } from "../data/publithons.mjs";
 // A report published at a publithon is tagged with it where its row holds other works too: a row whose works are
 // all one publithon's needs no tag on any.
 const held = new Map(EVENTS.flatMap((e) => (e.reports ?? []).map((work) => [work.doi, e])));
@@ -50,7 +50,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   {/* A link straight to the timeline arrives there at once: the glide (doi.css) is for links pressed on the page. */}
   <script is:inline>if (location.hash) { const page = document.documentElement; page.classList.add("handing"); addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("handing")))); }</script>
   <div class="rec-in">
-    <header class="rec-head" data-in><h2 id="rec-h">Timeline</h2><p>Counted from Crossref on <span class="nb">{dated(AS_OF)}</span>{TRIALS > 0 && `, leaving out ${num(TRIALS)} test ${TRIALS === 1 ? "registration" : "registrations"}`}</p></header>
+    <header class="rec-head" data-in><h2 id="rec-h">Timeline</h2><p>Counted from Crossref on <span class="nb">{dated(AS_OF)}</span></p></header>
 
     <div class="ledger" data-roll>
       {years.map((group, g) => <section class="grp" aria-labelledby={`y-${group.year}`}>
