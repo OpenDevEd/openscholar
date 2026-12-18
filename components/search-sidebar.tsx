@@ -2,7 +2,7 @@
 
 import React from "react";
 import { doiStart, OWN_ONLY_FIELDS, SEMANTIC_FIELD, UNSERVED_FILTERS } from "@/lib/search/source";
-import { useSearchSource } from "@/lib/search/use-search-source";
+import { useSearchSource, useSourceFor } from "@/lib/search/use-search-source";
 import { Button } from "@/components/ui/button";
 import {
   SortAsc,
@@ -868,7 +868,8 @@ export const SidebarContent = React.memo(function SidebarContent({
 }: SidebarContentProps) {
   const tf = useTranslations("searchFilters");
   const tc = useTranslations("common");
-  const source = useSearchSource();
+  // The panels offered are the ones the source this search runs on serves.
+  const source = useSourceFor(useCurrentSearchFormState());
   return (
     <div className={cn("space-y-4", isMobileSheet ? "p-4" : "p-4 pt-15")}>
       {/* Simple Header - hidden when using panel mode with external header */}

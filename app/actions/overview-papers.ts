@@ -21,7 +21,8 @@ export async function readCitedPapers(ids: string[]) {
   const byId = new Map(await read(valid, source));
   // A paper the source lacks is read from the next one a paper is read from by its ID, as its page is: an overview of
   // a search that ran on OpenAlex cites papers our index may not hold yet.
-  const next = paperSources(valid.find((id) => !byId.has(id)) ?? "", source)[1];
-  if (next) for (const [id, paper] of await read(valid.filter((id) => !byId.has(id)), next)) byId.set(id, paper);
+  const missing = valid.filter((id) => !byId.has(id));
+  const next = missing.length ? paperSources(missing[0]!, source)[1] : undefined;
+  if (next) for (const [id, paper] of await read(missing, next)) byId.set(id, paper);
   return valid.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }

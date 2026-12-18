@@ -36,8 +36,8 @@ import { ensureQueryShortcuts, validateAndExpandKeywordsSilently } from "@/lib/k
 import { cn } from "@/lib/utils";
 import { OQL_FIELD } from "@/lib/openalex/oql";
 import { SearchFormContext } from "@/lib/hooks";
-import { SEARCH_SOURCE_NAMES, sourceForFilters } from "@/lib/search/source";
-import { useSearchSource } from "@/lib/search/use-search-source";
+import { SEARCH_SOURCE_NAMES } from "@/lib/search/source";
+import { useSearchSource, useSourceFor } from "@/lib/search/use-search-source";
 import { OpenAlexIcon } from "@/components/icons/openalex-icon";
 import { subtleSpring } from "@/lib/animation-config";
 import { ResultsTranslationControl } from "./components/results-translation-control";
@@ -85,7 +85,7 @@ export function SearchCommandFooter({
   const syntax = search?.params?.field === OQL_FIELD ? ("oql" as const) : undefined;
   const { currentQuestion } = useCurrentQuestionStore();
   const activeSource = useSearchSource();
-  const sentTo = sourceForFilters(React.useContext(SearchFormContext)?.state ?? {}, activeSource);
+  const sentTo = useSourceFor(React.useContext(SearchFormContext)?.state ?? {});
 
   const { phase } = useAuthReadiness();
   const goToSignIn = useSignInRedirect();
