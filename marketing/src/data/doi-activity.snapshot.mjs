@@ -1,21 +1,10 @@
 // Writes doi-activity.json, the snapshot /publithons/ shows, from Crossref: `node src/data/doi-activity.snapshot.mjs`.
 // Every date is Crossref's `created`, the day a DOI was first deposited, which never moves afterwards.
-// Under 10.53832 each organisation registers in a series of its own, the part of the DOI before the first full stop
-// (10.53832/edtechhub.1053), so the series says whose a DOI is. ORG_OF below is that rule and its only copy:
-// publithons.mjs names and colours the same ids.
+// Whose a DOI is, and under which prefix, is doi-orgs.mjs's to say.
 import { writeFileSync } from "node:fs";
+import { PREFIX as OURS, UB, orgOf } from "./doi-orgs.mjs";
 
-const SINCE = "2025-01-01", OURS = "10.53832", BURUNDI = "10.71105";
-const ORG_OF = [
-  // One Evidence Fund report was registered in our own series before the fund had one.
-  [/^(opendeved\.)?evidence-fund\./, "fund"],
-  [/^edtechhub\./, "eth"],
-  [/^unlockingdata\./, "ud"],
-  [/^ekitabu\./, "ek"],
-  [/^opendeved\./, "ode"],
-  [/^openscholar-reports\./, "os"],
-  [/^be2\./, "be2"],
-];
+const SINCE = "2025-01-01", BURUNDI = UB.prefix;
 // Not research anybody published: trials of the registration itself, and a placeholder record.
 const TRIALS = [/^opendevedtest\./, /^caitlin-release-verification/, /^be2\.0001$/];
 // Left out by request: reports a member of our own team uploaded to Openscholar Reports by hand.
@@ -37,8 +26,8 @@ for (const work of ours) {
   const series = work.DOI.slice(OURS.length + 1), recent = day(work) >= SINCE;
   if (TRIALS.some((rule) => rule.test(series))) { if (recent) left.trials++; continue; }
   if (OWN.includes(series)) { if (recent) left.own++; continue; }
-  const org = ORG_OF.find(([rule]) => rule.test(series))?.[1];
-  if (!org) { if (recent) throw new Error(`No organisation for the series of ${work.DOI}: add it to ORG_OF.`); continue; }
+  const org = orgOf(series);
+  if (!org) { if (recent) throw new Error(`No organisation for the series of ${work.DOI}: add it to ORGS in doi-orgs.mjs.`); continue; }
   firsts[org] ??= day(work);
   if (recent) works.push({ ...brief(work), org });
 }

@@ -13,7 +13,7 @@
 // column of dates before it takes whatever width is left over. The section above ends on a whole pixel too.
 import DoiEvent from "./DoiEvent.astro";
 import DoiWorks from "./DoiWorks.astro";
-import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, PREFIX, day, num, when } from "../data/publithons.mjs";
+import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, PREFIX, day, num, searchOf, when } from "../data/publithons.mjs";
 // A report published at a publithon belongs to it (`event`), and is tagged with it where its title is listed among
 // others: a row whose titles are all one publithon's needs no tag on any.
 const held = new Map(EVENTS.flatMap((e) => (e.reports ?? []).map((work) => [work.doi, e])));
@@ -48,9 +48,9 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
                 <summary><span class="sr">{p.said}</span></summary>
                 <div class="open">
                   <ul class="who">
-                    {p.runs.map((run) => <li data-org={run.org.id} style={`--c:${run.org.color}`}><button type="button" aria-pressed="false" data-follow={run.org.id}><i class="doi-dot"></i>{run.org.name}</button><a href={`https://${run.org.host}`} rel="noopener">{run.org.host}</a><b>{num(run.works.length)}</b></li>)}
-                    {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}><button type="button" aria-pressed="false" data-follow={BURUNDI.id}><i class="doi-dot"></i>{BURUNDI.name}</button><a href={`https://${BURUNDI.host}`} rel="noopener">{BURUNDI.host}</a><b>{num(p.burundi)}</b></li>}
-                    {p.waiting.map((w) => <li class="wait"><span class="name"><i class="doi-dot hollow"></i><span class="doi-whole">{w.name}</span><span class="doi-tag">pending</span></span><a href={`https://${w.host}`} rel="noopener">{w.host}</a><b>{num(w.count)}</b></li>)}
+                    {p.runs.map((run) => <li data-org={run.org.id} style={`--c:${run.org.color}`}><button type="button" aria-pressed="false" data-follow={run.org.id}><i class="doi-dot"></i>{run.org.name}</button><span class="links"><a href={`https://${run.org.host}`} rel="noopener">{run.org.host}</a><a href={searchOf(run.org)}>Search in Openscholar</a></span><b>{num(run.works.length)}</b></li>)}
+                    {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}><button type="button" aria-pressed="false" data-follow={BURUNDI.id}><i class="doi-dot"></i>{BURUNDI.name}</button><span class="links"><a href={`https://${BURUNDI.host}`} rel="noopener">{BURUNDI.host}</a><a href={searchOf(BURUNDI)}>Search in Openscholar</a></span><b>{num(p.burundi)}</b></li>}
+                    {p.waiting.map((w) => <li class="wait"><span class="name"><i class="doi-dot hollow"></i><span class="doi-whole">{w.name}</span><span class="doi-tag">pending</span></span><span class="links"><a href={`https://${w.host}`} rel="noopener">{w.host}</a></span><b>{num(w.count)}</b></li>)}
                   </ul>
                   <DoiWorks works={[...p.latest, ...p.listed.filter((work) => work.event), ...p.listed.filter((work) => !work.event)]} />
                 </div>
@@ -170,13 +170,15 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   /* What opens is cut off at its box while it grows (global.css): room there for a focus ring. */
   .row details::details-content { margin-inline: -8px; padding-inline: 8px; }
   @media (prefers-reduced-motion: reduce) { .row details::details-content { transition: none; } }
-  /* The names' column is the titles' first (--col), so where an organisation's works live starts on the titles' second. */
+  /* The names' column is the titles' first (--col), so where an organisation's works live starts on the titles' second,
+     and its search in Openscholar stands beside that. */
   .who { display: grid; grid-template-columns: var(--col) minmax(0, 1fr) max-content; column-gap: 32px; margin: 0; padding: 0; list-style: none; }
   .who li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 32px; transition: opacity .25s var(--ease); } .who li > * { grid-row: 1; }
   /* A name that follows its organisation is the control the page's key draws: its dot and its name. */
   .who :is(button, .name) { grid-column: 1; display: flex; align-items: center; justify-self: start; gap: 8px; height: 32px; border-radius: 4px; font: 400 var(--doi-t2) / 20px var(--sans); color: var(--doi-2); white-space: nowrap; }
   .who button { transition: color .25s var(--ease); } .who button[aria-pressed="true"] { color: var(--doi-1); }
-  .who a { grid-column: 2; justify-self: start; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); transition: color .25s var(--ease); }
+  .who .links { grid-column: 2; display: flex; align-items: center; justify-self: start; gap: 24px; min-width: 0; white-space: nowrap; }
+  .who a { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); transition: color .25s var(--ease); }
   .who b { grid-column: 3; justify-self: end; padding-right: var(--end); font-weight: 500; font-size: var(--doi-t2); line-height: 20px; color: var(--doi-1); font-variant-numeric: tabular-nums; }
   /* What is pending is not in the row's count, and is as quiet as its hollow dots. */
   .who li.wait b { font-weight: 400; color: var(--doi-2); }
@@ -205,7 +207,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   .tip { --m: min(12px, var(--doi-edge)); position: fixed; left: 0; top: 0; z-index: 3; width: max-content; width: calc-size(max-content, round(up, size, 1px)); max-width: min(380px, calc(100vw - 2 * var(--m))); padding: 4px 16px; border-radius: 14px; background: #10141f; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 4px 8px -4px rgb(0 0 0 / .8); translate: clamp(var(--m), var(--x, 0px), calc(100vw - 100% - var(--m))) var(--y, 0px); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility .25s; }
   .tip:global(.on) { opacity: 1; visibility: visible; } .tip:global(.tap) { pointer-events: auto; }
   .tip :global(.works) { display: block; } .tip :global(.works li) { border: 0; opacity: 1; }
-  .tip .who { grid-template-columns: max-content max-content; column-gap: 16px; padding-block: 8px; } .tip .who li { min-height: 28px; opacity: 1; } .tip .who a { display: none; }
+  .tip .who { grid-template-columns: max-content max-content; column-gap: 16px; padding-block: 8px; } .tip .who li { min-height: 28px; opacity: 1; } .tip .who .links { display: none; }
   .tip .who :is(button, .name) { height: 28px; color: var(--doi-1); } .tip .who b { grid-column: 2; padding-right: 0; } .tip .who .doi-dot { opacity: 1; }
 
   /* Everything is where it will stay from the first paint. A row's dots land left to right along it, once, as it
@@ -243,7 +245,10 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
     .blk { --cell: 6px; --dot: 4px; grid-area: 2 / 1 / auto / -1; }
   }
   /* Narrow: where an organisation's works live is left to its titles. */
-  @media (max-width: 700px) { .rec { --col: max-content; --cols: minmax(0, 1fr); } .who a { display: none; } }
+  /* Under 900px the two links no longer fit side by side before the count: the search stays, and where the works
+     live gives way to it. */
+  @media (max-width: 899px) { .who .links a:first-child:not(:only-child) { display: none; } }
+  @media (max-width: 700px) { .rec { --col: max-content; --cols: minmax(0, 1fr); } .who .links { display: none; } }
   /* A browser that cannot round a length keeps the plain columns. */
   @supports not (width: round(1px, 1px)) {
     .ledger { --trk: calc(var(--w) - var(--lab) - 2 * var(--gut) - var(--tot) - var(--end)); }

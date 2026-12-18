@@ -3,6 +3,9 @@
 // writes it, decides which organisation a DOI belongs to, and says what it leaves out.
 import SNAPSHOT from "./doi-activity.json";
 import { AFEW } from "./afew.mjs";
+import { ORGS, PREFIX, UB } from "./doi-orgs.mjs";
+import { APP } from "./site.mjs";
+export { ORGS, PREFIX };
 
 const DAY = 864e5;
 export const utc = (iso) => Date.parse(`${iso}T00:00:00Z`);
@@ -10,24 +13,17 @@ const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const num = (n) => n.toLocaleString("en-GB");
 export const names = ({ by, more }) => by.join(", ") + (more ? ` and ${more} more` : "");
 
-export const AS_OF = SNAPSHOT.asOf, SINCE = SNAPSHOT.since, PREFIX = "10.53832";
+export const AS_OF = SNAPSHOT.asOf, SINCE = SNAPSHOT.since;
 // Counted by month until then, and by week, Monday to Sunday, from then on.
 export const WEEKS_FROM = "2026-11-30";
 
-// Who registers under our prefix, in the order their parts of a bar stand, which never changes. The colours are the
-// site's, in an order that keeps neighbours apart for people who see colour differently, and every bar names its
-// parts beside it. `host` is where the organisation's registered works open.
-export const ORGS = [
-  { id: "eth", name: "EdTech Hub", host: "docs.edtechhub.org", color: "#34d399" },
-  { id: "fund", name: "Evidence Fund", host: "evidencefund.com", color: "#38bdf8" },
-  { id: "ud", name: "Unlocking Data", host: "docs.unlockingdata.africa", color: "#a3e635" },
-  { id: "ek", name: "eKitabu", host: "evidence.ekitabu.com", color: "#fb7185" },
-  { id: "ode", name: "Open Development & Education", host: "docs.opendeved.net", color: "#3b82f6" },
-  { id: "os", name: "Openscholar Reports", host: "discover.openscholar.ai", color: "#ff9d36" },
-  { id: "be2", name: "Building Evidence in Education", host: "building-evidence-in-education.org", color: "#2dd4bf" },
-];
-// It registers under a prefix of its own, thousands at a time, so it is never drawn on the others' scale.
-export const BURUNDI = { id: "ub", name: "University of Burundi", host: "repository.ub.edu.bi", color: "#fde047", ...SNAPSHOT.burundi };
+// Who registers under our prefix is doi-orgs.mjs's to say. The University of Burundi registers under its own.
+export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };
+// An organisation's works in Openscholar's search: the DOIs that start as its own do, and under our prefix, where a
+// series is older than this page, only those OpenAlex indexed since the page's first day. Search reads a DOI's
+// start from OpenAlex, which lists a work days after Crossref does and a few much later, so its count can be one or
+// two under the page's. It also lists what the snapshot leaves out.
+export const searchOf = (org) => `${APP}/results?doi=${org.prefix ? `${org.prefix}/` : `${PREFIX}/${org.series[0]}&xf=${SINCE}`}`;
 // Submitted to Openscholar Reports and not registered yet, so Crossref doesn't know them: counted from the
 // submissions themselves, by hand, on the snapshot's date.
 export const WAITING = [{ id: "ebase", name: "eBASE Africa", host: "ebaseafrica.org", count: 11, from: "2026-12-16", to: "2026-12-17" }];
