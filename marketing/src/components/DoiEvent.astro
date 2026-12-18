@@ -19,7 +19,7 @@ const [from, to, top] = SUBJECT[e.art];
 // back, so every title's ink starts on the words' edge.
 const LEAD = { P: 83, U: 78, 5: 57 };
 ---
-<div class="ev-cell"><article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in="edge">
+<div class="ev-cell"><i class="doi-node ev-node" aria-hidden="true"></i><article class="panel ev" id={e.id} data-org={e.org} style={`--bg:${e.bg};--x0:${from}%;--x1:${to}%;--y0:${top}%;--nib:${(LEAD[said.title[0]] ?? 70) / 1000}em`} data-in="edge">
   <img class="ev-art" src={`/img/art-${e.art}.avif`} srcset={`/img/art-${e.art}-960.avif 960w, /img/art-${e.art}.avif 1672w`} sizes="(max-width: 700px) 528px, 960px" width="1672" height="557" loading="lazy" decoding="async" alt="" />
   <p class:list={["ev-when", brief(e.from, e.to)[0] === "1" && "doi-one"]}>{brief(e.from, e.to)}</p>
   <h3>{said.title}</h3>
@@ -33,7 +33,11 @@ const LEAD = { P: 83, U: 78, 5: 57 };
 <style>
   /* The room a panel is given (.evs, DoiRoll.astro, which also says how far in its words start: --inset). `--h` is
      how tall it stands at least, and its picture with it. */
-  .ev-cell { display: grid; container-type: inline-size; }
+  .ev-cell { position: relative; display: grid; container-type: inline-size; }
+  /* Its node on the timeline's rail, which runs down its side: on the panel's very edge, level with its days. */
+  .ev-node { left: 0; top: 42px; }
+  /* Once the rail's light has reached it the panel catches that light along the side it hangs by. */
+  .ev { transition: box-shadow .6s var(--ease); } .ev-cell:has(> .ev-node:global(.on)) > .ev { box-shadow: inset 44px 0 48px -44px rgb(255 200 130 / .3); }
   .ev { --h: 248px; display: grid; grid-template: auto auto auto 1fr auto / minmax(0, 1fr); justify-items: start; min-height: var(--h); padding: 32px var(--inset); scroll-margin-top: 104px; }
   /* The subject alone: the picture fades to nothing a little way off it on every side but the one it stands on. */
   .ev-art { --mask: linear-gradient(90deg, transparent calc(var(--x0) - 5%), #000 calc(var(--x0) + 3%), #000 calc(var(--x1) - 2%), transparent calc(var(--x1) + 3%)), linear-gradient(transparent calc(var(--y0) - 8%), #000 calc(var(--y0) + 2%), #000 80%, transparent); position: absolute; top: 0; right: 0; z-index: -1; width: auto; max-width: none; height: var(--h); -webkit-mask-image: var(--mask); -webkit-mask-composite: source-in; mask-image: var(--mask); mask-composite: intersect; }
@@ -55,7 +59,7 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   @media (hover: hover) { .ev-link:hover :global(svg) { transform: translateX(3px); } }
 
   /* It is there from the start and only fades in, as soon as it is on screen, as the rows do: nothing on this page moves once it is drawn. One the keyboard is in is shown at once. */
-  :global(.js) .ev[data-in] { transform: none; transition: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease); }
+  :global(.js) .ev[data-in] { transform: none; transition: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease), box-shadow .6s var(--ease); }
   :global(.js) .ev[data-in]:focus-within { opacity: 1; }
 
   /* Narrower: the same panel, a little taller, its title on two lines and its two controls one over the other, clear
@@ -64,11 +68,12 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   /* Beside others, or on a phone: the picture stands over the words, as tall as shows its subject whole, and the
      controls stand one over the other on the panel's foot. */
   @container (max-width: 700px) {
-    .ev { --h: 440px; --art: 176px; grid-template-rows: auto auto auto auto 1fr auto; padding-block: 0 24px; }
+    .ev, .ev-node { --art: 176px; } .ev-node { top: calc(var(--art) + 18px); }
+    .ev { --h: 440px; grid-template-rows: auto auto auto auto 1fr auto; padding-block: 0 24px; }
     .ev h3 { font-size: 26px; }
     .ev-art { position: static; justify-self: end; height: var(--art); margin: 0 calc(var(--inset) * -1) 8px 0; }
     .ev h3, .ev-fact { max-width: none; } .ev-acts { grid-row: 6; margin-top: 16px; }
   }
   /* On a phone they stand one over another, so each is no taller than what it says, under a lower picture. */
-  @media (max-width: 699px) { .ev { --h: 0px; --art: 128px; } }
+  @media (max-width: 699px) { .ev { --h: 0px; } .ev, .ev-node { --art: 128px; } }
 </style>

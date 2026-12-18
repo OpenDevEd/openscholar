@@ -12,6 +12,12 @@
      lands with exactly this much of the figure's section off the top of the window (DoiRoll.astro). */
   --doi-foot: 48px;
 }
+/* A node on the timeline's rail (DoiRoll.astro): a row's, a year's larger one, a panel's. It is unlit until the rail's
+   light has passed it (scripts/doi-rail.ts, .on), and keeps the night around it so the rail stops short of it. */
+.doi-node { position: absolute; z-index: 2; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: var(--night); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .45), 0 0 0 4px var(--night); pointer-events: none; transition: box-shadow .5s var(--ease), background-color .5s var(--ease); }
+.doi-node.year, .doi-node.ev-node { width: 12px; height: 12px; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5), 0 0 0 5px var(--night); }
+.doi-node.on { background: #ffd68c; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 4px var(--night), 0 0 14px 3px rgb(255 190 110 / .5); }
+.doi-node:is(.year, .ev-node).on { box-shadow: inset 0 0 0 2px #fff, 0 0 0 5px var(--night), 0 0 18px 4px rgb(255 190 110 / .55); }
 /* A browser that cannot round a length keeps the plain edges. */
 @supports not (width: round(1px, 1px)) { :root { --doi-edge: calc(max(0px, 50vw - 640px) + var(--gap)); --doi-words: calc(max(0px, 50vw - 640px) + var(--gap) + var(--pad)); } }
 /* An organisation's mark beside its name: the dot a DOI is drawn as in the page's figure. --c is its colour. */

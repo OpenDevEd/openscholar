@@ -1,11 +1,11 @@
 // The timeline's rail (DoiRoll.astro, .spine): a line down the rows that is lit as far as the page has been read, to
-// six tenths of the way down the window, with a light at its end. A row's node lights once the light has passed it.
+// six tenths of the way down the window, with a light at its end. A row's node, and a panel's, lights once the light has passed it (.doi-node, doi.css).
 // Where the page is scrolled to is the outside system here: it is read once a frame, and the nodes' places only when
 // the timeline's size changes.
 export function rail(ledger: HTMLElement) {
   const spine = ledger.querySelector<HTMLElement>(".spine");
   if (!spine) return;
-  const nodes = [...ledger.querySelectorAll<HTMLElement>(".node")];
+  const nodes = [...ledger.querySelectorAll<HTMLElement>(".doi-node")];
   let frame = 0, top = 0, height = 0, at: number[] = [];
   const light = () => {
     frame = 0;
