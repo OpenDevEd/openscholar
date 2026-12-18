@@ -30,7 +30,7 @@ const before = await shown();
 if (before === null) throw new Error(`${SITE}/publithons/ did not answer, so nothing says whether it is behind.`);
 if (before === now) { console.log(`${SITE}/publithons/ shows what Crossref and Openscholar say now (${now}): nothing to deploy.`); process.exit(0); }
 
-const asked = await fetch(`${COOLIFY_URL}/api/v1/deploy?uuid=${COOLIFY_MARKETING_APP}&force=true`, { headers: { Authorization: `Bearer ${COOLIFY_TOKEN}` }, signal: AbortSignal.timeout(60_000) });
+const asked = await fetch(`${COOLIFY_URL}/api/v1/deploy?uuid=${COOLIFY_MARKETING_APP}&force=true`, { method: "POST", headers: { Authorization: `Bearer ${COOLIFY_TOKEN}` }, signal: AbortSignal.timeout(60_000) });
 const answer = await asked.json().catch(() => ({})), deployment = answer.deployments?.[0];
 // Coolify answers 200 to a token that may not deploy, with its reason and no deployment.
 if (!asked.ok || !deployment?.deployment_uuid) throw new Error(`Coolify did not start a deployment (${asked.status}): ${deployment?.message ?? answer.message ?? "no reason given"}`);
