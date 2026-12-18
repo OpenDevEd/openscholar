@@ -5277,6 +5277,7 @@
       "writing": "Inaandika",
       "count": "Inahesabu makala kwa {by}",
       "countIn": "Inahesabu makala kwa {by} kuanzia {from} hadi {to}",
+      "countInYear": "Inahesabu makala kwa {by} za mwaka {year}",
       "cited": "Inasoma makala zilizonukuliwa zaidi",
       "newest": "Inasoma makala mpya zaidi",
       "relevance": "Inasoma yanayolingana zaidi"
@@ -5303,9 +5304,11 @@
     "chart": {
       "perYear": "Makala kwa mwaka",
       "perYearIn": "Makala kwa mwaka kuanzia {from} hadi {to}",
+      "perYearInYear": "Makala za mwaka {year}",
       "change": "Mabadiliko ukilinganisha na mwaka uliotangulia",
       "share": "Sehemu ya makala kwa {by}",
       "shareIn": "Sehemu ya makala kwa {by} kuanzia {from} hadi {to}",
+      "shareInYear": "Sehemu ya makala kwa {by} za mwaka {year}",
       "freeToRead": "Bure kusoma",
       "notFree": "Si bure"
     },

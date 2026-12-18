@@ -5277,6 +5277,7 @@
       "writing": "Skryf",
       "count": "Tel artikels volgens {by}",
       "countIn": "Tel artikels volgens {by} in {from}–{to}",
+      "countInYear": "Tel artikels volgens {by} in {year}",
       "cited": "Lees die meeste aangehaalde artikels",
       "newest": "Lees die nuutste artikels",
       "relevance": "Lees die naaste passings"
@@ -5303,9 +5304,11 @@
     "chart": {
       "perYear": "Artikels per jaar",
       "perYearIn": "Artikels per jaar in {from}–{to}",
+      "perYearInYear": "Artikels in {year}",
       "change": "Verandering teenoor die vorige jaar",
       "share": "Aandeel van artikels volgens {by}",
       "shareIn": "Aandeel van artikels volgens {by} in {from}–{to}",
+      "shareInYear": "Aandeel van artikels volgens {by} in {year}",
       "freeToRead": "Gratis om te lees",
       "notFree": "Nie gratis nie"
     },
