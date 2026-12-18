@@ -53,10 +53,10 @@ describe("signed-out overviews", () => {
     expect((await claim()).kind).toBe("off");
   });
 
-  it("writes none for a search written in OQL or filtered by ratings, which a visitor's overview can't count", async () => {
+  it("writes one for a search written in OQL, and none for one filtered by ratings, which a visitor's overview can't count", async () => {
     const { prepare } = await setup();
     expect((await prepare("q=peer+tutoring")) as { request: { filter: string } }).toMatchObject({ request: { filter: expect.stringContaining("search:peer tutoring") } });
-    expect(await prepare("q=title.search:tutoring&field=oql")).toEqual({ reason: "oql" });
+    expect((await prepare("q=title.search:tutoring&field=oql")) as { request: { oql: string } }).toMatchObject({ request: { oql: expect.stringContaining("title.search:tutoring") } });
     expect(await prepare("q=peer+tutoring&rated=true&rmin=3")).toEqual({ reason: "ratings" });
   });
 

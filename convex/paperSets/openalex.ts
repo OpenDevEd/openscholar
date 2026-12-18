@@ -109,7 +109,17 @@ async function refused(response: Response, request: SearchRequest, doing: "retur
   return createError("VALIDATION_ERROR", reason ? `${name} didn't take this search: ${reason.slice(0, REASON_SHOWN)}` : `${name} couldn't ${doing} these papers (${response.status}). Try again in a moment.`);
 }
 
-/** One page of the search, by number or cursor. An OQL search goes in a POST body: it outgrows the URL limit. */
+/**
+ * How an OQL search is sent, alone or with `more` after it: in a POST body, since it outgrows the URL limit. Our index is
+ * strict about how a query is written, and is sent none of the sidebar's filters it can't serve.
+ */
+function posted(request: SearchRequest & { oql: string }, more = "") {
+  const source = sourceOf(request);
+  const oql = source === "openscholar" ? oqlForOwnIndex(servedOql(request.oql, source)) : request.oql;
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oql: `${oql}${more}` }) };
+}
+
+/** One page of the search, by number or cursor. */
 async function readPage<Work>(given: SearchRequest, at: Page, select: string, size = PAGE_SIZE): Promise<{ works: Work[]; nextCursor: string | null; total: number }> {
   const request = await readable(given);
   const parameters = {
@@ -126,7 +136,7 @@ async function readPage<Work>(given: SearchRequest, at: Page, select: string, si
   try {
     response = await openAlexFetch(url, {
       timeoutMs: PAGE_TIMEOUT_MS,
-      ...(request.oql ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oql: source === "openscholar" ? oqlForOwnIndex(servedOql(request.oql, source)) : request.oql }) } : {}),
+      ...(request.oql ? posted({ ...request, oql: request.oql }) : {}),
     });
   } catch (error) {
     console.error(`[paperSets] ${SEARCH_SOURCE_NAMES[source]} page ${JSON.stringify(at)} didn't answer`, error);
@@ -340,17 +350,19 @@ export async function readNames(entity: LookupEntity, ids: readonly string[], sp
 /**
  * How many works the search has, divided by one of OpenAlex's groupings, as it counts them:
  * up to 200 groups, the largest first. One request, counted against the acting person's
- * allowance. An OQL search isn't a request OpenAlex groups.
+ * allowance. An OQL search is counted by the grouping written after it (`group by`), which OpenAlex and our index both
+ * answer as they answer the request's own `group_by`; neither groups a sample, and says so.
  */
 export async function groupSearch(given: SearchRequest, by: string, spend: (pages: number) => Promise<boolean>): Promise<{ total: number; groups: Array<{ key: string; name: string; count: number }> }> {
   const source = sourceOf(given);
   contact(source);
-  if (given.oql) throw createError("VALIDATION_ERROR", "A search written in OQL can't be counted by group.");
   if (!(await spend(1))) throw limited();
   const request = await readable(given);
   let response: Response;
   try {
-    response = await openAlexFetch(searchUrl(source, "works", { ...asked(request), group_by: by, "per-page": String(PAGE_SIZE) }), { timeoutMs: PAGE_TIMEOUT_MS });
+    response = request.oql
+      ? await openAlexFetch(searchUrl(source, "", { "per-page": String(PAGE_SIZE) }), { timeoutMs: PAGE_TIMEOUT_MS, ...posted({ ...request, oql: request.oql }, ` group by ${by}`) })
+      : await openAlexFetch(searchUrl(source, "works", { ...asked(request), group_by: by, "per-page": String(PAGE_SIZE) }), { timeoutMs: PAGE_TIMEOUT_MS });
   } catch (error) {
     console.error(`[paperSets] ${SEARCH_SOURCE_NAMES[source]} count by ${by} didn't answer`, error);
     throw createError("VALIDATION_ERROR", `${SEARCH_SOURCE_NAMES[source]} didn't count these papers in time. Try again in a moment.`);

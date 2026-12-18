@@ -38,7 +38,7 @@ const perUtcDay = (perDay: number) => ({ kind: "fixed window" as const, rate: pe
 /** The OpenAlex request a visitor's search makes, from its address, or why it has no overview, as ./overviews.ts decides it. */
 export const prepare = internalQuery({
   args: { params: v.string() },
-  returns: v.union(v.object({ request: searchRequestValidator }), v.object({ reason: v.union(v.literal("oql"), v.literal("ratings")) })),
+  returns: v.union(v.object({ request: searchRequestValidator }), v.object({ reason: v.union(v.literal("ungrouped"), v.literal("ratings")) })),
   handler: async (ctx, { params: address }) => {
     const params = parseSearchParamsFromUrl(new URLSearchParams(address));
     // A visitor's ratings stay in their browser, where no count can read them.
@@ -46,7 +46,7 @@ export const prepare = internalQuery({
     // A visitor has no shortcuts of their own to expand.
     const filters = paramsToBucketSearchFilters(params, { expand: (query) => ({ expandedQuery: query, warnings: [] }) });
     const request = filters && { ...filters.openAlexQuery, source: await requestSource(ctx, filters.openAlexQuery) };
-    if (!request || request.oql || (request.source === "openscholar" && (request.semantic || request.similarTo))) return { reason: "oql" as const };
+    if (!request || (request.source === "openscholar" && (request.semantic || request.similarTo))) return { reason: "ungrouped" as const };
     return { request };
   },
 });

@@ -235,7 +235,7 @@ function Card({ scope, view, searchId, total }: { scope: Scope; view: View; sear
         {view.collapsed || (!shown && !showing) ? null : (
           <div className="px-4 pb-4">
             {shown && !shown.available ? (
-              <p className="text-sm text-muted-foreground">{t(shown.reason === "ratings" ? "unavailable.ratings" : "unavailable.oql")}</p>
+              <p className="text-sm text-muted-foreground">{t(shown.reason === "ratings" ? "unavailable.ratings" : "unavailable.search")}</p>
             ) : overview?.status === "failed" ? (
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 <span className="flex-1">{t(`failed.${overview.error ?? "failed"}`)}</span>
@@ -571,7 +571,7 @@ export function SignedOutOverview({ params }: { params: string }) {
             {/* Turnstile's widget, out of sight unless Cloudflare needs the visitor to click. */}
             <div ref={slot} />
             {run && "unavailable" in run ? (
-              <p className="text-sm text-muted-foreground">{t(run.unavailable === "ratings" ? "unavailable.ratings" : "unavailable.oql")}</p>
+              <p className="text-sm text-muted-foreground">{t(run.unavailable === "ratings" ? "unavailable.ratings" : "unavailable.search")}</p>
             ) : overview?.status === "failed" ? (
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 <span className="flex-1">{t(run && "because" in run && run.because === "verify" ? "failed.verify" : "failed.failed")}</span>

@@ -5336,7 +5336,7 @@
     },
     "tryAgain": "Try again",
     "unavailable": {
-      "oql": "An overview isn't available for a search written in OQL.",
+      "search": "An overview isn't available for this search.",
       "ratings": "An overview reads the whole search, so none is written while the results are filtered by your ratings."
     },
     "dialog": {
