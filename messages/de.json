@@ -5337,7 +5337,7 @@
     },
     "tryAgain": "Erneut versuchen",
     "unavailable": {
-      "oql": "Für eine in OQL geschriebene Suche gibt es keine Übersicht.",
+      "search": "Für diese Suche gibt es keine Übersicht.",
       "ratings": "Ein Überblick liest die gesamte Suche. Solange die Ergebnisse nach Ihren Bewertungen gefiltert sind, wird keiner geschrieben."
     },
     "dialog": {

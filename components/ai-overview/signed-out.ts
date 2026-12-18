@@ -11,7 +11,7 @@ import { TurnstileCancelled } from "./turnstile";
 
 type Overview = NonNullable<FunctionReturnType<typeof api.research.overviews.get>["overview"]>;
 /** A run as the card shows it: an overview, or why a search has none. */
-export type SignedOutRun = Overview | { unavailable: "oql" | "ratings" };
+export type SignedOutRun = Overview | { unavailable: "ungrouped" | "ratings" };
 /** Why a visitor's overview failed: it couldn't be written, or Turnstile couldn't tell they're a person. */
 export type FailedBecause = "failed" | "verify";
 
@@ -86,7 +86,7 @@ export async function ensureSignedOut(key: string, request: { params: string; le
           return;
         }
         if (part.off) return void useSignedOutOverviews.setState({ off: true });
-        if (part.unavailable === "oql" || part.unavailable === "ratings") return set(key, { unavailable: part.unavailable });
+        if (part.unavailable === "ungrouped" || part.unavailable === "ratings") return set(key, { unavailable: part.unavailable });
         if (part.verify) return fail("verify");
         if (part.failed || part.signedIn) return fail("failed");
         if (typeof part.step === "string") run = { ...run, step: part.step };

@@ -99,18 +99,21 @@ function digest(text: string) {
 
 /**
  * The search the person reads on its results page, and its OpenAlex request, or why it has no overview: the workspace
- * doesn't have it (a search shared with the person as a guest), it's written in OQL, which OpenAlex doesn't group, or
- * its results are filtered by the person's ratings, which OpenAlex can't count.
+ * doesn't have it (a search shared with the person as a guest), it can't be counted by group (`ungrouped`: one by
+ * meaning or by similar papers on our index, or a query no index can read), or its results are filtered by the person's
+ * ratings, which OpenAlex can't count.
  */
 async function searchFor(ctx: QueryCtx, actor: Pick<Acting, "workspaceId" | "userId">, searchId: string) {
   const row = await findSearch(ctx, actor.workspaceId, searchId);
   if (!row) return { reason: "missing" as const };
   const { request, ratingRange } = await requestOf(ctx, actor, currentSearch(row.data), row.revision);
   // Our index can't group a search by meaning, and an overview is built on those counts.
-  if (!request || request.oql || (request.source === "openscholar" && (request.semantic || request.similarTo))) return { reason: "oql" as const };
+  if (!request || (request.source === "openscholar" && (request.semantic || request.similarTo))) return { reason: "ungrouped" as const };
   if (ratingRange) return { reason: "ratings" as const };
-  // An overview written from one source isn't the same search's on another. OpenAlex's keep the keys they were stored by.
-  return { request, key: digest(JSON.stringify([request.search ?? request.semantic ?? "", request.filter ?? "", ...(request.source === "openscholar" ? [request.source] : [])])) };
+  // An overview written from one source isn't the same search's on another, and a query in OQL is all of its request.
+  // What was stored before either was told apart keeps its key.
+  const told = [...(request.source === "openscholar" ? [request.source] : []), ...(request.oql ? [{ oql: request.oql }] : [])];
+  return { request, key: digest(JSON.stringify([request.search ?? request.semantic ?? "", request.filter ?? "", ...told])) };
 }
 
 /** The key an overview is stored by: its lens, and the language it's written in. One in American English keeps the bare lens key. */
@@ -168,7 +171,7 @@ export const viewForAssistant = assistantQuery(viewAction);
 export const getAction = defineUserQuery({
   path: "research/overviews:get",
   description:
-    "The AI overview of a search through a lens, in a language (`locale`, American English when left out), by the search's ID as its results page shows it and the lens's ID: its text, with charts as [chart:ID] lines drawing `counts` and papers cited as [words](paper:ID) from `lists`. `status` is running while it's written, then done or failed. Null when none has been written; `available` is false, with its `reason`, for a search this workspace doesn't have, one written in OQL, or one filtered by the person's ratings. research/overviews:ensure writes one.",
+    "The AI overview of a search through a lens, in a language (`locale`, American English when left out), by the search's ID as its results page shows it and the lens's ID: its text, with charts as [chart:ID] lines drawing `counts` and papers cited as [words](paper:ID) from `lists`. `status` is running while it's written, then done or failed. Null when none has been written; `available` is false, with its `reason`, for a search this workspace doesn't have, one searched by meaning or by similar papers, or one filtered by the person's ratings. research/overviews:ensure writes one.",
   args: { searchId: v.string(), lens: v.string(), locale: v.optional(localeValidator) },
   returns: overviewShownValidator,
   run: async (ctx, actor, { searchId, lens, locale }) => {
@@ -191,7 +194,7 @@ const ensured = v.union(v.literal("written"), v.literal("writing"), v.literal("s
 export const ensureAction = defineUserMutation({
   path: "research/overviews:ensure",
   description:
-    "Has the AI overview of a search through a lens written, in the page's language (`locale`, American English when left out), if it isn't yet: `written` or `writing` when it is, `started` when this starts it. Free while the plan's overviews a day last; past them, or on a plan without them, it's `ask` unless `pay` is true, which pays for it in credits, up to 20 a day (`limit` past that). `again` writes it anew, as Write again does. `unavailable` for a search written in OQL or filtered by the person's ratings. Read it with research/overviews:get.",
+    "Has the AI overview of a search through a lens written, in the page's language (`locale`, American English when left out), if it isn't yet: `written` or `writing` when it is, `started` when this starts it. Free while the plan's overviews a day last; past them, or on a plan without them, it's `ask` unless `pay` is true, which pays for it in credits, up to 20 a day (`limit` past that). `again` writes it anew, as Write again does. `unavailable` for a search by meaning or by similar papers, or one filtered by the person's ratings. Read it with research/overviews:get.",
   args: { searchId: v.string(), lens: v.string(), locale: v.optional(localeValidator), pay: v.optional(v.boolean()), again: v.optional(v.boolean()) },
   returns: ensured,
   spendsCredits: true,

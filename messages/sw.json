@@ -5337,7 +5337,7 @@
     },
     "tryAgain": "Jaribu tena",
     "unavailable": {
-      "oql": "Muhtasari haupatikani kwa utafutaji ulioandikwa kwa OQL.",
+      "search": "Muhtasari haupatikani kwa utafutaji huu.",
       "ratings": "Muhtasari husoma utafutaji wote, kwa hivyo hakuna unaoandikwa matokeo yanapochujwa kwa ukadiriaji wako."
     },
     "dialog": {

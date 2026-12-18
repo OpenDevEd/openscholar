@@ -5336,7 +5336,7 @@
     },
     "tryAgain": "Réessayer",
     "unavailable": {
-      "oql": "Aucune synthèse n'est disponible pour une recherche écrite en OQL.",
+      "search": "Aucune synthèse n'est disponible pour cette recherche.",
       "ratings": "Un aperçu lit toute la recherche, il n'est donc pas rédigé tant que les résultats sont filtrés par vos notes."
     },
     "dialog": {

@@ -51,6 +51,9 @@ function oqlClauses(filter: object): string[] {
   });
 }
 
+/** Whether an OQL query searches text, and so has an order by relevance: a search clause (`has`) or one by meaning. */
+export const oqlSearchesText = (oql: string) => /\b(has|is similar to)\b/i.test(oql);
+
 /** One OQL query from the typed query and the sidebar's filters. */
 export function worksOql(query: string, filter: object = {}): string {
   return joinOql(query, oqlClauses(filter));
