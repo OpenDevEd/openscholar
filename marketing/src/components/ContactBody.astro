@@ -3,6 +3,7 @@
 import Faq from "./Faq.astro";
 import Arrow from "./Arrow.astro";
 import Art from "./Art.astro";
+import Close from "./Close.astro";
 import Icon from "./Icon.astro";
 import { APP, TURNSTILE_SITE_KEY } from "../data/site.mjs";
 // The Southern plan's countries: UNCTAD's developing economies (Africa, Latin America and the Caribbean, Asia without
@@ -93,7 +94,7 @@ const faq = [
   </section>
 
   <Faq items={faq} title="Before you write" />
-  <section class="bleed close"><Art name="close-rose" pos="50% 100%" /><h2>Or start on your own</h2><a class="btn" href={APP}>Get started<Arrow /></a></section>
+  <Close title="Or start on your own" art="close-rose"><a slot="action" class="btn" href={APP}>Get started<Arrow /></a></Close>
 
 <script>
   import { loadTurnstile } from "../scripts/turnstile";
@@ -381,7 +382,6 @@ const faq = [
   .cap-btn { flex: none; height: 34px; padding-inline: 12px; margin-left: 6px; border: 0; border-radius: 10px; background: #fff; color: var(--ink); font: 500 14px/1 var(--sans); cursor: pointer; transition: background-color .15s var(--ease); } .cap-btn:hover { background: #ffe8d2; }
   .swap { display: grid; overflow: hidden; height: 18px; } .swap > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 6px; transition: transform .3s var(--ease), opacity .3s var(--ease); } .swap .b { transform: translateY(100%); opacity: 0; color: #15803d; } .cap-btn.ok .a { transform: translateY(-100%); opacity: 0; } .cap-btn.ok .b { transform: none; opacity: 1; }
 
-  .close { background: var(--night); display: grid; justify-items: center; align-content: start; gap: 24px; padding: clamp(64px, 8vw, 112px) var(--pad) max(160px, 28vw); text-align: center; } .close > :global(.art) { -webkit-mask-image: linear-gradient(transparent 30%, #000 52%); mask-image: linear-gradient(transparent 30%, #000 52%); } .close h2 { font-size: clamp(38px, 6.4vw, 92px); line-height: 1; letter-spacing: -.03em; }
 
   @media (max-width: 1100px) { .tile em { display: none; } }
   @media (max-width: 900px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .em { aspect-ratio: 1.9; } .em img { width: 80px; } }

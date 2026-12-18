@@ -9,7 +9,7 @@ import { fetchOqlWorks } from "../openalex/oql-works";
 import { fetchWorksPage } from "../openalex/read-works";
 import { worksUrl } from "../openalex/works-url";
 import { worksOql } from "../openalex/oql";
-import { doiStart, paperOfQuery, paperSources, readHeld, servedFilterText, servedOql, sourceForFilters, sourceForId, sourceForRequest } from "./source";
+import { doiHold, doiStart, paperOfQuery, paperSources, readHeld, servedFilterText, servedOql, sourceForFilters, sourceForId, sourceForRequest } from "./source";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -253,5 +253,28 @@ describe("what a DOI starts with, as someone types or pastes it", () => {
 
   it("refuses what no DOI starts with", () => {
     for (const text of ["", "tutoring", "10.5", "edtechhub.1053", "10.53832/two words"]) expect(doiStart(text)).toBeNull();
+  });
+});
+
+describe("how a search is held to DOIs, which decides what its count says", () => {
+  it("is open, a count of at least so many, when only what the DOIs start with is given", () => {
+    expect(doiHold({ doi: "10.71105/", field: "default", q: "" })).toBe("open");
+    expect(doiHold({ field: "oql", q: "doi_starts_with is (10.71105/)" })).toBe("open");
+    // The timeline's link for a week of the University of Burundi's: a list, and everything else under its prefix.
+    expect(doiHold({ field: "oql", q: "doi is (10.53832/be2.0002) or doi_starts_with is (10.71105/)" })).toBe("open");
+    expect(doiHold({ field: "oql", q: "doi_starts_with is (10.53832/) and doi is not (10.53832/be2.0001)" })).toBe("open");
+  });
+
+  it("is listed, a count that cannot pass its list, when the query names the DOIs, even inside a prefix", () => {
+    expect(doiHold({ field: "oql", q: "doi is (10.53832/be2.0002 or 10.53832/be2.0003)" })).toBe("listed");
+    expect(doiHold({ doi: "10.53832/", field: "oql", q: "doi is (10.53832/be2.0002 or 10.53832/be2.0003)" })).toBe("listed");
+    expect(doiHold({ field: "oql", q: "doi_starts_with is (10.53832/) and doi is (10.53832/be2.0002)" })).toBe("listed");
+    expect(doiHold({ field: "oql", q: "doi is (10.53832/be2.0002) and doi_starts_with is (10.53832/)" })).toBe("listed");
+  });
+
+  it("is neither for a search no DOI holds, and for words that only look like OQL", () => {
+    expect(doiHold({ field: "default", q: "peer tutoring" })).toBeNull();
+    expect(doiHold({ field: "default", q: "doi is (10.53832/be2.0002)" })).toBeNull();
+    expect(doiHold({})).toBeNull();
   });
 });

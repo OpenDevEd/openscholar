@@ -1,0 +1,43 @@
+/* /publithons/: the one scale its sections share, so a size, a tone or a mark is never chosen twice. */
+:root {
+  /* Text: what is read, what supports it, what labels it. Rules between things, and a chart's axis. */
+  --doi-1: #fff; --doi-2: rgb(255 255 255 / .76); --doi-3: rgb(255 255 255 / .6);
+  --doi-rule: rgb(255 255 255 / .12); --doi-axis: rgb(255 255 255 / .22);
+  /* Display sizes, then text sizes. Section headings are the site's own h2. */
+  --doi-d1: clamp(40px, 4.6vw, 66px); --doi-d3: clamp(26px, 2.4vw, 34px); --doi-d4: clamp(22px, 2.1vw, 28px); --doi-d5: 20px;
+  --doi-t1: 17px; --doi-t2: 15px; --doi-t3: 13px;
+  /* The page's two edges, on whole pixels at any width: the bar at its head, and its words. */
+  --doi-edge: round(calc(max(0px, 50vw - 640px) + var(--gap)), 1px); --doi-words: round(calc(max(0px, 50vw - 640px) + var(--gap) + var(--pad)), 1px);
+  /* The night under the figure's key. The timeline's heading stands 96px under the key, and a link to the timeline
+     lands with exactly this much of the figure's section off the top of the window (DoiRoll.astro). */
+  --doi-foot: 48px;
+}
+/* A node on the timeline's rail (DoiRoll.astro): a row's, a year's larger one, a panel's. It is unlit until the rail's
+   light has passed it (scripts/doi-rail.ts, .on), and keeps the night around it so the rail stops short of it. */
+.doi-node { position: absolute; z-index: 2; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: var(--night); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .45), 0 0 0 4px var(--night); pointer-events: none; transition: box-shadow .5s var(--ease), background-color .5s var(--ease); }
+.doi-node.year, .doi-node.ev-node { width: 12px; height: 12px; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5), 0 0 0 5px var(--night); }
+.doi-node.on { background: #ffd68c; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 4px var(--night), 0 0 14px 3px rgb(255 190 110 / .5); }
+.doi-node:is(.year, .ev-node).on { box-shadow: inset 0 0 0 2px #fff, 0 0 0 5px var(--night), 0 0 18px 4px rgb(255 190 110 / .55); }
+/* A browser that cannot round a length keeps the plain edges. */
+@supports not (width: round(1px, 1px)) { :root { --doi-edge: calc(max(0px, 50vw - 640px) + var(--gap)); --doi-words: calc(max(0px, 50vw - 640px) + var(--gap) + var(--pad)); } }
+/* An organisation's mark beside its name: the dot a DOI is drawn as in the page's figure. --c is its colour. */
+.doi-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.doi-dot.hollow { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
+/* A box whose width is its words' takes the next whole pixel, where the browser can, so that whatever is drawn at
+   its end (a tag's edge, a control's mark) is drawn on one. */
+.doi-tag, .doi-whole { width: calc-size(max-content, round(up, size, 1px)); }
+/* A label that starts with the figure 1, which keeps more to its left than any other (.09em): taken back, so its
+   ink starts on the edge the label stands on, as every other label's does. */
+.doi-one { margin-left: -.09em; }
+/* The one tag. */
+.doi-tag { display: inline-flex; align-items: center; height: 24px; padding-inline: 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 400 var(--doi-t3)/1 var(--sans); color: #fff; white-space: nowrap; }
+/* The one white control: what opens a list in Openscholar, wherever it stands. 40px tall in a card or a bar, and
+   44px on a panel or under a finger (--h). */
+.doi-go { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: var(--h, 40px); padding-inline: 14px 10px; border-radius: 10px; background: #fff; font: 500 var(--doi-t2)/20px var(--sans); color: var(--ink); white-space: nowrap; transition: background-color .25s var(--ease); }
+.doi-go i, .doi-go svg { display: block; flex: none; width: 16px; height: 16px; } .doi-go svg { transition: transform .25s var(--ease); }
+@media (hover: hover) { .doi-go:hover { background-color: rgb(255 255 255 / .86); } .doi-go:hover svg { transform: translateX(3px); } }
+/* A link down the page glides to its section, as on the home page. */
+@media (prefers-reduced-motion: no-preference) { html:not(.handing) { scroll-behavior: smooth; } }
+/* The page's white shows through the gap between sections (global.css, .strip). Where the last section before the
+   closing one is a night one, the closing section is drawn up to it, so that no white band parts the two. */
+main > .bleed:not(.close):not(:has(~ :not(script, style, .follow, .close))) ~ .close { margin-top: calc(var(--gap) * -1); }

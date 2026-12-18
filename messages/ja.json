@@ -1194,6 +1194,12 @@
     "noAccess": "この抽出ジョブにアクセスする権限がありません"
   },
   "searchCommand": {
+    "dois": {
+      "note": "最近登録されたDOIは、まだ表示されないことがあります。",
+      "title": "DOIの件数が異なる理由",
+      "why": "DOIはまずCrossrefなどの登録機関に登録されます。OpenscholarはOpenAlexのインデックスから論文を探しますが、新しいDOIがそこに届くのは後になります。通常は数日以内、場合によってはそれ以上かかります。",
+      "so": "そのため、DOIで検索すると、登録機関にある件数より少なく表示されることがあります。まだ表示されないDOIも、doi.orgでは開けます。"
+    },
     "researchQuestion": "研究質問",
     "keywords": "キーワード",
     "oqlQuery": "OQL クエリ",

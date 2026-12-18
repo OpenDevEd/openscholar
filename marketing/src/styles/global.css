@@ -77,6 +77,11 @@ p { text-wrap: pretty; }
 .btn i { display: grid; place-items: center; width: 36px; height: 36px; color: var(--chipt); flex: none; overflow: hidden; transition: color .2s var(--ease); } .btn i svg { transition: transform .35s var(--ease); } .btn:hover i svg { transform: translateX(3px); }
 .btn:not(.ghost, .line):hover { color: var(--chipt); box-shadow: 0 10px 26px -8px rgb(12 16 28 / .45); } .btn:not(.ghost, .line):hover::before { clip-path: inset(0 round 14px); } .btn:active { transform: translateY(1px); }
 .btn.brand { --face: var(--brand); --text: var(--brand-on); --chip: #fff; --chipt: var(--brand-ink); } .btn.brand:hover { --chip: var(--brand-deep); --chipt: var(--brand-on); }
+/* A plain link onward on a dark ground, beside a button or alone: its words, and an arrow that steps forward under
+   the pointer. The one copy for every page: the publish page's figures, the timeline's hero and its events. */
+.onward { display: inline-flex; align-items: center; gap: 8px; font: 500 15px/20px var(--sans); color: #fff; white-space: nowrap; }
+.onward i, .onward svg { display: block; width: 16px; height: 16px; } .onward i { transition: translate .25s var(--ease); }
+@media (hover: hover) { .onward:hover i { translate: 3px; } }
 .btn.ghost, .btn.line { padding-inline: 20px; } .btn.ghost::before, .btn.line::before { display: none; }
 .btn.ghost { --face: rgb(255 255 255 / .14); --text: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); } .btn.ghost:hover { background: #fff; color: var(--ink); }
 .btn.line { --face: transparent; --text: var(--ink); box-shadow: inset 0 0 0 1px var(--line2); } .btn.line:hover { background: var(--ink); color: #fff; box-shadow: none; }

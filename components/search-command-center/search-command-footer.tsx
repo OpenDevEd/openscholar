@@ -35,6 +35,9 @@ import { useEnhanceSearchQuery } from "@/lib/ai/client/router";
 import { ensureQueryShortcuts, validateAndExpandKeywordsSilently } from "@/lib/keyword-validation-browser";
 import { cn } from "@/lib/utils";
 import { OQL_FIELD } from "@/lib/openalex/oql";
+import { doiHold } from "@/lib/search/source";
+import { HELP_POPOVER, HelpButton } from "@/components/ui/help";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { subtleSpring } from "@/lib/animation-config";
 import { ResultsTranslationControl } from "./components/results-translation-control";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
@@ -96,6 +99,8 @@ export function SearchCommandFooter({
 
   const effectiveQuery = currentQuery || search?.params?.q || "";
   const currentLanguage = search?.params?.lang ?? "";
+  // A search held to DOIs says why its count can be under the registry's, and one held only to what they start with counts at least what it shows.
+  const dois = doiHold({ doi: search?.params?.doi, field: search?.params?.field, q: effectiveQuery });
 
   // Show buttons conditionally
   const showBroadenButton = totalCount < 10 && totalCount >= 0 && effectiveQuery.trim();
@@ -251,12 +256,31 @@ Return a more targeted version of this query.`;
         <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <AnimatedCount
             value={shownCount ?? totalCount}
+            atLeast={dois === "open" && (shownCount ?? totalCount) > 0}
             className="text-lg font-semibold text-foreground"
           />
           <span className="text-muted-foreground">
             {search?.searchedCount ? t("similarPapers.closestOf", { count: format.number(search.searchedCount) }) : t("common.resultWord", { count: shownCount ?? totalCount })}
           </span>
         </div>
+        {/* Why a count of DOIs can be under the registry's: known from the address, so it is there from the first frame. */}
+        {dois && (
+          <p className="text-xs text-pretty text-muted-foreground">
+            {tsc("dois.note")}{" "}
+            <Popover>
+              <PopoverTrigger asChild>
+                <HelpButton aria-label={tsc("dois.title")} className="align-middle" />
+              </PopoverTrigger>
+              <PopoverContent align="start" aria-label={tsc("dois.title")} className={HELP_POPOVER}>
+                <div className="space-y-2 p-4">
+                  <p className="text-sm font-semibold">{tsc("dois.title")}</p>
+                  <p className="text-sm text-pretty text-muted-foreground">{tsc("dois.why")}</p>
+                  <p className="text-sm text-pretty text-muted-foreground">{tsc("dois.so")}</p>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </p>
+        )}
       </div>
 
       {/* On a phone the strip spans the card, its buttons spread across it, so none falls off its edge; in a card under 330px it drops its dividers and the toggle's chevron to fit. */}

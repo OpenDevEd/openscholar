@@ -1195,6 +1195,12 @@
     "noAccess": "Jy het nie toegang tot hierdie ekstraksietaak nie"
   },
   "searchCommand": {
+    "dois": {
+      "note": "Onlangs geregistreerde DOI’s is dalk nog nie gelys nie.",
+      "title": "Waarom ’n telling van DOI’s kan verskil",
+      "why": "’n DOI word eers geregistreer, by Crossref of ’n ander register. Openscholar vind artikels in OpenAlex se indeks, wat ’n nuwe DOI later bereik: gewoonlik binne dae, soms langer.",
+      "so": "Daarom kan ’n soektog volgens DOI minder artikels wys as wat die register bevat. ’n DOI wat nog nie gelys is nie, maak steeds by doi.org oop."
+    },
     "researchQuestion": "Navorsingsvraag",
     "keywords": "Sleutelwoorde",
     "oqlQuery": "OQL-soekopdrag",

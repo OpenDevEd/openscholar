@@ -1,0 +1,28 @@
+---
+// Every DOI registered with us since January 2025: the figure, drawn in that many dots (DoiHero.astro), then the
+// timeline under it (DoiRoll.astro, #timeline), a row of dots for every week from December 2026 and every month before it,
+// with our publithons standing over the weeks they were held in (DoiEvent.astro) and each row opening its list in Openscholar. DoiFollow.astro is the way back from following one organisation. /publithon/ says
+// what a publithon is and how to take part; this page is the record of them. The counts are a snapshot for now
+// (src/data/publithons.mjs). The pictures are generated glass (art/art-prompts.txt).
+import Base from "../../layouts/Base.astro";
+import DoiHero from "../../components/DoiHero.astro";
+import DoiRoll from "../../components/DoiRoll.astro";
+import DoiFollow from "../../components/DoiFollow.astro";
+import "../../styles/doi.css";
+import Arrow from "../../components/Arrow.astro";
+import Close from "../../components/Close.astro";
+import SNAPSHOT from "../../data/doi-activity.json";
+import { digestOf } from "../../data/doi-digest.mjs";
+import { ORGS, PUBLITHONS, TOTAL, num } from "../../data/publithons.mjs";
+// The share image is drawn from the count as the site is built (og-publithons.jpg.js). Its address changes with the
+// count, since the places a link is shared keep an image by its address.
+const og = `/og-publithons.jpg?v=${digestOf(SNAPSHOT)}`;
+---
+<Base og={og} ogAlt={`The number ${num(TOTAL)} written in ${num(TOTAL)} dots, one for each DOI registered with Openscholar`} top="#070b1a" title="A timeline of every DOI registered with Openscholar" description={`Since January 2025, ${ORGS.length + 1} organisations have registered ${num(TOTAL)} DOIs with Openscholar, each a permanent link to a piece of research. See them week by week, with the ${PUBLITHONS} publithons held so far.`}>
+  <DoiHero />
+
+  <DoiRoll />
+  <DoiFollow />
+
+  <Close title="Sponsor the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
+</Base>

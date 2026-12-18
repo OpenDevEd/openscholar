@@ -24,9 +24,10 @@ const PRIVATE_PATHS = [
 
 /**
  * Signed-out readers can cite papers, request an AI overview (#1070) and
- * use the marketing site's contact form and institution lookup.
+ * use the marketing site's contact form and institution lookup, and anyone can read how many reports a few
+ * named organisations have waiting for a DOI (app/api/reports/awaiting).
  */
-const OPEN_INSIDE_PRIVATE = ["/settings/ai", "/api/citations/metadata", "/api/overviews", "/api/contact", "/api/contact/institutions"] as const;
+const OPEN_INSIDE_PRIVATE = ["/settings/ai", "/api/citations/metadata", "/api/overviews", "/api/contact", "/api/contact/institutions", "/api/reports/awaiting"] as const;
 
 function normalizePathname(pathname: string) {
   if (!pathname) return "/";

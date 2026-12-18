@@ -39,6 +39,7 @@ export const NAV = [
     { href: "/publithon/#doi", title: "What a DOI gives your work", text: "A permanent link, cited in one paste", icon: "thread", color: "#38bdf8", field: "night", art: "pub-rise", img: "r-page-laptop-light" },
     { href: "/publithon/#done", title: "The paperwork, done for you", text: "Details read from your PDF, the DOI registered", icon: "check", color: "#7da7e6", field: "steel", art: "pub-paperwork-wide" },
     { href: "/publithon/#sponsor", title: "Sponsor a publithon", text: "Back research on a topic or a region", icon: "globe", color: "#ff9d36", field: "night", art: "pub-world" },
+    { href: "/publithons/", title: "DOIs registered so far", text: "A timeline of every DOI since 2025", icon: "list", color: "#34d399", field: "night", art: "pubs-row" },
   ] },
   { id: "docs", href: "/docs/", label: "Docs" },
 ];
@@ -49,6 +50,7 @@ export const SECTIONS = {
   "/teams/": [["activity", "Activity", "#34d399"], ["shared", "Shared work", "#38bdf8"], ["roles", "Access", "#7da7e6"], ["publish", "Review", "#34d399"]],
   "/about/": [["places", "Places", "#ff9d36"], ["team", "Team", "#38bdf8"], ["research", "Research", "#fbbf24"], ["makers", "Organisations", "#34d399"]],
   "/publithon/": [["publish", "Steps", "#fbbf24"], ["doi", "DOI", "#38bdf8"], ["done", "Done for you", "#7da7e6"], ["ways", "Take part", "#34d399"], ["sponsor", "Sponsor", "#ff9d36"]],
+  "/publithons/": [["timeline", "Timeline", "#fbbf24"]],
 };
 // Pages written for what people search when they need the product. Each links to the others, and the menu and footer link to them.
 export const INTENTS = [

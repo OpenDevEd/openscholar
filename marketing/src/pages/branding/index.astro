@@ -4,7 +4,6 @@ import Arrow from "../../components/Arrow.astro";
 import Icon from "../../components/Icon.astro";
 const title = "Openscholar brand assets: logos, colors and typography";
 const description = "Download Openscholar logos in SVG and PNG, explore our brand colors and Ubuntu typography, and get the brand guidelines PDF.";
-const url = new URL("/branding/", Astro.site).href;
 const colors = [
   { name: "Brand orange", value: "#ED7B15", note: "Actions and highlights", class: "orange", text: "#361307" },
   { name: "Blue", value: "#2563EB", note: "Supporting blue", class: "blue", text: "#fff" },
@@ -16,20 +15,7 @@ const colors = [
   { name: "White", value: "#FFFFFF", note: "Light backgrounds", class: "white", text: "#171717" },
 ];
 ---
-<Base top="#070b1a" title={title} description={description} og="/og-branding.jpg">
-  <Fragment slot="head">
-    <meta property="og:url" content={url} />
-    <meta property="og:type" content="website" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:alt" content="Openscholar brand assets with the globe logo and orange, blue and cream colors" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={new URL("/og-branding.jpg", Astro.site)} />
-    <meta name="twitter:image:alt" content="Openscholar brand assets with the globe logo and orange, blue and cream colors" />
-    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebPage", "@id": `${url}#webpage`, url, name: title, description, inLanguage: "en", about: { "@id": "https://openscholar.ai/#org" } })} />
-  </Fragment>
+<Base top="#070b1a" title={title} description={description} og="/og-branding.jpg" ogAlt="Openscholar brand assets with the globe logo and orange, blue and cream colors">
   <section class="panel bleed brand-hero" aria-labelledby="brand-title">
     <div class="inner brand-hero-content">
     <div class="hero-copy rises">

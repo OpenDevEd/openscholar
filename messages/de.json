@@ -1195,6 +1195,12 @@
     "noAccess": "Sie haben keinen Zugriff auf diesen Extraktionsauftrag"
   },
   "searchCommand": {
+    "dois": {
+      "note": "Kürzlich registrierte DOIs sind möglicherweise noch nicht aufgeführt.",
+      "title": "Warum eine Anzahl von DOIs abweichen kann",
+      "why": "Ein DOI wird zuerst registriert, bei Crossref oder einer anderen Registrierungsstelle. Openscholar findet Artikel im Index von OpenAlex, den ein neuer DOI erst später erreicht: meist innerhalb von Tagen, manchmal später.",
+      "so": "Eine Suche nach DOI kann deshalb weniger Artikel zeigen, als die Registrierungsstelle führt. Ein DOI, der noch nicht aufgeführt ist, lässt sich trotzdem über doi.org öffnen."
+    },
     "researchQuestion": "Forschungsfrage",
     "keywords": "Stichwörter",
     "oqlQuery": "OQL-Abfrage",
