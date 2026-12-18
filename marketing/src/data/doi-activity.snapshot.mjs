@@ -3,15 +3,15 @@
 // The site's image runs it before every build (Dockerfile), so a deploy shows that day's count; when it cannot
 // finish it changes nothing and the build goes on with the snapshot in the repository.
 // Every date is Crossref's `created`, the day a DOI was first deposited, which never moves afterwards.
-// Whose a DOI is, and under which prefix, is doi-orgs.mjs's to say. A DOI in a series nobody there owns is left out
-// and named (`left.unknown`, and a warning): a new organisation is added by hand, never shown unasked.
+// Every DOI under our prefix counts, a trial of the registration as much as a report: the count is the registry's,
+// and a search by DOI in Openscholar finds them all. Whose a DOI is, and under which prefix, is doi-orgs.mjs's to
+// say. A DOI in a series nobody there owns is left out and named (`left.unknown`, and a warning): a new organisation
+// is added by hand, never shown unasked.
 import { readFileSync, writeFileSync } from "node:fs";
 import { PREFIX as OURS, UB, orgOf } from "./doi-orgs.mjs";
 import { APP } from "./site.mjs";
 
 const SINCE = "2025-01-01", BURUNDI = UB.prefix;
-// Not research anybody published: trials of the registration itself, and a placeholder record.
-const TRIALS = [/^opendevedtest\./, /^caitlin-release-verification/, /^be2\.0001$/];
 
 // CROSSREF_API names another place to ask, for trying this against a Crossref that is down or says something else.
 const API = process.env.CROSSREF_API ?? "https://api.crossref.org", FILE = new URL("./doi-activity.json", import.meta.url);
@@ -30,10 +30,9 @@ const people = (work) => (work.author ?? []).map((a) => clean(a.name ?? `${a.giv
 const brief = (work) => { const by = people(work); return { doi: work.DOI, title: clean(work.title?.[0]), date: day(work), by: by.slice(0, 2), more: Math.max(0, by.length - 2) }; };
 
 const ours = (await all(OURS)).sort((a, b) => a.created.timestamp - b.created.timestamp);
-const works = [], firsts = {}, left = { trials: 0, unknown: [] };
+const works = [], firsts = {}, left = { unknown: [] };
 for (const work of ours) {
   const series = work.DOI.slice(OURS.length + 1), recent = day(work) >= SINCE;
-  if (TRIALS.some((rule) => rule.test(series))) { if (recent) left.trials++; continue; }
   const org = orgOf(series);
   if (!org) { if (recent) left.unknown.push(work.DOI); continue; }
   firsts[org] ??= day(work);
@@ -54,7 +53,7 @@ const counted = Object.values(days).reduce((a, n) => a + n, 0), total = first["t
 if (counted !== total) throw new Error(`${BURUNDI}: its days hold ${counted} of ${total}.`);
 
 // A DOI is never taken back, so a count under the last one is Crossref answering in part: nothing is written.
-// FEWER=1 says the fewer are meant, after a trial or a series was taken out here.
+// FEWER=1 says the fewer are meant, after a series was taken out here.
 const last = JSON.parse(readFileSync(FILE, "utf8"));
 if (!process.env.FEWER && (works.length < last.works.length || counted < last.burundi.total)) throw new Error(`Fewer than the last snapshot: ${works.length} and ${counted}, after ${last.works.length} and ${last.burundi.total}.`);
 
@@ -70,7 +69,7 @@ const waiting = told ? { asOf: today, organizations: said.organizations.map((o) 
 
 const out = { asOf: today, source: "Crossref", since: SINCE, left, firsts, works, waiting, burundi: { prefix: BURUNDI, total: counted, days } };
 writeFileSync(FILE, JSON.stringify(out, null, 1) + "\n");
-console.log(`${works.length} under ${OURS} since ${SINCE} (left out: ${left.trials} trials), ${counted} under ${BURUNDI}.`);
+console.log(`${works.length} under ${OURS} since ${SINCE}, ${counted} under ${BURUNDI}.`);
 console.log(told ? `${waiting.organizations.reduce((a, o) => a + o.days.reduce((b, d) => b + d.count, 0), 0)} awaiting a DOI, by Openscholar's count.` : `Openscholar did not say what awaits a DOI: ${kept.organizations.length ? `its count of ${kept.asOf} stands` : "none is shown"}.`);
 // GitHub shows a line that starts this way as a warning on the run (.github/workflows/marketing-refresh.yml).
 if (left.unknown.length) console.log(`::warning::${left.unknown.length} DOI(s) in a series no organisation in doi-orgs.mjs owns, left out of /publithons/: ${left.unknown.join(", ")}`);

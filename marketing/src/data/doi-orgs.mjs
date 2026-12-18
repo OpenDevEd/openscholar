@@ -6,13 +6,15 @@ export const PREFIX = "10.53832";
 // neighbours apart for people who see colour differently, and every bar names its parts beside it. `host` is where
 // the organisation's registered works open. Under our prefix each organisation registers in a series of its own,
 // the part of the DOI before the first full stop (10.53832/edtechhub.1053): `series` lists an organisation's, its
-// own first. One Evidence Fund report was registered in our series before the fund had one.
+// own first. One Evidence Fund report was registered in our series before the fund had one. A DOI registered to try
+// the registration out is a DOI all the same, counted and listed with the rest: ours are the last two series of
+// Open Development & Education.
 export const ORGS = [
   { id: "eth", name: "EdTech Hub", host: "docs.edtechhub.org", color: "#34d399", series: ["edtechhub."] },
   { id: "fund", name: "Evidence Fund", host: "evidencefund.com", color: "#38bdf8", series: ["evidence-fund.", "opendeved.evidence-fund."] },
   { id: "ud", name: "Unlocking Data", host: "docs.unlockingdata.africa", color: "#a3e635", series: ["unlockingdata."] },
   { id: "ek", name: "eKitabu", host: "evidence.ekitabu.com", color: "#fb7185", series: ["ekitabu."] },
-  { id: "ode", name: "Open Development & Education", host: "docs.opendeved.net", color: "#3b82f6", series: ["opendeved."] },
+  { id: "ode", name: "Open Development & Education", host: "docs.opendeved.net", color: "#3b82f6", series: ["opendeved.", "opendevedtest.", "caitlin-release-verification"] },
   { id: "os", name: "Openscholar Reports", host: "discover.openscholar.ai", color: "#ff9d36", series: ["openscholar-reports."] },
   { id: "be2", name: "Building Evidence in Education", host: "building-evidence-in-education.org", color: "#c084fc", series: ["be2."] },
 ];

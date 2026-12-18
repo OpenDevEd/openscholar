@@ -3,16 +3,16 @@
  "source": "Crossref",
  "since": "2025-01-01",
  "left": {
-  "trials": 5
+  "unknown": []
  },
  "firsts": {
   "eth": "2021-09-03",
   "ode": "2021-09-04",
   "ud": "2025-01-28",
   "fund": "2025-07-08",
+  "be2": "2026-02-02",
   "ek": "2026-04-16",
-  "os": "2026-11-29",
-  "be2": "2026-12-02"
+  "os": "2026-11-29"
  },
  "works": [
   {
@@ -1730,6 +1730,16 @@
    "org": "eth"
   },
   {
+   "doi": "10.53832/be2.0001",
+   "title": "Placeholder",
+   "date": "2026-02-02",
+   "by": [
+    "Other An"
+   ],
+   "more": 0,
+   "org": "be2"
+  },
+  {
    "doi": "10.53832/edtechhub.1136",
    "title": "What Makes an Effective Teacher Professional Development Video?",
    "date": "2026-02-02",
@@ -2108,6 +2118,16 @@
    "org": "fund"
   },
   {
+   "doi": "10.53832/opendevedtest.1000419",
+   "title": "test",
+   "date": "2026-02-23",
+   "by": [
+    "hassan mansour"
+   ],
+   "more": 0,
+   "org": "ode"
+  },
+  {
    "doi": "10.53832/edtechhub.1175",
    "title": "Key Learnings from UNRWA’s Blended Learning Programme in the West Bank",
    "date": "2026-03-17",
@@ -2150,6 +2170,26 @@
    ],
    "more": 2,
    "org": "eth"
+  },
+  {
+   "doi": "10.53832/opendevedtest.1000420",
+   "title": "test",
+   "date": "2026-03-21",
+   "by": [
+    "test test"
+   ],
+   "more": 0,
+   "org": "ode"
+  },
+  {
+   "doi": "10.53832/opendevedtest.1000421",
+   "title": "test 2",
+   "date": "2026-03-22",
+   "by": [
+    "test test"
+   ],
+   "more": 0,
+   "org": "ode"
   },
   {
    "doi": "10.53832/edtechhub.1223",
@@ -3057,6 +3097,14 @@
    "org": "fund"
   },
   {
+   "doi": "10.53832/caitlin-release-verification000001",
+   "title": "Withdrawn test record",
+   "date": "2026-09-09",
+   "by": [],
+   "more": 0,
+   "org": "ode"
+  },
+  {
    "doi": "10.53832/edtechhub.1184",
    "title": "How Schools Decide: Learning Continuity During Climate-Related Disruption in the Philippines",
    "date": "2026-09-18",
@@ -3586,45 +3634,6 @@
    "2026-12-10": 1337,
    "2026-12-11": 138,
    "2026-12-12": 1264
-  },
-  "latest": [
-   {
-    "doi": "10.71105/dub.2469",
-    "title": "De la réglementation burundaise du régime de la preuve de paternité face à l’évolution de la science",
-    "date": "2026-12-12",
-    "by": [
-     "Obède Irakoze"
-    ],
-    "more": 0
-   },
-   {
-    "doi": "10.71105/dub.2467",
-    "title": "Elaboration des tarifs de cubage et plan d’aménagement forestier des boisements de la ferme didactique de la FABI à ZEGE",
-    "date": "2026-12-12",
-    "by": [
-     "Rémy Nahimana"
-    ],
-    "more": 0
-   },
-   {
-    "doi": "10.71105/dub.2468",
-    "title": "Facteurs influençant l’autogestion chez les patients diabétiques du type 2 fréquentant le centre de lutte contre le diabète à Bujumbura",
-    "date": "2026-12-12",
-    "by": [
-     "Aline Nshimirimana"
-    ],
-    "more": 0
-   },
-   {
-    "doi": "10.71105/dub.2466",
-    "title": "L’interférence du kirundi dans la production écrite en français des élèves de la 3èmeLangues du post-fondamental au Burundi : cas de certaines écoles des DCE Mukaza et Mugere",
-    "date": "2026-12-12",
-    "by": [
-     "Anicet Nahimana",
-     "Dr Rosalie Bikorindagara"
-    ],
-    "more": 0
-   }
-  ]
+  }
  }
 }
