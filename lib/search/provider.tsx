@@ -724,6 +724,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     // Loading states
     isLoading,
     isValidating,
+    answered: data !== undefined || !!error,
     error: error || null,
     
     // Setters

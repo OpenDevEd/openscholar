@@ -13,6 +13,7 @@ const {
   goToSignInMock,
   pushMock,
   searchHistoryRef,
+  searchRef,
   startJobMock,
   updateSearchResultMock,
   useQueryMock,
@@ -31,6 +32,8 @@ const {
     goToSignInMock: vi.fn(),
     pushMock: vi.fn(),
     searchHistoryRef: { current: [] as unknown[] },
+    // What the search says of itself beyond the params below: whether it has answered, and params that differ.
+    searchRef: { current: { answered: true, params: {} as Record<string, unknown> } },
     startJobMock: vi.fn(async () => ({ jobId: "job_for_current_account" })),
     updateSearchResultMock: vi.fn(),
     useQueryMock: vi.fn((queryRef: unknown, args?: unknown) => {
@@ -100,6 +103,7 @@ vi.mock("@/components/icons", () => ({
   Coins: () => null,
   MessageSquare: () => null,
   Check: () => null,
+  CircleHelp: () => null,
   AiIcon: () => null,
   TranslateIcon: () => null,
 }));
@@ -181,7 +185,9 @@ vi.mock("@/lib/search", () => ({
       abs: false,
       retracted: false,
       lang: "en",
+      ...searchRef.current.params,
     },
+    answered: searchRef.current.answered,
     setQuery: vi.fn(),
   }),
 }));
@@ -264,6 +270,7 @@ describe("<SearchCommandFooter> auth-gated limits", () => {
       retryUserSync: vi.fn(),
     };
     currentUserIdRef.current = null;
+    searchRef.current = { answered: true, params: {} };
     searchHistoryRef.current = [];
     goToSignInMock.mockReset();
     pushMock.mockReset();
@@ -319,5 +326,46 @@ describe("<SearchCommandFooter> auth-gated limits", () => {
     // Opened on a new chat in the workspace the page is in.
     expect(panelPlace.get().open).toBe(true);
     expect(threadIn(panelPlace.get(), "")).toBeNull();
+  });
+});
+
+describe("<SearchCommandFooter> offers a broader or narrower query by the count", () => {
+  const footer = (props: { totalCount: number; isLoading?: boolean; currentQuery?: string }) => (
+    <SearchCommandFooter currentQuery="graph neural networks" isScreeningOpen={false} onScreeningToggle={vi.fn()} screeningPanelId="screening-panel" screeningQuestionCount={0} searchId="search_1" {...props} />
+  );
+  const offer = (name: "makeBroader" | "makeSpecific") => screen.queryByRole("button", { name });
+
+  beforeEach(() => { searchRef.current = { answered: true, params: {} }; });
+
+  it("offers nothing of a count still to come: not before the search has answered, and not while it loads", () => {
+    searchRef.current.answered = false;
+    const { rerender } = render(footer({ totalCount: 0 }));
+    expect(offer("makeBroader")).toBeNull();
+
+    searchRef.current.answered = true;
+    rerender(footer({ totalCount: 0, isLoading: true }));
+    expect(offer("makeBroader")).toBeNull();
+
+    rerender(footer({ totalCount: 3 }));
+    expect(offer("makeBroader")).not.toBeNull();
+  });
+
+  it("keeps its last offer while the next search loads", () => {
+    const { rerender } = render(footer({ totalCount: 5000 }));
+    expect(offer("makeSpecific")).not.toBeNull();
+
+    rerender(footer({ totalCount: 0, isLoading: true }));
+    expect(offer("makeSpecific")).not.toBeNull();
+    expect(offer("makeBroader")).toBeNull();
+
+    rerender(footer({ totalCount: 200 }));
+    expect(offer("makeSpecific")).toBeNull();
+  });
+
+  it("offers no rewrite of a search held to DOIs, however few it finds", () => {
+    const list = "doi is (10.53832/be2.0002 or 10.53832/be2.0003)";
+    searchRef.current.params = { field: "oql", q: list };
+    render(footer({ totalCount: 2, currentQuery: list }));
+    expect(offer("makeBroader")).toBeNull();
   });
 });
