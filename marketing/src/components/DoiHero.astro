@@ -68,7 +68,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
      foot (doi.css, which the timeline lands by). It is an open one: the figure has air on every side. --say, --under
      and the key's rows are how tall the lines of words stand, in whole pixels, so the hero ends on one and everything
      under it is drawn on them. The words fade in where they stand. */
-  .dh { --top: 138px; --over: 40px; --below: 24px; --rule: 32px; --row: 20px; --between: 16px; --foot: var(--doi-foot); --lede: 32px;
+  .dh { --top: 138px; --over: 64px; --below: 48px; --rule: 56px; --row: 20px; --between: 16px; --foot: var(--doi-foot);
     --line: round(up, calc(var(--doi-d1) * 1.05), 2px); --stat: round(up, calc(var(--doi-d3) * 1.1), 1px);
     --say: max(var(--line), 52px); --under: var(--stat);
     background: var(--night); padding-block: var(--top) var(--foot); }
@@ -78,9 +78,9 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   .dh-in { --inset: 0px; --bar: calc(100vw - 2 * var(--doi-edge)); --fig: 100cqi; --high: round(down, calc(var(--fig) * (var(--rise) + var(--drop))), 1px);
     display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; max-width: none; padding-inline: var(--doi-edge); }
   .dh-say { display: grid; grid-template: minmax(var(--say), auto) auto / minmax(0, 1fr); align-items: center; }
-  /* What a DOI is and what a dot is, in one sentence: one line where there is room (--lede is the room it takes,
-     with the gap over it), and as many as it needs on a narrower screen. */
-  .dh-lede { margin-top: 8px; font-size: var(--doi-t1); line-height: 24px; color: var(--doi-2); text-wrap: pretty; }
+  /* What a DOI is and what a dot is, in one sentence: one line where there is room, and as many as it needs
+     on a narrower screen. */
+  .dh-lede { margin-top: 12px; font-size: var(--doi-t1); line-height: 24px; color: var(--doi-2); text-wrap: pretty; }
   /* The heading's ink starts on the bar's edge: the margin its first letter keeps to its left, .083em for the D, is
      taken back. It is one line at every width. */
   .dh h1 { margin-left: -.083em; font-size: var(--doi-d1); line-height: round(up, 1.05em, 2px); letter-spacing: -.035em; }
@@ -98,7 +98,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   .dh-field canvas { position: absolute; left: 0; top: 0; transition: opacity .18s linear; }
   :global(html:not(.has-js)) .dh-field { display: none; }
   /* How far the opening has got, and under it the three figures the whole is made of. */
-  .dh-under { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; margin-top: var(--below); }
+  .dh-under { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 24px; margin-top: var(--below); }
   /* What our publithons published is part of the first figure, not a third to add: it stands apart, at the line's
      other end, with the way to what a publithon is. */
   .dh-when { grid-column: 1 / -1; } .dh-pub { display: flex; align-items: baseline; }
@@ -130,21 +130,20 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   /* Without scripts a name follows nothing, and is not drawn as if it did. */
   :global(html:not(.has-js)) .dh-key button { pointer-events: none; cursor: default; }
 
-  /* A short window takes a closer rhythm, so more of what stands under the figure is on its first screen. */
-  @media (max-height: 840px) { .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; --between: 12px; } }
+  /* A very short window takes a closer rhythm, so the whole figure is on its first screen. */
+  @media (max-height: 700px) { .dh { --top: 106px; --over: 40px; --below: 32px; --rule: 40px; } }
   @media (max-width: 1239px) { .dh-key { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: round(down, calc((100% - 24px) / 2), 1px) minmax(0, 1fr); } }
   @media (max-width: 899px), (pointer: coarse) { .dh { --row: 44px; --between: 0px; } }
   /* Under 1120px the two figures no longer fit beside the publithons' own, so that stands under them;
      under 760px they no longer fit on one line, so they stand one under another. */
   @media (max-width: 1119px) { .dh-under { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 979px) { .dh { --lede: 56px; } }
   @media (max-width: 759px) { .dh-pub { flex-direction: column; align-items: flex-start; row-gap: 4px; } .dh-pub .dh-stats { padding-right: 0; border-right: 0; } .dh-how { min-height: 44px; margin-left: 0; }
     .dh-under { row-gap: 4px; } .dh-when { margin-bottom: 8px; } .dh-stats { flex-direction: column; row-gap: 4px; } .dh-stats li { padding-inline: 0; border-left: 0; } .dh-stats a { min-height: 44px; } }
   /* A narrow screen: the figure is type whose ink runs from the words' edge to their other edge, and the dots fill a
      field as wide as the bar under it. The heading is one line, sized to end where the figure does (it is --fits of
      its own size long). Its rhythm is a closer one at any height: a phone has less to give. */
   @media (max-width: 699px) {
-    .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; } .dh-in { --inset: calc(var(--doi-words) - var(--doi-edge)); padding-inline: var(--doi-words); }
+    .dh { --top: 106px; --over: 36px; --below: 36px; --rule: 36px; } .dh-in { --inset: calc(var(--doi-words) - var(--doi-edge)); padding-inline: var(--doi-words); }
     .dh-say { grid-template-rows: auto auto; } .dh-lede { font-size: var(--doi-t2); line-height: 20px; }
     .dh h1 { font-size: min(var(--doi-d1), calc(100cqi / var(--fits))); white-space: nowrap; }
     .dh-fig { width: auto; height: auto; margin-left: 0; font-size: calc(100cqi / var(--inked)); }
