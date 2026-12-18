@@ -27,7 +27,7 @@ import { yearRangeOf } from '../search-params/converters';
 import { buildShareableUrl, effectiveSort, paramsToFilters } from '../search-params';
 import type { SearchWithFiltersParams } from '../search-utils';
 import { getSearchResultsWithFilters } from './search-results';
-import { paramsAsRun, SEMANTIC_FIELD, type SearchSource } from './source';
+import { paramsAsRun, SEMANTIC_FIELD, sourceForFilters, type SearchSource } from './source';
 import { useSearchSource } from './use-search-source';
 import { SearchError, rejectedQuery } from './search-error';
 import { PassNotEarned } from '@/lib/visitor-pass';
@@ -675,6 +675,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
   }, [setUrlParams, syncToStore, urlParams, account]);
   
   const form = useSearchForm(urlParams, updateParams);
+  const runsOn = sourceForFilters(form.filters, source, urlParams.q);
 
   // Get shareable URL - pass base URL to serializer to avoid double ?
   // Expands keyword bookmarks before generating the URL so shared links work for everyone
@@ -706,6 +707,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     local: inPlace,
     
     params: urlParams as SearchParams,
+    source: runsOn,
     
     // Results
     // A rejected query ran nothing, so the last search's results are not shown as its own.
@@ -739,6 +741,7 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     searchId,
     inPlace,
     urlParams,
+    runsOn,
     data,
     oql,
     rejected,
