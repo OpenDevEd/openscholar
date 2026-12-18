@@ -21,8 +21,9 @@ const openAlex = vi.fn(async (input: string | URL, init?: RequestInit) => {
     const author = url.pathname.endsWith("/authors");
     return new Response(JSON.stringify({ results: [{ id: `https://openalex.org/${author ? "A5023888391" : "F4320332161"}`, display_name: author ? "Jane Smith" : "Wellcome Trust", hint: author ? "University of Nairobi, Kenya" : "United Kingdom" }] }), { status: 200 });
   }
-  // A count by group: OpenAlex returns the groups largest first, an entity by the address of its record.
-  const by = url.searchParams.get("group_by");
+  // A count by group: OpenAlex returns the groups largest first, an entity by the address of its record. A search
+  // written in OQL names the grouping after itself.
+  const by = url.searchParams.get("group_by") ?? (typeof init?.body === "string" ? (JSON.parse(init.body) as { oql?: string }).oql?.match(/ group by (\S+)$/)?.[1] : undefined);
   if (by) {
     const groups =
       by === "publication_year"
@@ -393,7 +394,11 @@ describe("the assistant's search tools", () => {
     requests = [];
     expect(await alice.action(api.research.papers.count, { query, field: "oql" })).toEqual({ total: 57 });
     expect(JSON.parse(requests[0].body!).oql).toContain("title_and_abstract.search:tutoring");
-    await expect(alice.action(api.research.papers.count, { query, field: "oql", by: "year" })).rejects.toThrow(/OQL can't be counted by group/);
+    // By group too: the grouping is written after the query, which is sent whole.
+    requests = [];
+    expect(await alice.action(api.research.papers.count, { query, field: "oql", by: "year" })).toMatchObject({ total: 57, groups: [{ name: "2022", count: 5 }, { name: "2023", count: 30 }, { name: "2024", count: 22 }] });
+    expect(JSON.parse(requests[0].body!).oql).toMatch(/title_and_abstract\.search:tutoring.* group by publication_year$/);
+    expect(requests[0].url.searchParams.has("group_by")).toBe(false);
     // A quoted question mark is the OQL query's own: it isn't taken out, as it is from keywords.
     requests = [];
     await alice.action(api.research.papers.search, { query: 'title.search:"does tutoring work?"', field: "oql" });

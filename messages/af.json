@@ -5337,7 +5337,7 @@
     },
     "tryAgain": "Probeer weer",
     "unavailable": {
-      "oql": "'n Oorsig is nie beskikbaar vir 'n soektog in OQL nie.",
+      "search": "’n Oorsig is nie vir hierdie soektog beskikbaar nie.",
       "ratings": "’n Oorsig lees die hele soektog, so niks word geskryf terwyl die resultate deur jou graderings gefiltreer word nie."
     },
     "dialog": {

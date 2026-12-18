@@ -9,6 +9,7 @@ import { pickProviderCostUsd } from "../../lib/ai/pick-provider-cost";
 import { GROUPINGS, type Grouping } from "./searchValidators";
 import { GROUPS_KEPT, PAPERS_KEPT } from "./overviewValidators";
 import { plainAbstract, rawAbstract } from "../../lib/papers/abstract-text";
+import { joinOql } from "../../lib/openalex/oql";
 
 /** Model steps one overview may take: a few counts and paper reads, then the writing. */
 const STEPS = 6;
@@ -19,9 +20,10 @@ const ABSTRACT_READ = 700;
 
 type Years = { from?: number; to?: number };
 
-/** The search narrowed to a span of years, both included. */
+/** The search narrowed to a span of years, both included: by a filter, or for a search written in OQL by clauses added to it. */
 function within(request: SearchRequest, years?: Years): SearchRequest {
   if (!years?.from && !years?.to) return request;
+  if (request.oql) return { ...request, oql: joinOql(request.oql, [years.from ? `publication_year >= (${years.from})` : "", years.to ? `publication_year <= (${years.to})` : ""].filter(Boolean)) };
   const span = years.from && years.to ? `${years.from}-${years.to}` : years.from ? `>${years.from - 1}` : `<${(years.to ?? 0) + 1}`;
   return { ...request, filter: [request.filter, `publication_year:${span}`].filter(Boolean).join(",") };
 }
@@ -36,6 +38,7 @@ const searchSet = (request: SearchRequest) =>
     request.search && `Words searched: ${request.search}`,
     request.semantic && `Question asked: ${request.semantic}`,
     request.similarTo && `Papers closest in meaning to: ${request.similarTo}`,
+    request.oql && `Query, in OpenAlex Query Language: ${request.oql}`,
     request.filter && `Filters, as OpenAlex writes them: ${request.filter}`,
   ].filter(Boolean).join("\n") || "No words and no filters: every paper in the index.";
 
@@ -103,7 +106,7 @@ export async function writeOverview(
         execute: async ({ sort, count, years: span }) => {
           await progress({ step: `papers:${sort}` });
           // The closest matches are by relevance, whatever the results page is sorted by; a search with no words has none.
-          const text = Boolean(request.search) || /\.search(\.exact)?:/.test(request.filter ?? "");
+          const text = Boolean(request.search) || /\.search(\.exact)?:/.test(request.filter ?? "") || /\.search(\.exact)?(:| has\b)/.test(request.oql ?? "");
           const sorted = { ...within(request, span), sort: sort === "relevance" ? (text ? "relevance_score:desc" : SORTS.cited) : SORTS[sort] };
           const works = await readSearchWorks<Work>(sorted, { first: 1, last: count, select: "id,display_name,publication_year,cited_by_count,abstract_inverted_index" }, spend);
           const papers = works.map((work) => ({ id: work.id.split("/").at(-1)!, title: work.display_name ?? "", ...(work.publication_year ? { year: work.publication_year } : {}), cited: work.cited_by_count ?? 0 }));

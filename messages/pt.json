@@ -5337,7 +5337,7 @@
     },
     "tryAgain": "Tentar novamente",
     "unavailable": {
-      "oql": "Não há visão geral para uma pesquisa escrita em OQL.",
+      "search": "Não há visão geral para esta pesquisa.",
       "ratings": "Uma visão geral lê a pesquisa inteira, por isso não é escrita enquanto os resultados estiverem filtrados pelas suas avaliações."
     },
     "dialog": {

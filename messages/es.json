@@ -5337,7 +5337,7 @@
     },
     "tryAgain": "Inténtelo de nuevo",
     "unavailable": {
-      "oql": "No hay resumen para una búsqueda escrita en OQL.",
+      "search": "No hay resumen para esta búsqueda.",
       "ratings": "Un resumen lee toda la búsqueda, así que no se escribe ninguno mientras los resultados se filtran por sus valoraciones."
     },
     "dialog": {
