@@ -31,7 +31,7 @@ const HEAD = 14557;
 const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ? COMMA : DIGIT), 0) / 1000;
 const ink = ems - (LEFT[+figure[0]] + RIGHT[+figure.at(-1)]) / 1000, hang = figure.includes(",") ? HANG : 15;
 const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT[+figure[0]] / 1000}em;--rise:${(TALL / 1000 / ink).toFixed(4)};--drop:${(hang / 1000 / ink).toFixed(4)};--tall:${TALL / 1000}em;--hang:${hang / 1000}em;--fits:${HEAD / 1000};--across:${(cols + .14).toFixed(2)};--down:${((rows - 1) * .866 + .64).toFixed(3)}`;
-// The line under the figure starts with a digit, which keeps this much to its left: taken back, so its ink starts on the words' edge.
+// The line under the figure starts with a digit, which keeps this much to its left: taken back, so its ink starts where the heading's does.
 const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
 ---
 <section class="bleed dh" data-doi-hero>
@@ -67,27 +67,21 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
      over the figure, the gap under it, the gap either side of the key's rule, the gap between the key's rows, and the
      foot (doi.css, which the timeline lands by). It is an open one: the figure has air on every side. --say, --under
      and the key's rows are how tall the lines of words stand, in whole pixels, so the hero ends on one and everything
-     under it is drawn on them. The first screen holds the words, the whole figure and, in --room under it, the date
-     and the three figures; the key runs on below. --rest is what the figure has to leave of the window, and a window too short for the figure at the
-     bar's width gives it less. The words fade in where they stand. */
-  .dh { --top: 138px; --over: 40px; --below: 24px; --rule: 32px; --rows: 2; --row: 20px; --between: 16px; --foot: var(--doi-foot); --room: calc(var(--below) + 24px + 12px + var(--stat) + 24px); --lede: 32px;
+     under it is drawn on them. The words fade in where they stand. */
+  .dh { --top: 138px; --over: 40px; --below: 24px; --rule: 32px; --row: 20px; --between: 16px; --foot: var(--doi-foot); --lede: 32px;
     --line: round(up, calc(var(--doi-d1) * 1.05), 2px); --stat: round(up, calc(var(--doi-d3) * 1.1), 1px);
-    --say: max(var(--line), 52px); --under: var(--stat); --tall-window: 100vh;
-    --rest: calc(var(--top) + var(--say) + var(--lede) + var(--over) + var(--room));
+    --say: max(var(--line), 52px); --under: var(--stat);
     background: var(--night); padding-block: var(--top) var(--foot); }
-  @supports (height: 100svh) { .dh { --tall-window: 100svh; } }
-  /* The words keep the page's edge (--doi-words, a whole pixel). --bar is the width of the bar above, and --fit the
-     width the window's height leaves the figure. The figure is as wide as the bar where that fits, as wide as the
-     words where only that fits, and under that as wide as fits, in the middle and never under half the bar. */
-  .dh-in { --inset: calc(var(--doi-words) - var(--doi-edge)); --bar: calc(100vw - 2 * var(--doi-edge)); --fit: calc((var(--tall-window) - var(--rest)) / (var(--rise) + var(--drop)));
-    --fig: max(var(--bar) * .5, calc(min(round(down, var(--fit), 2px), 100cqi) + clamp(0px, calc((var(--fit) - var(--bar) + .01px) * 99999), calc(var(--bar) - 100cqi))));
-    --high: round(down, calc(var(--fig) * (var(--rise) + var(--drop))), 1px); --left: round(down, calc((100cqi - var(--fig)) / 2), 1px);
-    display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; max-width: none; padding-inline: var(--doi-words); }
+  /* Everything in the hero runs from one end of the bar above to the other (--doi-edge, a whole pixel): its words
+     start where the bar does, and the figure is exactly as wide as the bar at any height of window. A phone keeps
+     its words in from the edge (below). */
+  .dh-in { --inset: 0px; --bar: calc(100vw - 2 * var(--doi-edge)); --fig: 100cqi; --high: round(down, calc(var(--fig) * (var(--rise) + var(--drop))), 1px);
+    display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; max-width: none; padding-inline: var(--doi-edge); }
   .dh-say { display: grid; grid-template: minmax(var(--say), auto) auto / minmax(0, 1fr); align-items: center; }
   /* What a DOI is and what a dot is, in one sentence: one line where there is room (--lede is the room it takes,
      with the gap over it), and as many as it needs on a narrower screen. */
   .dh-lede { margin-top: 8px; font-size: var(--doi-t1); line-height: 24px; color: var(--doi-2); text-wrap: pretty; }
-  /* The heading's ink starts on the words' edge: the margin its first letter keeps to its left, .083em for the D, is
+  /* The heading's ink starts on the bar's edge: the margin its first letter keeps to its left, .083em for the D, is
      taken back. It is one line at every width. */
   .dh h1 { margin-left: -.083em; font-size: var(--doi-d1); line-height: round(up, 1.05em, 2px); letter-spacing: -.035em; }
   .dh-under { animation-delay: .2s; } .dh-key { animation-delay: .26s; }
@@ -95,7 +89,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
      the comma hangs. With scripts the type gives way to the dots, which stand in its place; the type stays for
      people who cannot see them, for a browser without scripts, and for one that cannot draw the dots (.plain). Its line is far taller than its box and would lie
      over the buttons above, so it never takes the pointer. */
-  .dh-fig { position: relative; width: var(--fig); height: var(--high); margin: var(--over) 0 0 var(--left); font: 500 calc(var(--fig) / var(--ems)) / .675 var(--sans); }
+  .dh-fig { position: relative; width: var(--fig); height: var(--high); margin: var(--over) 0 0; font: 500 calc(var(--fig) / var(--ems)) / .675 var(--sans); }
   .dh-num { height: calc(var(--fig) * var(--rise)); letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fff; pointer-events: none; }
   :global(.has-js) .dh:not(.plain) .dh-num { color: transparent; -webkit-user-select: none; user-select: none; }
   /* Where the dots stand. The script cuts its three pictures to fit, with room around them for dots on their way. An
@@ -114,7 +108,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   .dh-how :global(i), .dh-how :global(svg) { display: block; width: 16px; height: 16px; } .dh-how :global(i) { transition: translate .25s var(--ease); }
   @media (hover: hover) { .dh-how:hover :global(i) { translate: 3px; } }
   /* The line that counts through the opening holds the room of its longest wording, so nothing under it ever moves.
-     Once it says the whole stretch its ink starts on the words' edge (--nib). */
+     Once it says the whole stretch its ink starts where the heading's does (--nib). */
   .dh-when { display: grid; font: 500 var(--doi-d5) / 24px var(--sans); color: #fff; } .dh-when > * { grid-area: 1 / 1; } .dh-hold { visibility: hidden; }
   .dh-when .whole { margin-left: calc(var(--nib) * -1); }
   /* The three figures the page's own is made of, each a link to its list in Openscholar. */
@@ -136,9 +130,9 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   /* Without scripts a name follows nothing, and is not drawn as if it did. */
   :global(html:not(.has-js)) .dh-key button { pointer-events: none; cursor: default; }
 
-  /* A short window takes a closer rhythm, so the figure keeps the bar's width in it. */
-  @media (max-height: 740px) { .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; --between: 12px; } }
-  @media (max-width: 1239px) { .dh { --rows: 4; } .dh-key { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: round(down, calc((100% - 24px) / 2), 1px) minmax(0, 1fr); } }
+  /* A short window takes a closer rhythm, so more of what stands under the figure is on its first screen. */
+  @media (max-height: 840px) { .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; --between: 12px; } }
+  @media (max-width: 1239px) { .dh-key { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: round(down, calc((100% - 24px) / 2), 1px) minmax(0, 1fr); } }
   @media (max-width: 899px), (pointer: coarse) { .dh { --row: 44px; --between: 0px; } }
   /* Under 1120px the two figures no longer fit beside the publithons' own, so that stands under them;
      under 760px they no longer fit on one line, so they stand one under another. */
@@ -150,7 +144,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
      field as wide as the bar under it. The heading is one line, sized to end where the figure does (it is --fits of
      its own size long). Its rhythm is a closer one at any height: a phone has less to give. */
   @media (max-width: 699px) {
-    .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; }
+    .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; } .dh-in { --inset: calc(var(--doi-words) - var(--doi-edge)); padding-inline: var(--doi-words); }
     .dh-say { grid-template-rows: auto auto; } .dh-lede { font-size: var(--doi-t2); line-height: 20px; }
     .dh h1 { font-size: min(var(--doi-d1), calc(100cqi / var(--fits))); white-space: nowrap; }
     .dh-fig { width: auto; height: auto; margin-left: 0; font-size: calc(100cqi / var(--inked)); }
@@ -162,7 +156,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   /* A browser that cannot round a length keeps the lengths as they come. */
   @supports not (width: round(1px, 1px)) {
     .dh { --line: calc(var(--doi-d1) * 1.05); --stat: calc(var(--doi-d3) * 1.1); }
-    .dh-in { --fig: max(var(--bar) * .5, calc(min(var(--fit), 100cqi) + clamp(0px, calc((var(--fit) - var(--bar) + .01px) * 99999), calc(var(--bar) - 100cqi)))); --high: calc(var(--fig) * (var(--rise) + var(--drop))); --left: calc((100cqi - var(--fig)) / 2); }
+    .dh-in { --high: calc(var(--fig) * (var(--rise) + var(--drop))); }
     .dh h1 { line-height: 1.05; }
     @media (max-width: 699px) { .dh-num, :global(.has-js) .dh:not(.plain) .dh-num { height: var(--tall); } .dh-field { height: auto; aspect-ratio: var(--across) / var(--down); margin-top: calc(var(--hang) + 16px); } }
   }
