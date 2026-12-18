@@ -7,7 +7,7 @@ import Faq from "../../components/Faq.astro";
 import Close from "../../components/Close.astro";
 import { APP } from "../../data/site.mjs";
 import { AFEW, DAYS } from "../../data/afew.mjs";
-import { FIGURES } from "../../data/publithons.mjs";
+import { TOTAL, num } from "../../data/publithons.mjs";
 // What a publithon is and how to take part, for anyone invited to one. No event of its own: dates, topic and sponsor
 // come later, when an event needs them. Sponsors write to us through the contact form's sponsor topic.
 // The steps are /publish's own (publishReports.flow.overview), in the order the app takes them. Each has a glass
@@ -112,8 +112,8 @@ const faq = [
     <div class="inner s-copy">
       <h2 id="sp-h" data-in>Sponsor a publithon</h2>
       <p class="lead" data-in style="--d:.1s">Back a publithon on a topic or a region you care about. Tell us what you have in mind, and we plan it with you.</p>
-      {/* Beside the way to sponsor one, what the publithons so far have published: the timeline's own figure. */}
-      <div class="s-acts" data-in style="--d:.2s"><a class="btn" href="/contact/?topic=sponsor">Talk to us about sponsoring<Arrow /></a><a class="onward" href="/publithons/">{FIGURES[2].value} {FIGURES[2].label} so far<Arrow /></a></div>
+      {/* Beside the way to sponsor one, what has been registered so far: the timeline's own figure, and the way to it. */}
+      <div class="s-acts" data-in style="--d:.2s"><a class="btn" href="/contact/?topic=sponsor">Talk to us about sponsoring<Arrow /></a><a class="onward" href="/publithons/">{num(TOTAL)} DOIs registered so far<Arrow /></a></div>
     </div>
   </section>
 

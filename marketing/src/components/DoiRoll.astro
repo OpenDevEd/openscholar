@@ -141,7 +141,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .ledger { --rail: calc(round(calc((100vw - min(calc(100vw - 2 * var(--bar)), 1180px)) / 2), 1px) - var(--text)); }
   .spine { position: absolute; left: calc(var(--rail) - 1px); top: 24px; bottom: 22px; z-index: 2; width: 2px; border-radius: 2px; background: rgb(255 255 255 / .16); pointer-events: none; clip-path: inset(0 -24px); }
   .spine > i { position: absolute; inset: 0 0 auto; height: var(--lit, 0px); border-radius: inherit; background: linear-gradient(#ff9d36, #fbbf24 30%, #34d399 60%, #38bdf8 85%, #3b82f6); background-size: 100% var(--full, 4000px); box-shadow: 0 0 14px rgb(255 214 140 / .45); }
-  .spine > b { position: absolute; left: 50%; top: var(--lit, 0px); width: 8px; height: 90px; translate: -50% -100%; border-radius: 8px; background: linear-gradient(transparent, #fff); filter: blur(2px); opacity: 0; transition: opacity .3s var(--ease); } .spine:global(.run) > b { opacity: .9; }
+  .spine > b { position: absolute; left: 50%; top: 0; width: 8px; height: 90px; translate: -50% calc(var(--lit, 0px) - 100%); border-radius: 8px; background: linear-gradient(transparent, #fff); filter: blur(2px); opacity: 0; transition: opacity .3s var(--ease); } .spine:global(.run) > b { opacity: .9; }
   .row > :global(.doi-node) { left: var(--rail); top: 22px; } .row > :global(.doi-node.year) { top: 24px; }
   .grp, .grp ol { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
   .line { position: relative; display: grid; grid-template-columns: var(--from) var(--trk) minmax(0, 1fr); align-items: start; padding-block: calc(22px - var(--cell) / 2); }
