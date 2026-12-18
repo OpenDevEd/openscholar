@@ -35,10 +35,6 @@ import { useEnhanceSearchQuery } from "@/lib/ai/client/router";
 import { ensureQueryShortcuts, validateAndExpandKeywordsSilently } from "@/lib/keyword-validation-browser";
 import { cn } from "@/lib/utils";
 import { OQL_FIELD } from "@/lib/openalex/oql";
-import { SearchFormContext } from "@/lib/hooks";
-import { SEARCH_SOURCE_NAMES } from "@/lib/search/source";
-import { useSearchSource, useSourceFor } from "@/lib/search/use-search-source";
-import { OpenAlexIcon } from "@/components/icons/openalex-icon";
 import { subtleSpring } from "@/lib/animation-config";
 import { ResultsTranslationControl } from "./components/results-translation-control";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
@@ -84,8 +80,6 @@ export function SearchCommandFooter({
   // AI rewrites in the search's own query language.
   const syntax = search?.params?.field === OQL_FIELD ? ("oql" as const) : undefined;
   const { currentQuestion } = useCurrentQuestionStore();
-  const activeSource = useSearchSource();
-  const sentTo = useSourceFor(React.useContext(SearchFormContext)?.state ?? {});
 
   const { phase } = useAuthReadiness();
   const goToSignIn = useSignInRedirect();
@@ -263,14 +257,6 @@ Return a more targeted version of this query.`;
             {search?.searchedCount ? t("similarPapers.closestOf", { count: format.number(search.searchedCount) }) : t("common.resultWord", { count: shownCount ?? totalCount })}
           </span>
         </div>
-        {/* A search a filter sent to another source than the active one says where its results are from. */}
-        {sentTo !== activeSource && (
-          <span className="flex items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground">
-            {t("searchFilters.fromSource")}
-            <OpenAlexIcon className="size-3.5 text-foreground" />
-            <span className="font-medium text-foreground">{SEARCH_SOURCE_NAMES[sentTo]}</span>
-          </span>
-        )}
       </div>
 
       {/* On a phone the strip spans the card, its buttons spread across it, so none falls off its edge; in a card under 330px it drops its dividers and the toggle's chevron to fit. */}
