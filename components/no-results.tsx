@@ -7,8 +7,7 @@ import { SearchX, ArrowRight, Loader2, CircleAlert, BookOpen, RefreshCw } from "
 import { useTranslations } from "next-intl";
 import type { QueryErrorDetail } from "@/lib/search/search-error";
 import { OQL_REFERENCE_URL } from "@/lib/openalex/oql";
-import { SEARCH_SOURCE_NAMES } from "@/lib/search/source";
-import { useSearchSource } from "@/lib/search/use-search-source";
+import { SEARCH_SOURCE_NAMES, type SearchSource } from "@/lib/search/source";
 
 type NoResultsVariant = "search" | "filter";
 
@@ -105,10 +104,9 @@ export function NoResults({ query, variant = "search", onTryNewSearch }: NoResul
   );
 }
 
-/** Why the search source rejected the query, where it stopped, and how to fix it. */
-export function QueryErrorState({ detail, oql }: { detail: QueryErrorDetail; oql: boolean }) {
+/** Why the source the search ran on (`source`) rejected the query, where it stopped, and how to fix it. */
+export function QueryErrorState({ detail, oql, source }: { detail: QueryErrorDetail; oql: boolean; source: SearchSource }) {
   const t = useTranslations("search");
-  const source = useSearchSource();
   const tsc = useTranslations("searchCommand");
   const problem = detail.problem.charAt(0).toUpperCase() + detail.problem.slice(1);
   // OpenAlex's own fix for this one points at an internal registry.

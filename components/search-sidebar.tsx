@@ -2,7 +2,8 @@
 
 import React from "react";
 import { doiStart, OWN_ONLY_FIELDS, SEMANTIC_FIELD, UNSERVED_FILTERS } from "@/lib/search/source";
-import { useSearchSource, useSourceFor } from "@/lib/search/use-search-source";
+import { PinSearchSource, useSearchSource } from "@/lib/search/use-search-source";
+import { useSearch } from "@/lib/search/context";
 import { Button } from "@/components/ui/button";
 import {
   SortAsc,
@@ -868,75 +869,76 @@ export const SidebarContent = React.memo(function SidebarContent({
 }: SidebarContentProps) {
   const tf = useTranslations("searchFilters");
   const tc = useTranslations("common");
-  // The panels offered are the ones the source this search runs on serves.
-  const form = useCurrentSearchFormState();
-  const source = useSourceFor(form, { field: form.currentSearchField, query: form.currentQuery });
+  // The panels offered, and what their pickers find and say, are those of the source this search runs on.
+  const { source } = useSearch();
   return (
-    <div className={cn("space-y-4", isMobileSheet ? "p-4" : "p-4 pt-15")}>
-      {/* Simple Header - hidden when using panel mode with external header */}
-      {!hideHeader && (
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">
-            {tc("filters")}
-          </h2>
-          {activeFiltersCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClearAllFilters}
-              className="text-xs h-7 px-3 text-muted-foreground hover:text-foreground"
-            >
-              {tf("clearAllCount", { count: activeFiltersCount })}
-            </Button>
-          )}
-        </div>
-      )}
+    <PinSearchSource value={source}>
+      <div className={cn("space-y-4", isMobileSheet ? "p-4" : "p-4 pt-15")}>
+        {/* Simple Header - hidden when using panel mode with external header */}
+        {!hideHeader && (
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-foreground">
+              {tc("filters")}
+            </h2>
+            {activeFiltersCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onClearAllFilters}
+                className="text-xs h-7 px-3 text-muted-foreground hover:text-foreground"
+              >
+                {tf("clearAllCount", { count: activeFiltersCount })}
+              </Button>
+            )}
+          </div>
+        )}
 
-      {/* ID Filters - Show at top when active */}
-      {isCitesActive && <CitesFilterPanel />}
-      {isCitedByActive && <CitedByFilterPanel />}
-      {isRelatedToActive && <RelatedToFilterPanel />}
+        {/* ID Filters - Show at top when active */}
+        {isCitesActive && <CitesFilterPanel />}
+        {isCitedByActive && <CitedByFilterPanel />}
+        {isRelatedToActive && <RelatedToFilterPanel />}
 
-      {/* Date Filter */}
-      <DateFilterPanel />
+        {/* Date Filter */}
+        <DateFilterPanel />
 
-      {/* Institution location and country focus */}
-      <CountryFilterPanel />
+        {/* Institution location and country focus */}
+        <CountryFilterPanel />
 
-      {/* Rating Filter */}
-      {!hidePanels.includes("rating") && <RatingFilterPanel />}
+        {/* Rating Filter */}
+        {!hidePanels.includes("rating") && <RatingFilterPanel />}
 
-      <OnlyShowFilterPanel />
+        <OnlyShowFilterPanel />
 
-      {/* Search Field - Dropdown */}
-      <SearchFieldPanel />
+        {/* Search Field - Dropdown */}
+        <SearchFieldPanel />
 
-      {/* Sort Options - Dropdown */}
-      {!hidePanels.includes("sort") && <SortOptionsPanel />}
+        {/* Sort Options - Dropdown */}
+        {!hidePanels.includes("sort") && <SortOptionsPanel />}
 
-      <WorkTypeFilterPanel />
-      <WorkLanguageFilterPanel />
-      {!UNSERVED_FILTERS[source].some((unserved) => unserved.panel === "studyDesign") && <StudyDesignFilterPanel />}
-      <ResearchAreaFilterPanel />
-      <SdgFilterPanel />
-      <JournalFilterPanel />
-      <InstitutionFilterPanel />
-      <InstitutionTypeFilterPanel />
-      <FunderFilterPanel />
-      <AuthorFilterPanel />
-      {/* The two filters only OpenAlex serves, together. */}
-      <DoiPrefixFilterPanel />
-      <IndexedFilterPanel />
-      <MinCitationsFilterPanel />
+        <WorkTypeFilterPanel />
+        <WorkLanguageFilterPanel />
+        {!UNSERVED_FILTERS[source].some((unserved) => unserved.panel === "studyDesign") && <StudyDesignFilterPanel />}
+        <ResearchAreaFilterPanel />
+        <SdgFilterPanel />
+        <JournalFilterPanel />
+        <InstitutionFilterPanel />
+        <InstitutionTypeFilterPanel />
+        <FunderFilterPanel />
+        <AuthorFilterPanel />
+        {/* The two filters only OpenAlex serves, together. */}
+        <DoiPrefixFilterPanel />
+        <IndexedFilterPanel />
+        <MinCitationsFilterPanel />
 
-      {/* Cites Filter (when not active) */}
-      {!isCitesActive && <CitesFilterPanel />}
+        {/* Cites Filter (when not active) */}
+        {!isCitesActive && <CitesFilterPanel />}
 
-      {/* Cited By Filter (when not active) */}
-      {!isCitedByActive && <CitedByFilterPanel />}
+        {/* Cited By Filter (when not active) */}
+        {!isCitedByActive && <CitedByFilterPanel />}
 
-      {/* Related To Filter (when not active) */}
-      {!isRelatedToActive && <RelatedToFilterPanel />}
-    </div>
+        {/* Related To Filter (when not active) */}
+        {!isRelatedToActive && <RelatedToFilterPanel />}
+      </div>
+    </PinSearchSource>
   );
 });
