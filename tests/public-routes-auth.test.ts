@@ -67,6 +67,8 @@ describe("public route auth matrix", () => {
       "/api/contact/institutions",
       // A signed-out visitor's AI overview (#1070), which checks for itself who's asking.
       "/api/overviews",
+      // How many reports a few named organisations have waiting for a DOI, for openscholar.ai's timeline of DOIs.
+      "/api/reports/awaiting",
       // A report's file before its readers may have it, which asks for itself who is signed in, and says the PDF is private to anyone else.
       "/api/reports/files/x",
       "/authors",
