@@ -17,6 +17,9 @@ import Arrow from "./Arrow.astro";
 import DoiEvent from "./DoiEvent.astro";
 import DoiWorks from "./DoiWorks.astro";
 import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, dated, listOf, num, span as spanOf, when } from "../data/publithons.mjs";
+// What the page was built with, for the nightly job to compare with what is so now (scripts/marketing-refresh.mjs).
+import SNAPSHOT from "../data/doi-activity.json";
+import { digestOf } from "../data/doi-digest.mjs";
 // A report published at a publithon is tagged with it where its row holds other works too: a row whose works are
 // all one publithon's needs no tag on any.
 const held = new Map(EVENTS.flatMap((e) => (e.reports ?? []).map((work) => [work.doi, e])));
@@ -46,7 +49,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   return { year, rows: mine, who, total: works.length + burundi, list: listOf(works.map((work) => work.doi), prefix), by };
 });
 ---
-<section class="bleed rec" id="timeline" aria-labelledby="rec-h">
+<section class="bleed rec" id="timeline" aria-labelledby="rec-h" data-snapshot={digestOf(SNAPSHOT)}>
   {/* A link straight to the timeline arrives there at once: the glide (doi.css) is for links pressed on the page. */}
   <script is:inline>if (location.hash) { const page = document.documentElement; page.classList.add("handing"); addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("handing")))); }</script>
   <div class="rec-in">
