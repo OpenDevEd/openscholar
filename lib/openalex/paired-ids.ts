@@ -84,7 +84,9 @@ const filterParts = (filter: string) =>
   });
 /** An OQL clause on a column, as `worksOql` writes the filters: `primary_location.source.id is (OSV1 or OSV2)`. */
 const OQL_CLAUSE = /\b([\w.]+) is \(([^()"]*)\)/g;
-const oqlValues = (oql: string) => [...oql.matchAll(OQL_CLAUSE)].flatMap(([, column, values]) => (ID_COLUMN.test(column) ? values.split(" or ") : []));
+/** An OQL query's parts outside quoted phrases, which a clause never crosses: what a phrase searches for is left as typed. */
+const unquoted = (oql: string) => oql.split('"').filter((_, i) => i % 2 === 0);
+const oqlValues = (oql: string) => unquoted(oql).flatMap((part) => [...part.matchAll(OQL_CLAUSE)].flatMap(([, column, values]) => (ID_COLUMN.test(column) ? values.split(" or ") : [])));
 
 /** A stored works request as OpenAlex reads it: each record of our index's that its filter or OQL names by ID as its OpenAlex record. */
 export async function requestOnOpenAlex<Request extends { filter?: string; oql?: string }>(request: Request): Promise<Request> {
@@ -94,7 +96,12 @@ export async function requestOnOpenAlex<Request extends { filter?: string; oql?:
     ...request,
     ...(request.filter ? { filter: parts.map(({ part, key, values }) => (values.length ? `${key}:${values.map(swap).join("|")}` : part)).join(",") } : {}),
     ...(request.oql
-      ? { oql: request.oql.replace(OQL_CLAUSE, (clause, column: string, values: string) => (ID_COLUMN.test(column) ? `${column} is (${values.split(" or ").map(swap).join(" or ")})` : clause)) }
+      ? {
+          oql: request.oql
+            .split('"')
+            .map((part, i) => (i % 2 ? part : part.replace(OQL_CLAUSE, (clause, column: string, values: string) => (ID_COLUMN.test(column) ? `${column} is (${values.split(" or ").map(swap).join(" or ")})` : clause))))
+            .join('"'),
+        }
       : {}),
   };
 }

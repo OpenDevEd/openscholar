@@ -343,11 +343,11 @@ export async function readNames(entity: LookupEntity, ids: readonly string[], sp
  * allowance. An OQL search isn't a request OpenAlex groups.
  */
 export async function groupSearch(given: SearchRequest, by: string, spend: (pages: number) => Promise<boolean>): Promise<{ total: number; groups: Array<{ key: string; name: string; count: number }> }> {
-  const request = await readable(given);
-  const source = sourceOf(request);
+  const source = sourceOf(given);
   contact(source);
-  if (request.oql) throw createError("VALIDATION_ERROR", "A search written in OQL can't be counted by group.");
+  if (given.oql) throw createError("VALIDATION_ERROR", "A search written in OQL can't be counted by group.");
   if (!(await spend(1))) throw limited();
+  const request = await readable(given);
   let response: Response;
   try {
     response = await openAlexFetch(searchUrl(source, "works", { ...asked(request), group_by: by, "per-page": String(PAGE_SIZE) }), { timeoutMs: PAGE_TIMEOUT_MS });

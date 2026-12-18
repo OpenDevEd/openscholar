@@ -37,16 +37,14 @@ async function callOpenAlexSDK(
   given: SearchRequestFilters
 ): Promise<SearchActionResult> {
   if (given.similarTo?.length) return { ok: false, status: 400, message: SIMILAR_NEEDS_OWN_INDEX };
-  const filters = asKeywords(await filtersOnOpenAlex(given));
-  const query = given.searchField === SEMANTIC_FIELD ? questionAsWords(asked) : asked;
-  const searchParams = createSearchParameters(query, filters);
-  if (filters.searchField === OQL_FIELD) {
-    return counted(() => fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), {
-      perPage: searchParams.perPage,
-      sort: filters.sortBy,
-    }));
-  }
-  return counted(() => fetchNumberedWorks(searchParams));
+  // Counted from the first request: asking our index for the OpenAlex records of its own is one of them.
+  return counted(async () => {
+    const filters = asKeywords(await filtersOnOpenAlex(given));
+    const query = given.searchField === SEMANTIC_FIELD ? questionAsWords(asked) : asked;
+    const searchParams = createSearchParameters(query, filters);
+    if (filters.searchField === OQL_FIELD) return fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), { perPage: searchParams.perPage, sort: filters.sortBy });
+    return fetchNumberedWorks(searchParams);
+  });
 }
 
 /** The same search on our index, which the SDK can't reach. */

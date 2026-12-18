@@ -33,8 +33,9 @@ describe("a search with our index's records, run on OpenAlex", () => {
   });
 
   it("does the same in an OQL search, and not inside a phrase it searches for", async () => {
-    const request = await requestOnOpenAlex({ oql: 'works where (title has ("OSV4100")) and primary_location.source.id is (OSV4100 or S1) and doi_starts_with is (10.1086/)' });
-    expect(request.oql).toBe('works where (title has ("OSV4100")) and primary_location.source.id is (S168329810 or S1) and doi_starts_with is (10.1086/)');
+    const phrase = 'title has ("primary_location.source.id is (OSV4100)")';
+    const request = await requestOnOpenAlex({ oql: `works where (${phrase}) and primary_location.source.id is (OSV4100 or S1) and doi_starts_with is (10.1086/)` });
+    expect(request.oql).toBe(`works where (${phrase}) and primary_location.source.id is (S168329810 or S1) and doi_starts_with is (10.1086/)`);
   });
 
   it("keeps a record OpenAlex has none for, so OpenAlex says it can't read it", async () => {
