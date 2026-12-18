@@ -4,7 +4,7 @@
 // One card, for whatever is pointed at, focused or tapped. On a dot it is that work, drawn as its line among the
 // row's titles; on a row it is who registered how many, each organisation a link to its own works in the row. Both
 // are drawn from what the row keeps out of sight, so nothing is written twice. On a dot a pointer is already on the
-// link, so its card is only looked at and comes at once. A row's card holds links, so a pointer can go to it: it
+// link, so its card is only looked at: it comes at once and goes at once. A row's card holds links, so a pointer can go to it: it
 // waits OPEN to come, stays STAY after the pointer has left, and stays while the pointer is on its way to it across
 // other rows (`aimed`). From the keyboard Tab goes from a row into its card and on down the page from the card's
 // last link, and Escape comes back to the row. A finger is wider than a dot, so a tap takes the nearest dot and the
@@ -99,11 +99,14 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     if (el && el === shown && how === "point") { from = { x: event.clientX, y: event.clientY }; clearTimeout(timer); timer = 0; wanted = el; held = false; return; }
     if (aimed(event.clientX, event.clientY)) { held = true; return want(el, OPEN); }
     if (dot) { clearTimeout(timer); timer = 0; wanted = dot; held = false; return show(dot, "point"); }
+    // Off a dot its card goes at once, and the row's waits as long as it would have without it.
+    if (how === "point" && shown?.matches("[data-dot]")) hide();
     if (el === wanted && timer && !held) return;
     held = false; want(el, how === "point" ? STAY : OPEN);
   });
   ledger.addEventListener("pointerleave", (event) => {
     if (event.pointerType !== "mouse" || card.contains(event.relatedTarget as Node | null)) return;
+    if (how === "point" && shown?.matches("[data-dot]")) return hide();
     if (how === "point" || timer) want(null, aimed(event.clientX, event.clientY) ? OPEN : STAY);
   });
   // On the card itself it stays; leaving it for anywhere but a row, it goes as it would from its row.
@@ -163,6 +166,8 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   };
   ledger.addEventListener("click", (event) => {
     const target = event.target as Element, row = target.closest(".line")?.closest<HTMLElement>("[data-row]");
+    // A row that leads nowhere while one organisation is followed takes no Enter either.
+    if (target.closest('a.go[aria-disabled="true"]')) return event.preventDefault();
     if (!touched) return;
     const dot = row ? target.closest<HTMLElement>("a[data-dot]") ?? nearest(row, event.clientX, event.clientY) : null;
     // A second tap on the dot whose card is open follows it, as a tap on the card does.
@@ -174,13 +179,13 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   document.addEventListener("click", (event) => { const target = event.target as Element; if (how === "tap" && !card.contains(target) && !target.closest("[data-row] .line")) hide(); });
 
   // Following: each row's count becomes the followed organisation's own, and the row leads to that organisation's
-  // works in it. A row the organisation has nothing in keeps leading to all of its own.
+  // works in it. A row the organisation has nothing in leads nowhere for as long as it is followed.
   const follow = (id: string | null) => {
     for (const row of rows) {
       const whole = row.querySelector(".tot i")!.textContent!.slice(3), mine = id === null ? whole : row.querySelector(`.who [data-org="${id}"] b`)?.textContent ?? "0";
       row.querySelector(".tot b")!.textContent = mine;
     }
-    keys.forEach((key, i) => { key.href = (id !== null && by[i][id]) || all[i]; });
+    keys.forEach((key, i) => { const mine = id !== null && by[i][id]; key.href = mine || all[i]; if (id !== null && !mine) key.setAttribute("aria-disabled", "true"); else key.removeAttribute("aria-disabled"); });
   };
   document.addEventListener("doi:follow", (event) => follow((event as CustomEvent<{ id: string | null }>).detail.id));
   if (following() !== null) follow(following());

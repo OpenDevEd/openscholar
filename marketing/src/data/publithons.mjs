@@ -19,11 +19,10 @@ export const TRIALS = SNAPSHOT.left.trials;
 
 // Who registers under our prefix is doi-orgs.mjs's to say. The University of Burundi registers under its own.
 export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };
-// An organisation's works in Openscholar's search: the DOIs that start as its own do, and under our prefix, where a
-// series is older than this page, only those OpenAlex indexed since the page's first day. Search reads a DOI's
-// start from OpenAlex, which lists a work days after Crossref does and a few much later, so its count can be one or
-// two under the page's.
-export const searchOf = (org) => `${APP}/results?doi=${org.prefix ? `${org.prefix}/` : `${PREFIX}/${org.series[0]}&xf=${SINCE}`}`;
+// An organisation's works in Openscholar's search: exactly the ones the page counts for it, by their DOIs, or
+// everything under its own prefix where it has one. How its DOIs start would not do: an organisation can register
+// in more than one series, and one series' name can start another's (doi-orgs.mjs).
+export const searchOf = (org) => org.prefix ? listOf([], org.prefix) : listOf(SNAPSHOT.works.filter((work) => work.org === org.id).map((work) => work.doi));
 // Works as a list in Openscholar's search: exactly the ones whose DOIs are given, asked for in OpenAlex Query
 // Language, which the search page takes as a query (`field=oql`), and with `prefix` every work under that prefix
 // too. A prefix alone is the search's own filter for one. Nothing for an empty list.

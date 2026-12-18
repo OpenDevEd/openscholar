@@ -50,7 +50,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   {/* A link straight to the timeline arrives there at once: the glide (doi.css) is for links pressed on the page. */}
   <script is:inline>if (location.hash) { const page = document.documentElement; page.classList.add("handing"); addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("handing")))); }</script>
   <div class="rec-in">
-    <header class="rec-head" data-in><h2 id="rec-h">Timeline</h2><p>Counted from Crossref on {dated(AS_OF)}{TRIALS > 0 && `, leaving out ${num(TRIALS)} test ${TRIALS === 1 ? "registration" : "registrations"}`}</p></header>
+    <header class="rec-head" data-in><h2 id="rec-h">Timeline</h2><p>Counted from Crossref on <span class="nb">{dated(AS_OF)}</span>{TRIALS > 0 && `, leaving out ${num(TRIALS)} test ${TRIALS === 1 ? "registration" : "registrations"}`}</p></header>
 
     <div class="ledger" data-roll>
       {years.map((group, g) => <section class="grp" aria-labelledby={`y-${group.year}`}>
@@ -60,7 +60,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
             <div class="about">
               <p class="span"><b>{group.year}</b><span>{num(group.total)} DOIs</span></p>
               <ul class="who">{group.who.map(({ org, count }) => <li data-org={org.id} style={`--c:${org.color}`}><a href={group.by[org.id]}><span class="name"><i class="doi-dot"></i>{org.name}</span><b>{num(count)}</b><span class="sr"> DOIs. View in Openscholar</span><Arrow /></a></li>)}</ul>
-              <a class="all" href={group.list}>View all {num(group.total)} in Openscholar<Arrow /></a>
+              <a class="all doi-go" href={group.list}>View all {num(group.total)} in Openscholar<Arrow /></a>
             </div>
           </div>
         </div>
@@ -90,7 +90,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
                     {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}>{p.parties > 1 ? <a href={p.by[BURUNDI.id]}><span class="name"><i class="doi-dot"></i>{BURUNDI.name}</span><b>{num(p.burundi)}</b><span class="sr"> DOIs. View in Openscholar</span><Arrow /></a> : <><span class="name"><i class="doi-dot"></i>{BURUNDI.name}</span><b>{num(p.burundi)}</b></>}</li>}
                     {p.waiting.map((w) => <li class="wait"><span class="name"><i class="doi-dot hollow"></i>{w.name}</span><b>{num(w.count)}</b><span class="why">Submitted, awaiting a DOI</span></li>)}
                   </ul>
-                  {p.list && <a class="all" href={p.list}>{p.total === 1 ? "View it in Openscholar" : `View all ${num(p.total)} in Openscholar`}<Arrow /></a>}
+                  {p.list && <a class="all doi-go" href={p.list}>{p.total === 1 ? "View it in Openscholar" : `View all ${num(p.total)} in Openscholar`}<Arrow /></a>}
                 </div>
                 <DoiWorks works={p.listed} />
               </div>
@@ -118,7 +118,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .rec { --cell: 12px; --dot: 8px; --bar: var(--doi-edge); --text: var(--doi-words); --w: calc(100vw - 2 * var(--text)); background: var(--night); margin-block: calc(var(--gap) * -1); padding-block: calc(96px - var(--doi-foot)) 48px; scroll-margin-top: calc(var(--doi-foot) - 88px); }
   .rec-in { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding-inline: var(--text); }
   .rec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 24px; }
-  .rec-head h2 { line-height: round(up, 1.08em, 1px); } .rec-head p { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); text-wrap: balance; }
+  .rec-head h2 { line-height: round(up, 1.08em, 1px); } .rec-head p { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); text-wrap: balance; } .nb { white-space: nowrap; }
 
   /* The lattice: a dot's cell is --cell square and its dot --dot across, the same in every row and in the wall, and
      in a tag, whose dots are the row's own. Beside a name an organisation's mark is the page's one (doi.css). Every
@@ -158,7 +158,11 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .row { position: relative; scroll-margin: 104px 0 min(40vh, 320px); }
   .go { color: var(--doi-3); transition: color .25s var(--ease); } .go::after { content: ""; position: absolute; inset: 0 -16px; border-radius: 8px; }
   .line { --at: 22px; }
-  .go :global(i) { position: absolute; top: calc(var(--at) - 9px); right: 0; display: grid; width: 18px; height: 18px; transition: translate .25s var(--ease); }
+  .go :global(i) { position: absolute; top: calc(var(--at) - 9px); right: 0; display: grid; width: 18px; height: 18px; transition: translate .25s var(--ease), opacity .25s var(--ease); }
+  /* While one organisation is followed, a row it has nothing in leads nowhere (scripts/doi-roll.ts): its arrow goes,
+     it takes no click, and a year steps back as a month does. */
+  .go[aria-disabled="true"] { pointer-events: none; } .go[aria-disabled="true"] :global(i) { opacity: 0; }
+  .head :is(h3, .tot) { transition: opacity .25s var(--ease); } .head:has(.go[aria-disabled="true"]) :is(h3, .tot) { opacity: .4; }
   /* From the keyboard the ring goes round the whole row, and round a dot. */
   .go:focus-visible { outline: none; } .go:focus-visible::after { outline: 3px solid #fff; outline-offset: -3px; }
   .dot:focus-visible, .dot:global(.at) { outline: 2px solid #fff; outline-offset: 1px; }
@@ -196,11 +200,12 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .period:global(.none) .row :is(.lab, .tot, .go) { opacity: .4; }
   :global(.rec .tags .first:not(:has(.doi-dot:not(.off)))), :global([data-following]) .tags .wait { color: rgb(255 255 255 / .4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
 
-  /* Under a pointer a dot lifts, and a row lights and its arrow steps on. */
+  /* Under a pointer a dot lifts, and a row lights and its arrow steps on: the row and not the dot, which leads
+     somewhere else, and not a row that leads nowhere. */
   @media (hover: hover) and (pointer: fine) {
     .dot { transition: scale .25s var(--ease); } .dot:hover { scale: 1.5; }
-    .line:hover :is(.go, .lab, .of) { color: var(--doi-1); } .line:hover .go :global(i) { translate: 4px; }
-    .go::after { transition: background-color .25s var(--ease); } .line:hover .go::after { background-color: rgb(255 255 255 / .04); }
+    .line:hover:not(:has(.dot:hover, .go[aria-disabled="true"])) :is(.go, .lab, .of) { color: var(--doi-1); } .line:hover:not(:has(.dot:hover)) .go :global(i) { translate: 3px; }
+    .go::after { transition: background-color .25s var(--ease); } .line:hover:not(:has(.dot:hover, .go[aria-disabled="true"])) .go::after { background-color: rgb(255 255 255 / .04); }
   }
 
   /* The one card: over a dot its work, on a row who registered what, each a link to its own works in the row, so
@@ -227,9 +232,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   /* What is awaiting a DOI is not in the row's count, and is as quiet as its hollow dots; why is said under its name. */
   .who li.wait { row-gap: 0; padding-bottom: 6px; } .who li.wait .name { color: var(--doi-2); } .who li.wait b { font-weight: 400; color: var(--doi-2); }
   .why { grid-column: 1 / -1; padding-left: 18px; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); white-space: nowrap; }
-  .all { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 40px; margin-top: 10px; padding-inline: 14px 10px; border-radius: 10px; background: #fff; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--ink); white-space: nowrap; transition: background-color .25s var(--ease); }
-  .all :global(i), .all :global(svg) { display: block; width: 16px; height: 16px; } .all :global(svg) { transition: transform .25s var(--ease); }
-  .all:hover { background-color: rgb(255 255 255 / .86); } .all:hover :global(svg) { transform: translateX(3px); }
+  .all { margin-top: 10px; }
 
   /* Everything is where it will stay from the first paint. A row's dots land left to right along it, once, as it
      comes on screen, each as the figure's do: from a little way off, large and faint, slowing into its seat on the

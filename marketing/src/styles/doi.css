@@ -25,6 +25,11 @@
 .doi-one { margin-left: -.09em; }
 /* The one tag. */
 .doi-tag { display: inline-flex; align-items: center; height: 24px; padding-inline: 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 400 var(--doi-t3)/1 var(--sans); color: #fff; white-space: nowrap; }
+/* The one white control: what opens a list in Openscholar, wherever it stands. 40px tall in a card or a bar, and
+   44px on a panel or under a finger (--h). */
+.doi-go { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: var(--h, 40px); padding-inline: 14px 10px; border-radius: 10px; background: #fff; font: 500 var(--doi-t2)/20px var(--sans); color: var(--ink); white-space: nowrap; transition: background-color .25s var(--ease); }
+.doi-go i, .doi-go svg { display: block; flex: none; width: 16px; height: 16px; } .doi-go svg { transition: transform .25s var(--ease); }
+@media (hover: hover) { .doi-go:hover { background-color: rgb(255 255 255 / .86); } .doi-go:hover svg { transform: translateX(3px); } }
 /* A link down the page glides to its section, as on the home page. */
 @media (prefers-reduced-motion: no-preference) { html:not(.handing) { scroll-behavior: smooth; } }
 /* The page's white shows through the gap between sections (global.css, .strip). Where the last section before the
