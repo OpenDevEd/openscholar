@@ -1194,6 +1194,12 @@
     "noAccess": "You do not have access to this extraction job"
   },
   "searchCommand": {
+    "dois": {
+      "note": "Recently registered DOIs may not be listed yet.",
+      "title": "Why a count of DOIs can differ",
+      "why": "A DOI is registered first, with Crossref or another registry. Openscholar finds papers in OpenAlex's index, which a new DOI reaches later: usually within days, sometimes longer.",
+      "so": "So a search by DOI can show fewer papers than the registry holds. A DOI that isn't listed yet still opens at doi.org."
+    },
     "researchQuestion": "Research question",
     "keywords": "Keywords",
     "oqlQuery": "OQL query",

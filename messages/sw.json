@@ -1195,6 +1195,12 @@
     "noAccess": "Huna ufikiaji wa kazi hii ya uchimbaji"
   },
   "searchCommand": {
+    "dois": {
+      "note": "DOI zilizosajiliwa hivi karibuni huenda bado hazijaorodheshwa.",
+      "title": "Kwa nini idadi ya DOI inaweza kutofautiana",
+      "why": "DOI husajiliwa kwanza, kwa Crossref au msajili mwingine. Openscholar hupata makala katika faharasa ya OpenAlex, ambayo DOI mpya huifikia baadaye: kwa kawaida ndani ya siku chache, wakati mwingine zaidi.",
+      "so": "Kwa hiyo utafutaji kwa DOI unaweza kuonyesha makala chache kuliko zilizo kwa msajili. DOI ambayo bado haijaorodheshwa bado hufunguka kwenye doi.org."
+    },
     "researchQuestion": "Swali la utafiti",
     "keywords": "Maneno muhimu",
     "oqlQuery": "Hoja ya OQL",

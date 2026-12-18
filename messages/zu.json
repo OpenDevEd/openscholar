@@ -1194,6 +1194,12 @@
     "noAccess": "Awunayo imvume yokufinyelela kulo msebenzi wokukhishwa"
   },
   "searchCommand": {
+    "dois": {
+      "note": "Ama-DOI asanda kubhaliswa kungenzeka angakafakwa ohlwini.",
+      "title": "Kungani inani lama-DOI lingehluka",
+      "why": "I-DOI ibhaliswa kuqala, ku-Crossref noma kwenye irejista. I-Openscholar ithola amaphepha kunkomba ye-OpenAlex, lapho i-DOI entsha ifika khona kamuva: ngokuvamile ezinsukwini ezimbalwa, kwesinye isikhathi isikhathi eside.",
+      "so": "Ngakho ukusesha nge-DOI kungabonisa amaphepha ambalwa kunalawo akurejista. I-DOI engakafakwa ohlwini isavuleka ku-doi.org."
+    },
     "researchQuestion": "Umbuzo wocwaningo",
     "keywords": "Amagama angukhiye",
     "oqlQuery": "Umbuzo we-OQL",
