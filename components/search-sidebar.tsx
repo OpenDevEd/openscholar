@@ -869,7 +869,8 @@ export const SidebarContent = React.memo(function SidebarContent({
   const tf = useTranslations("searchFilters");
   const tc = useTranslations("common");
   // The panels offered are the ones the source this search runs on serves.
-  const source = useSourceFor(useCurrentSearchFormState());
+  const form = useCurrentSearchFormState();
+  const source = useSourceFor(form, { field: form.currentSearchField, query: form.currentQuery });
   return (
     <div className={cn("space-y-4", isMobileSheet ? "p-4" : "p-4 pt-15")}>
       {/* Simple Header - hidden when using panel mode with external header */}

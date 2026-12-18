@@ -66,7 +66,7 @@ export function useFilterLabels(filters: FilterParams) {
  * can't serve isn't one: the search keeps it, but nothing runs it (UNSERVED_FILTERS).
  */
 function useFilterItems(given: FilterParams) {
-  const filters = servedFilters(given, useSourceFor(given));
+  const filters = servedFilters(given, useSourceFor(given, given));
   const t = useTranslations("searchFilters");
   const format = useFormatter();
   const locale = useLocale();
