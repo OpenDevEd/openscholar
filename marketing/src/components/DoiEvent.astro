@@ -69,4 +69,6 @@ const LEAD = { P: 83, U: 78, 5: 57 };
     .ev-art { position: static; justify-self: end; height: var(--art); margin: 0 calc(var(--inset) * -1) 8px 0; }
     .ev h3, .ev-fact { max-width: none; } .ev-acts { grid-row: 6; margin-top: 16px; }
   }
+  /* On a phone they stand one over another, so each is no taller than what it says, under a lower picture. */
+  @media (max-width: 699px) { .ev { --h: 0px; --art: 128px; } }
 </style>

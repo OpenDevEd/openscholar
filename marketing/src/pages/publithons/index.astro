@@ -1,8 +1,7 @@
 ---
 // Every DOI registered with us since January 2025: the figure, drawn in that many dots (DoiHero.astro), then the
-// timeline under it (DoiRoll.astro, #timeline), a row of dots for every week from December 2026 and every month
-// before it, with our publithons standing over the weeks they were held (DoiEvent.astro) and each row opening to
-// its titles (DoiWorks.astro). DoiFollow.astro is the way back from following one organisation. /publithon/ says
+// timeline under it (DoiRoll.astro, #timeline), a row of dots for every month, with our publithons standing over
+// the month they were held in (DoiEvent.astro) and each row opening its list in Openscholar. DoiFollow.astro is the way back from following one organisation. /publithon/ says
 // what a publithon is and how to take part; this page is the record of them. The counts are a snapshot for now
 // (src/data/publithons.mjs). The pictures are generated glass (art/art-prompts.txt).
 import Base from "../../layouts/Base.astro";
@@ -14,11 +13,11 @@ import Arrow from "../../components/Arrow.astro";
 import Close from "../../components/Close.astro";
 import { ORGS, PUBLITHONS, TOTAL, num } from "../../data/publithons.mjs";
 ---
-<Base og="/og-publithon.jpg" top="#070b1a" title="Every DOI registered since 2025: Openscholar" description={`${num(TOTAL)} DOIs registered since January 2025 by ${ORGS.length + 1} organisations, and the ${PUBLITHONS} publithons held so far.`}>
+<Base og="/og-publithon.jpg" top="#070b1a" title="DOIs registered with Openscholar since 2025" description={`${num(TOTAL)} DOIs registered since January 2025 by ${ORGS.length + 1} organisations, and the ${PUBLITHONS} publithons held so far.`}>
   <DoiHero />
 
   <DoiRoll />
   <DoiFollow />
 
-  <Close title="Host the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
+  <Close title="Sponsor the next publithon" art="close-green"><a slot="action" class="btn" href="/contact/?topic=sponsor">Talk to us<Arrow /></a></Close>
 </Base>

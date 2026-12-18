@@ -25,9 +25,9 @@ const key = all.map((org) => ({ ...org, sum: org === BURUNDI ? BURUNDI.total : P
 // type is sized from these to fill its column before any script has measured it, and the room the dots will take,
 // which fill the bar from edge to edge of the ink, is kept from the first paint.
 const DIGIT = 568, COMMA = 268, LEFT = [43, 90, 45, 48, 33, 57, 52, 53, 48, 43], RIGHT = [43, 173, 65, 63, 35, 62, 43, 52, 48, 51], TALL = 709, HANG = 161;
-// The heading's ink, from the E's left edge to the 5's right one, in the same thousandths at its own letter-spacing
+// The heading's ink, from the D's left edge to the r's right one, in the same thousandths at its own letter-spacing
 // (measured on a canvas in the page's face: actualBoundingBoxLeft + actualBoundingBoxRight at 1000px, -35px spacing).
-const HEAD = 13602;
+const HEAD = 14557;
 const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ? COMMA : DIGIT), 0) / 1000;
 const ink = ems - (LEFT[+figure[0]] + RIGHT[+figure.at(-1)]) / 1000, hang = figure.includes(",") ? HANG : 15;
 const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT[+figure[0]] / 1000}em;--rise:${(TALL / 1000 / ink).toFixed(4)};--drop:${(hang / 1000 / ink).toFixed(4)};--tall:${TALL / 1000}em;--hang:${hang / 1000}em;--fits:${HEAD / 1000};--across:${(cols + .14).toFixed(2)};--down:${((rows - 1) * .866 + .64).toFixed(3)}`;
@@ -37,7 +37,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
 <section class="bleed dh" data-doi-hero>
   <div class="inner dh-in" style={measure}>
     <div class="dh-say rises">
-      <h1>Every DOI registered since 2025</h1>
+      <h1>DOIs registered with Openscholar</h1>
     </div>
     <div class="dh-fig">
       <p class="dh-num" data-dots-figure aria-label={`${figure} DOIs registered, ${whole}`}>{figure}</p>
@@ -83,7 +83,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
     --high: round(down, calc(var(--fig) * (var(--rise) + var(--drop))), 1px); --left: round(down, calc((100cqi - var(--fig)) / 2), 1px);
     display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; max-width: none; padding-inline: var(--doi-words); }
   .dh-say { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: var(--say); }
-  /* The heading's ink starts on the words' edge: the margin its first letter keeps to its left, .083em for the E, is
+  /* The heading's ink starts on the words' edge: the margin its first letter keeps to its left, .083em for the D, is
      taken back. It is one line at every width. */
   .dh h1 { margin-left: -.083em; font-size: var(--doi-d1); line-height: round(up, 1.05em, 2px); letter-spacing: -.035em; }
   .dh-under { animation-delay: .2s; } .dh-key { animation-delay: .26s; }
