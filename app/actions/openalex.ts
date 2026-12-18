@@ -1,5 +1,5 @@
 "use server";
-import { createSearchParameters } from "@/lib/utils";
+import { createSearchParameters, doiSearched } from "@/lib/utils";
 import { fetchNumberedWorks } from "@/lib/openalex";
 import type { Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import type { SearchRequestFilters } from "@/lib/types";
@@ -10,7 +10,7 @@ import { spendOpenAlexRequests, spendWhile } from "@/lib/openalex/spend-requests
 import { OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { fetchWorksPage } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
-import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceForFilters, type SearchSource } from "@/lib/search/source";
+import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, sourceForFilters, type SearchSource } from "@/lib/search/source";
 
 /**
  * Result of a search action. We return a structured error instead of throwing:
@@ -70,6 +70,8 @@ export async function getSearchResults(
   filters: SearchRequestFilters,
   source?: SearchSource,
 ): Promise<SearchActionResult> {
-  if (sourceForFilters(filters, await chosenSource(source)) === "openscholar") return searchOwnIndex(query, filters);
-  return callOpenAlexSDK(query, filters);
+  if (sourceForFilters(filters, await chosenSource(source)) !== "openscholar") return callOpenAlexSDK(query, filters);
+  const found = await searchOwnIndex(query, filters);
+  // A DOI our index has no paper for is looked for on OpenAlex before the search says there is none.
+  return found.ok && sourceAskedNext(found.data.meta.count, "openscholar", !!doiSearched(query, filters)) ? callOpenAlexSDK(query, filters) : found;
 }

@@ -19,7 +19,8 @@ import { isRatingFilterActive } from "../../lib/search/rating-filter";
 import { expandShortcuts, shortcutNames } from "../../lib/query-shortcuts";
 import { findSearch, ratingsAmong, shortcutExpansions } from "../research/records";
 import { personalWorkspaceOf, type InWorkspace } from "../workspaces/actor";
-import { readSearchRun, searchRequestValidator, type SearchSnapshot } from "./openalex";
+import { readPaperWork, readSearchRun, searchRequestValidator, type SearchSnapshot } from "./openalex";
+import { noPaperIn, paperSources, type SearchSource } from "../../lib/search/source";
 import { activeSource } from "../lib/searchSource";
 import { paperTitle, toPaperKey } from "../../lib/papers/paper-ref";
 import { onceEach } from "../../lib/papers/paper-detail";
@@ -109,6 +110,17 @@ export const spender =
       }
     }
   };
+
+/**
+ * A paper by its ID or DOI, as the site reads one: from the source its searches run on, then from OpenAlex when that is
+ * our index and it lacks the paper. With the source that held it. Throws when none does.
+ */
+export async function readPaperById<Paper>(ctx: Pick<ActionCtx, "runQuery" | "runMutation">, clerkId: string, id: string, select: string): Promise<{ paper: Paper; source: SearchSource }> {
+  const active: SearchSource = await ctx.runQuery(internal.featureFlags.internal.searchSource, {});
+  const found = await readPaperWork<Paper>(id, select, spender(ctx, clerkId), active);
+  if (!found) throw createError("NOT_FOUND", noPaperIn(paperSources(id, active)));
+  return found;
+}
 
 export type Work = {
   id: string;

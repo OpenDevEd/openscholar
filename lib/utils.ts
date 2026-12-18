@@ -330,6 +330,9 @@ export async function downloadWithMetadata(
 const COUNTRIES_OQL_REFUSES = new Set(['EH', 'TF', 'UM']);
 const KEYWORD_FIELDS = new Set<string>(['title_and_abstract', 'default', 'title', 'abstract', 'fulltext', 'display_name']);
 
+/** The DOI a search is for, when its whole query is one and it searches by keywords: that paper, not the words in it. Null for any other search. */
+export const doiSearched = (query: string, filters: Pick<SearchFilters, 'searchField'>) => (KEYWORD_FIELDS.has(filters.searchField) ? doiOfQuery(query.trim()) : null);
+
 /** A work as a cites, cited_by or related_to filter takes it: its address, or our index's ID as it is. */
 const workFilterValue = (id: string) => (id.startsWith('https://') || id.startsWith('OS') ? id : `https://openalex.org/${id}`);
 
@@ -354,8 +357,7 @@ export function createSearchParameters(rawQuery: string, filters: SearchFilters 
   // Handle search based on field type. A blank query lists every work.
   const query = rawQuery.trim();
   if (filters.similarTo?.length) searchParams.similar = filters.similarTo.join('|');
-  // A DOI pasted as the whole query means that paper, not the words in it.
-  const doi = KEYWORD_FIELDS.has(filters.searchField) ? doiOfQuery(query) : null;
+  const doi = doiSearched(query, filters);
   if (doi) {
     apiFilters.doi = doi;
   } else if (filters.searchField === 'semantic' && !searchParams.similar) {
