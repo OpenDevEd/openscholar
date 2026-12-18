@@ -16,7 +16,7 @@
 import Arrow from "./Arrow.astro";
 import DoiEvent from "./DoiEvent.astro";
 import DoiWorks from "./DoiWorks.astro";
-import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, PREFIX, day, listOf, num, when } from "../data/publithons.mjs";
+import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, day, listOf, num, when } from "../data/publithons.mjs";
 // A report published at a publithon is tagged with it where its row holds other works too: a row whose works are
 // all one publithon's needs no tag on any.
 const held = new Map(EVENTS.flatMap((e) => (e.reports ?? []).map((work) => [work.doi, e])));
@@ -45,7 +45,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
 
     <div class="ledger" data-roll>
       {years.map((group, g) => <section class="grp" aria-labelledby={`y-${group.year}`}>
-        <header class="line head"><h3 id={`y-${group.year}`}>{group.year}</h3>{g === 0 && <><span class:list={["of", PREFIX[0] === "1" && "doi-one"]}>{PREFIX}</span><span class="unit">DOIs</span></>}</header>
+        <header class="line head"><h3 id={`y-${group.year}`}>{group.year}</h3>{g === 0 && <span class="unit">DOIs</span>}</header>
         <ol>
           {group.rows.map((p) => { let i = 0; return <li class="period" data-orgs={p.orgs.join(" ")}>
             {p.events.map((e) => <DoiEvent event={e} />)}
@@ -122,7 +122,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
      with a 1 has its ink on the edge all the same (.doi-one, doi.css). */
   .head { align-items: baseline; padding-block: 12px 8px; }
   .head h3 { font-weight: 500; font-size: var(--doi-d5); line-height: 24px; letter-spacing: -.015em; color: var(--doi-1); }
-  .of, .unit { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); white-space: nowrap; } .of { grid-column: 2; } .unit { grid-column: 3; justify-self: end; padding-right: var(--end); }
+  .unit { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); white-space: nowrap; grid-column: 3; justify-self: end; padding-right: var(--end); }
 
   /* A row is one link, to its works in Openscholar: all of its line but its dots, with an arrow at its end, which
      ends on the page's edge and stands level with the line's first dots (--at). */
@@ -206,14 +206,14 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
      under them across the whole column, as large as the dot beside an organisation's name. The wall is on a lattice
      of half the pitch, on lines of its own under the row's other dots, so every row's dot stands over two of its, and
      the whole timeline is as wide as that lattice fills exactly, its heading with it, so the heading's line, the rows
-     and the wall end on one edge. A prefix stands under its year, over the dots it is the prefix of. */
+     and the wall end on one edge. */
   @media (max-width: 905px) {
     .rec { --cell: 12px; --dot: 10px; --w6: calc(round(down, var(--w) + 2px, 6px) - 2px); } .rec-head { width: var(--w6); }
     .ledger { --from: 0px; --trk: calc(round(down, var(--w6) + var(--slack), var(--cell)) - var(--slack)); --wall: calc(var(--w6) + 2px); width: var(--w6); row-gap: 32px; }
     .line { grid-template-columns: minmax(0, 1fr) auto; padding-block: 0 12px; }
     .lab, .tot { height: 44px; } .lab { grid-area: 1 / 1; } .tot { grid-area: 1 / 2; }
     .mid { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; row-gap: 8px; } .trk { max-width: calc(var(--trk) + var(--slack)); } .tags { height: 24px; flex-basis: 100%; }
-    .head { padding-block: 0 8px; } .head h3 { line-height: 44px; } .head .of { grid-area: 2 / 1 / auto / -1; } .head .unit { grid-area: 1 / 2; }
+    .head { padding-block: 0 8px; } .head h3 { line-height: 44px; } .head .unit { grid-area: 1 / 2; }
     .wall { --cell: 6px; --dot: 4px; display: block; width: var(--wall); line-height: var(--cell); }
   }
   /* A browser that cannot round a length keeps the plain columns. */

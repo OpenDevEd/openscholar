@@ -1,6 +1,6 @@
 // What /publithons/ shows: who registers DOIs with us, what each registered and when, and the publithons we've run.
 // doi-activity.json is a snapshot of Crossref taken on its asOf date, not a live feed: doi-activity.snapshot.mjs
-// writes it, decides which organisation a DOI belongs to, and says what it leaves out.
+// writes it and decides which organisation a DOI belongs to. It leaves out only trials of the registration itself.
 import SNAPSHOT from "./doi-activity.json";
 import { AFEW } from "./afew.mjs";
 import { ORGS, PREFIX, UB } from "./doi-orgs.mjs";
@@ -22,7 +22,7 @@ export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };
 // An organisation's works in Openscholar's search: the DOIs that start as its own do, and under our prefix, where a
 // series is older than this page, only those OpenAlex indexed since the page's first day. Search reads a DOI's
 // start from OpenAlex, which lists a work days after Crossref does and a few much later, so its count can be one or
-// two under the page's. It also lists what the snapshot leaves out.
+// two under the page's.
 export const searchOf = (org) => `${APP}/results?doi=${org.prefix ? `${org.prefix}/` : `${PREFIX}/${org.series[0]}&xf=${SINCE}`}`;
 // Works as a list in Openscholar's search: exactly the ones whose DOIs are given, asked for in OpenAlex Query
 // Language, which the search page takes as a query (`field=oql`), and with `prefix` every work under that prefix
@@ -39,10 +39,12 @@ export const listOf = (dois, prefix) => {
 // submissions themselves, by hand, on the snapshot's date.
 export const WAITING = [{ id: "ebase", name: "eBASE Africa", host: "ebaseafrica.org", count: 11, from: "2026-12-16", to: "2026-12-17" }];
 
+// Uploaded to Openscholar Reports by our own team, by hand: counted as every DOI is, and nobody's publithon report.
+const BY_TEAM = ["r100007", "r100009", "r100010", "r100012", "r100021", "r100024", "r100029"].map((r) => `${PREFIX}/openscholar-reports.${r}`);
 // Newest first. A publithon's reports are the ones registered in Openscholar Reports on its days. `held` is how many
 // publithons an entry stands for: Africa Evidence Week had one a day. `short` names it where there is little room.
 // `bg` is the flat colour of the entry's picture, measured from it, so the panel meets the picture without an edge.
-const reports = (from, to) => SNAPSHOT.works.filter((work) => work.org === "os" && work.date >= from && work.date <= to);
+const reports = (from, to) => SNAPSHOT.works.filter((work) => work.org === "os" && work.date >= from && work.date <= to && !BY_TEAM.includes(work.doi));
 export const EVENTS = [
   { id: "hublac", kind: "Publithon", held: 1, short: "HubLAC", from: "2026-12-14", to: "2026-12-14", title: "Publithon with HubLAC", facts: "Online, one session of 75 minutes",
     text: "With the Latin American and the Caribbean Evidence Hub. Researchers brought work that had no DOI yet and published it during the session, with guides in English, Spanish and Portuguese.",

@@ -7,8 +7,6 @@ import { PREFIX as OURS, UB, orgOf } from "./doi-orgs.mjs";
 const SINCE = "2025-01-01", BURUNDI = UB.prefix;
 // Not research anybody published: trials of the registration itself, and a placeholder record.
 const TRIALS = [/^opendevedtest\./, /^caitlin-release-verification/, /^be2\.0001$/];
-// Left out by request: reports a member of our own team uploaded to Openscholar Reports by hand.
-const OWN = ["r100007", "r100009", "r100010", "r100012", "r100021", "r100024", "r100029"].map((r) => `openscholar-reports.${r}`);
 
 const get = async (url) => {
   for (let i = 0; i < 6; i++) { const r = await fetch(url, { headers: { "User-Agent": "openscholar-doi-activity/1" } }); if (r.ok) return (await r.json()).message; await new Promise((done) => setTimeout(done, 1500 * (i + 1))); }
@@ -21,11 +19,10 @@ const people = (work) => (work.author ?? []).map((a) => clean(a.name ?? `${a.giv
 const brief = (work) => { const by = people(work); return { doi: work.DOI, title: clean(work.title?.[0]), date: day(work), by: by.slice(0, 2), more: Math.max(0, by.length - 2) }; };
 
 const ours = (await all(OURS)).sort((a, b) => a.created.timestamp - b.created.timestamp);
-const works = [], firsts = {}, left = { trials: 0, own: 0 };
+const works = [], firsts = {}, left = { trials: 0 };
 for (const work of ours) {
   const series = work.DOI.slice(OURS.length + 1), recent = day(work) >= SINCE;
   if (TRIALS.some((rule) => rule.test(series))) { if (recent) left.trials++; continue; }
-  if (OWN.includes(series)) { if (recent) left.own++; continue; }
   const org = orgOf(series);
   if (!org) { if (recent) throw new Error(`No organisation for the series of ${work.DOI}: add it to ORGS in doi-orgs.mjs.`); continue; }
   firsts[org] ??= day(work);
@@ -44,4 +41,4 @@ if (counted !== theirs["total-results"]) throw new Error(`${BURUNDI}: its days h
 
 const out = { asOf: new Date().toISOString().slice(0, 10), source: "Crossref", since: SINCE, left, firsts, works, burundi: { prefix: BURUNDI, total: counted, days, latest: theirs.items.map(brief) } };
 writeFileSync(new URL("./doi-activity.json", import.meta.url), JSON.stringify(out, null, 1) + "\n");
-console.log(`${works.length} under ${OURS} since ${SINCE} (left out: ${left.trials} trials, ${left.own} of our own), ${counted} under ${BURUNDI}.`);
+console.log(`${works.length} under ${OURS} since ${SINCE} (left out: ${left.trials} trials), ${counted} under ${BURUNDI}.`);

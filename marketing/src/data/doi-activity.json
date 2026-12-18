@@ -1,10 +1,9 @@
 {
- "asOf": "2026-12-17",
+ "asOf": "2026-12-18",
  "source": "Crossref",
  "since": "2025-01-01",
  "left": {
-  "trials": 5,
-  "own": 7
+  "trials": 5
  },
  "firsts": {
   "eth": "2021-09-03",
@@ -12,7 +11,7 @@
   "ud": "2025-01-28",
   "fund": "2025-07-08",
   "ek": "2026-04-16",
-  "os": "2026-11-30",
+  "os": "2026-11-29",
   "be2": "2026-12-02"
  },
  "works": [
@@ -3270,6 +3269,48 @@
    "org": "ek"
   },
   {
+   "doi": "10.53832/openscholar-reports.r100007",
+   "title": "Holistic learning for SEND learners in Ugandan primary schools",
+   "date": "2026-11-29",
+   "by": [
+    "Open Development and Education"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100009",
+   "title": "Effective teaching and learning of large cohorts in institutions of higher learning in Zambia: Challenges and opportunities",
+   "date": "2026-11-30",
+   "by": [
+    "Björn Haßler",
+    "Alice P.S. Shemi"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100010",
+   "title": "CLIMATE, ENVIRONMENT AND EDUCATION",
+   "date": "2026-11-30",
+   "by": [
+    "Open Development and Education"
+   ],
+   "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100012",
+   "title": "Perspectives on Technology, Resources and Learning",
+   "date": "2026-11-30",
+   "by": [
+    "Björn Haßler",
+    "Louis Major"
+   ],
+   "more": 4,
+   "org": "os"
+  },
+  {
    "doi": "10.53832/openscholar-reports.r100015",
    "title": "Unlocking Youth Employment in Kenya’s Food and Beverage Sector: Mombasa County",
    "date": "2026-11-30",
@@ -3308,6 +3349,17 @@
     "Charles Gachoki"
    ],
    "more": 0,
+   "org": "os"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100021",
+   "title": "Final Report",
+   "date": "2026-12-01",
+   "by": [
+    "Ghislaine Megha-Bongnkar",
+    "Christopher McBurnie"
+   ],
+   "more": 4,
    "org": "os"
   },
   {
@@ -3364,6 +3416,17 @@
    "org": "be2"
   },
   {
+   "doi": "10.53832/openscholar-reports.r100024",
+   "title": "Capacity Building Report",
+   "date": "2026-12-03",
+   "by": [
+    "Ghislaine Megha-Bongnkar",
+    "Christopher McBurnie"
+   ],
+   "more": 4,
+   "org": "os"
+  },
+  {
    "doi": "10.53832/edtechhub.1227",
    "title": "Tech-Enabled Inclusion for Strengthening Ghana’s Draft Inclusive Education Policy for Neurodivergent Learners",
    "date": "2026-12-10",
@@ -3373,6 +3436,17 @@
    ],
    "more": 0,
    "org": "eth"
+  },
+  {
+   "doi": "10.53832/openscholar-reports.r100029",
+   "title": "Evaluation of the Rapid Teacher Training",
+   "date": "2026-12-14",
+   "by": [
+    "Centre for Education Research Innovation & Development",
+    "UNESCO Regional Office for Southern Africa"
+   ],
+   "more": 1,
+   "org": "os"
   },
   {
    "doi": "10.53832/openscholar-reports.r100031",
@@ -3467,6 +3541,17 @@
    ],
    "more": 0,
    "org": "os"
+  },
+  {
+   "doi": "10.53832/edtechhub.1238",
+   "title": "Horizon Scanning: Using Mixed-Methods Foresight to Spot Signals About Education in the Age of AI",
+   "date": "2026-12-18",
+   "by": [
+    "Gita Luz",
+    "Matt Weatherall"
+   ],
+   "more": 0,
+   "org": "eth"
   }
  ],
  "burundi": {
@@ -3480,25 +3565,6 @@
    "2026-12-12": 1264
   },
   "latest": [
-   {
-    "doi": "10.71105/dub.2466",
-    "title": "L’interférence du kirundi dans la production écrite en français des élèves de la 3èmeLangues du post-fondamental au Burundi : cas de certaines écoles des DCE Mukaza et Mugere",
-    "date": "2026-12-12",
-    "by": [
-     "Anicet Nahimana",
-     "Dr Rosalie Bikorindagara"
-    ],
-    "more": 0
-   },
-   {
-    "doi": "10.71105/dub.2468",
-    "title": "Facteurs influençant l’autogestion chez les patients diabétiques du type 2 fréquentant le centre de lutte contre le diabète à Bujumbura",
-    "date": "2026-12-12",
-    "by": [
-     "Aline Nshimirimana"
-    ],
-    "more": 0
-   },
    {
     "doi": "10.71105/dub.2469",
     "title": "De la réglementation burundaise du régime de la preuve de paternité face à l’évolution de la science",
@@ -3514,6 +3580,25 @@
     "date": "2026-12-12",
     "by": [
      "Rémy Nahimana"
+    ],
+    "more": 0
+   },
+   {
+    "doi": "10.71105/dub.2468",
+    "title": "Facteurs influençant l’autogestion chez les patients diabétiques du type 2 fréquentant le centre de lutte contre le diabète à Bujumbura",
+    "date": "2026-12-12",
+    "by": [
+     "Aline Nshimirimana"
+    ],
+    "more": 0
+   },
+   {
+    "doi": "10.71105/dub.2466",
+    "title": "L’interférence du kirundi dans la production écrite en français des élèves de la 3èmeLangues du post-fondamental au Burundi : cas de certaines écoles des DCE Mukaza et Mugere",
+    "date": "2026-12-12",
+    "by": [
+     "Anicet Nahimana",
+     "Dr Rosalie Bikorindagara"
     ],
     "more": 0
    }
