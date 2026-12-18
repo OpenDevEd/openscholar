@@ -40,6 +40,9 @@ export function submitNewSearch(
   const entry = {
     ...rest,
     minCitations: rest.minCitations ?? undefined,
+    doiPrefix: rest.doiPrefix ?? undefined,
+    indexedFrom: rest.indexedFrom ?? undefined,
+    indexedTo: rest.indexedTo ?? undefined,
     query,
     field: filters.searchField,
     count: 0,

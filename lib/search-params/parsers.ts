@@ -14,6 +14,7 @@ import {
   createSerializer,
 } from 'nuqs';
 import { searchDay } from './dates';
+import { doiStart } from '../search/source';
 import { MIN_YEAR } from '../constants';
 import { SEARCH_FIELDS } from '../types/search.types';
 import { encodeRegions, decodeRegions } from './regions';
@@ -66,6 +67,8 @@ export const parseAsRegions = createParser({
  * - top10: only papers in the top 10% of their field by citations
  * - venue: only papers in a journal, conference or book series
  * - mincite: minimum number of citations
+ * - doi: what a work's DOI starts with
+ * - xf, xt: the days OpenAlex indexed the work between
  * - abs: only works with an abstract
  * - retracted: include retracted works, which are left out by default
  * - lang: language filter
@@ -131,6 +134,9 @@ export const searchParamsParsers = {
   top10: parseAsBoolean.withDefault(false),
   venue: parseAsBoolean.withDefault(false),
   mincite: parseAsInteger,
+  doi: createParser({ parse: doiStart, serialize: String }),
+  xf: parseAsSearchDate,
+  xt: parseAsSearchDate,
   abs: parseAsBoolean.withDefault(false),
   retracted: parseAsBoolean.withDefault(false),
   
@@ -175,6 +181,9 @@ export type ParsedSearchParams = {
   top10: boolean;
   venue: boolean;
   mincite: number | null;
+  doi: string | null;
+  xf: string | null;
+  xt: string | null;
   abs: boolean;
   retracted: boolean;
   lang: string | null;
@@ -266,6 +275,9 @@ export function parseSearchParamsFromUrl(
     top10: searchParams.get('top10') === 'true',
     venue: searchParams.get('venue') === 'true',
     mincite: parseIntegerParam(searchParams, 'mincite', null),
+    doi: doiStart(searchParams.get('doi') ?? ''),
+    xf: searchDate(searchParams.get('xf') ?? ''),
+    xt: searchDate(searchParams.get('xt') ?? ''),
     abs: searchParams.get('abs') === 'true',
     retracted: searchParams.get('retracted') === 'true',
     lang: searchParams.get('lang') ?? null,
@@ -324,6 +336,9 @@ export const DEFAULT_SEARCH_PARAMS: ParsedSearchParams = {
   top10: false,
   venue: false,
   mincite: null,
+  doi: null,
+  xf: null,
+  xt: null,
   abs: false,
   retracted: false,
   lang: null,

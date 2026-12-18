@@ -55,6 +55,9 @@ export type NewSearchResultData = {
   topCitedOnly?: boolean;
   venuesOnly?: boolean;
   minCitations?: number;
+  doiPrefix?: string;
+  indexedFrom?: string;
+  indexedTo?: string;
   hasAbstract?: boolean;
   includeRetracted?: boolean;
   language?: string;
@@ -113,6 +116,9 @@ function filterValues(params: ParsedSearchParams) {
     topCitedOnly: params.top10,
     venuesOnly: params.venue,
     minCitations: params.mincite,
+    doiPrefix: params.doi,
+    indexedFrom: params.xf,
+    indexedTo: params.xt,
     hasAbstract: params.abs,
     includeRetracted: params.retracted,
   };
@@ -130,6 +136,9 @@ export function paramsToSearchResult(params: ParsedSearchParams): NewSearchResul
     count: 0, // Will be updated after search
     ...filterValues(params),
     minCitations: params.mincite ?? undefined,
+    doiPrefix: params.doi ?? undefined,
+    indexedFrom: params.xf ?? undefined,
+    indexedTo: params.xt ?? undefined,
 
     // Language
     language: params.lang || undefined,
@@ -218,6 +227,9 @@ export function searchResultToParams(result: Partial<SearchResult>): Partial<Par
   if (result.topCitedOnly) params.top10 = true;
   if (result.venuesOnly) params.venue = true;
   if (result.minCitations) params.mincite = result.minCitations;
+  if (result.doiPrefix) params.doi = result.doiPrefix;
+  if (result.indexedFrom) params.xf = result.indexedFrom;
+  if (result.indexedTo) params.xt = result.indexedTo;
   if (result.hasAbstract) params.abs = true;
   if (result.includeRetracted) params.retracted = true;
   

@@ -39,6 +39,8 @@ export type FilterType =
   | "topCited"
   | "venuesOnly"
   | "minCitations"
+  | "doiPrefix"
+  | "indexed"
   | "hasAbstract"
   | "includeRetracted";
 
@@ -120,6 +122,9 @@ export interface FilterParams {
   topCitedOnly?: boolean;
   venuesOnly?: boolean;
   minCitations?: number | null;
+  doiPrefix?: string | null;
+  indexedFrom?: string | null;
+  indexedTo?: string | null;
   hasAbstract?: boolean;
   includeRetracted?: boolean;
 }

@@ -13,7 +13,7 @@ import { useAuthorNames } from "@/lib/openalex/use-author-names";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { topicName } from "@/lib/topics/search";
 import { servedFilters } from "@/lib/search/source";
-import { useSearchSource } from "@/lib/search/use-search-source";
+import { useSourceFor } from "@/lib/search/use-search-source";
 import { cn } from "@/lib/utils";
 
 /**
@@ -62,11 +62,11 @@ export function useFilterLabels(filters: FilterParams) {
 }
 
 /**
- * A search's active filters, each named in the reader's language with its real value. A filter the active index can't
- * serve isn't one: the search keeps it, but nothing runs it (UNSERVED_FILTERS).
+ * A search's active filters, each named in the reader's language with its real value. A filter the index the search runs on
+ * can't serve isn't one: the search keeps it, but nothing runs it (UNSERVED_FILTERS).
  */
 function useFilterItems(given: FilterParams) {
-  const filters = servedFilters(given, useSearchSource());
+  const filters = servedFilters(given, useSourceFor(given));
   const t = useTranslations("searchFilters");
   const format = useFormatter();
   const locale = useLocale();

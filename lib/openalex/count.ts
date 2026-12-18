@@ -7,7 +7,7 @@ import { openAlexUrl } from "./request-url";
 import { worksUrl } from "./works-url";
 import type { OpenAlexWorksQuery } from "./search-params";
 import { fetchWorksPage } from "./read-works";
-import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, type SearchSource } from "../search/source";
+import { asKeywords, questionAsWords, SEMANTIC_FIELD, SIMILAR_NEEDS_OWN_INDEX, sourceAskedNext, sourceForFilters, type SearchSource } from "../search/source";
 
 /** Count the same matches as the results page, asking for one ID and no paper details. */
 const countView = { perPage: 1, select: "id" };
@@ -33,8 +33,9 @@ async function openAlexCount(url: () => URL, options: Parameters<typeof openAlex
 export async function fetchOpenAlexCount(
   query: string,
   filters: SearchFilters | SearchRequestFilters,
-  source: SearchSource = "openalex",
+  active: SearchSource = "openalex",
 ): Promise<{ count: number }> {
+  const source = sourceForFilters(filters, active);
   if (source === "openalex" && filters.similarTo?.length) throw new Error(`OpenAlex API error: ${SIMILAR_NEEDS_OWN_INDEX}`);
   const words = source === "openalex" && filters.searchField === SEMANTIC_FIELD ? questionAsWords(query) : query;
   const params = createSearchParameters(words, source === "openalex" ? asKeywords(filters) : filters);
