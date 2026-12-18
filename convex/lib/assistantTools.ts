@@ -48,11 +48,24 @@ const retryKeyOf = (entry: UserAction) => (entry.kind === "query" ? undefined : 
  */
 const PAGE = z.object({ numItems: z.number(), cursor: z.string().nullable() });
 
+/**
+ * An argument that is a choice among words, as one enum. Word by word, as a union of literals is written out, the
+ * same choice is three times as long in every request that carries the tool (#326).
+ */
+function wordChoice(validator: GenericValidator) {
+  if (validator.kind !== "union" || !validator.members.length) return undefined;
+  const words = validator.members.map((member) => (member.kind === "literal" && typeof member.value === "string" ? member.value : undefined));
+  if (!words.every((word) => word !== undefined)) return undefined;
+  const choice = z.enum(words as [string, ...string[]]);
+  return validator.isOptional === "optional" ? choice.optional() : choice;
+}
+
 /** What the model fills in to call an action: its arguments but the retry key, with IDs as strings. */
 export function inputSchema(entry: UserAction) {
   const retryKey = retryKeyOf(entry);
   const fields = Object.fromEntries(Object.entries(entry.args as PropertyValidators).filter(([name]) => name !== retryKey));
-  return z.object({ ...convexToZodFields(fieldsWithStringIds(fields)), ...("paginationOpts" in fields ? { paginationOpts: PAGE } : {}) });
+  const converted = convexToZodFields(fieldsWithStringIds(fields)) as Record<string, z.ZodType>;
+  return z.object({ ...Object.fromEntries(Object.entries(converted).map(([name, schema]) => [name, wordChoice(fields[name]) ?? schema])), ...("paginationOpts" in fields ? { paginationOpts: PAGE } : {}) });
 }
 
 /**
