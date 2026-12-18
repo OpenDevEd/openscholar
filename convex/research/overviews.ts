@@ -110,8 +110,10 @@ async function searchFor(ctx: QueryCtx, actor: Pick<Acting, "workspaceId" | "use
   // Our index can't group a search by meaning, and an overview is built on those counts.
   if (!request || (request.source === "openscholar" && (request.semantic || request.similarTo))) return { reason: "ungrouped" as const };
   if (ratingRange) return { reason: "ratings" as const };
-  // An overview written from one source isn't the same search's on another. OpenAlex's keep the keys they were stored by.
-  return { request, key: digest(JSON.stringify([request.search ?? request.semantic ?? "", request.filter ?? "", ...(request.source === "openscholar" ? [request.source] : [])])) };
+  // An overview written from one source isn't the same search's on another, and a query in OQL is all of its request.
+  // What was stored before either was told apart keeps its key.
+  const told = [...(request.source === "openscholar" ? [request.source] : []), ...(request.oql ? [{ oql: request.oql }] : [])];
+  return { request, key: digest(JSON.stringify([request.search ?? request.semantic ?? "", request.filter ?? "", ...told])) };
 }
 
 /** The key an overview is stored by: its lens, and the language it's written in. One in American English keeps the bare lens key. */

@@ -14,7 +14,7 @@ import type { DateRange } from 'react-day-picker';
 import type { SearchResult, SearchFilters, SearchField } from '../types';
 import { MIN_YEAR } from '../constants';
 import { bareWork } from '../openalex/ids';
-import { OQL_FIELD } from '../openalex/oql';
+import { OQL_FIELD, oqlSearchesText } from '../openalex/oql';
 import type { ParsedSearchParams } from './parsers';
 import { DEFAULT_SEARCH_PARAMS } from './parsers';
 import { sanitizeSelection } from './sanitize';
@@ -257,7 +257,7 @@ export function effectiveSort(
   // Closeness is the only order a search by meaning has.
   if ((params.field === SEMANTIC_FIELD && params.q.trim()) || params.like?.length) return 'relevance_score:desc';
   const searchesText = params.field === OQL_FIELD
-    ? /\b(has|is similar to)\b/i.test(params.q) || params.review || params.focus.length > 0
+    ? oqlSearchesText(params.q) || params.review || params.focus.length > 0
     : Boolean(params.q.trim()) && !doiOfQuery(params.q);
   return params.sort === 'relevance_score:desc' && !searchesText ? 'publication_date:desc' : params.sort;
 }

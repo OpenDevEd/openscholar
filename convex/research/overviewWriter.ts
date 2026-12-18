@@ -9,7 +9,7 @@ import { pickProviderCostUsd } from "../../lib/ai/pick-provider-cost";
 import { GROUPINGS, type Grouping } from "./searchValidators";
 import { GROUPS_KEPT, PAPERS_KEPT } from "./overviewValidators";
 import { plainAbstract, rawAbstract } from "../../lib/papers/abstract-text";
-import { joinOql } from "../../lib/openalex/oql";
+import { joinOql, oqlSearchesText } from "../../lib/openalex/oql";
 
 /** Model steps one overview may take: a few counts and paper reads, then the writing. */
 const STEPS = 6;
@@ -106,7 +106,7 @@ export async function writeOverview(
         execute: async ({ sort, count, years: span }) => {
           await progress({ step: `papers:${sort}` });
           // The closest matches are by relevance, whatever the results page is sorted by; a search with no words has none.
-          const text = Boolean(request.search) || /\.search(\.exact)?:/.test(request.filter ?? "") || /\.search(\.exact)?(:| has\b)/.test(request.oql ?? "");
+          const text = Boolean(request.search) || /\.search(\.exact)?:/.test(request.filter ?? "") || oqlSearchesText(request.oql ?? "");
           const sorted = { ...within(request, span), sort: sort === "relevance" ? (text ? "relevance_score:desc" : SORTS.cited) : SORTS[sort] };
           const works = await readSearchWorks<Work>(sorted, { first: 1, last: count, select: "id,display_name,publication_year,cited_by_count,abstract_inverted_index" }, spend);
           const papers = works.map((work) => ({ id: work.id.split("/").at(-1)!, title: work.display_name ?? "", ...(work.publication_year ? { year: work.publication_year } : {}), cited: work.cited_by_count ?? 0 }));

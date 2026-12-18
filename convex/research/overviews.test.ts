@@ -132,6 +132,19 @@ describe("AI overviews of a search", () => {
     expect(await ensure(asked)).toBe("started");
   });
 
+  it("doesn't take an overview written for one query in OQL for another's", async () => {
+    const { t, as, home, ensure, stored } = await setup();
+    const oql = async (query: string) => (await as("alice").mutation(api.research.searches.create, { query, field: "oql", workspaceId: home })).id;
+    const tutoring = await oql("title has (tutoring)");
+    expect(await ensure(tutoring)).toBe("started");
+    const [row] = await stored();
+    await t.mutation(internal.research.overviews.finishRun, { overviewId: row._id, startedAt: row.startedAt, text: "Written." });
+    // The same query reads it; another query is another search.
+    expect(await ensure(await oql("title has (tutoring)"))).toBe("written");
+    expect(await ensure(await oql("title has (kelp)"))).toBe("started");
+    expect(await stored()).toHaveLength(2);
+  });
+
   it("reads a written overview again for a search with the same request, and writes it anew only when asked", async () => {
     const { t, as, scope, home, search, ensure, stored, setPerDay } = await setup();
     await setPerDay(5);
