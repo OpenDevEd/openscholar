@@ -61,16 +61,17 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   }
 </script>
 <style>
-  /* The rhythm down the hero, held in one place so the figure can be given exactly the room the rest leaves: how far
-     down the words start (the bar above ends at 74px), the gap over the figure, the gap under it, the gap either side
-     of the key's rule, the gap between the key's rows, and the foot (doi.css, which the timeline lands by). --say,
-     --under and the key's rows are how tall the lines of words stand, in whole pixels, so the hero ends on one and
-     everything under it is drawn on them. A window too short for the looser rhythm takes the tighter one, and one too
-     short for that gives the figure less width: --rest is everything but the figure. The words fade in where they stand. */
-  .dh { --top: 98px; --over: 16px; --below: 8px; --rule: 16px; --rows: 2; --row: 20px; --between: 8px; --foot: var(--doi-foot); --by: 0px;
+  /* The rhythm down the hero, held in one place: how far down the words start (the bar above ends at 74px), the gap
+     over the figure, the gap under it, the gap either side of the key's rule, the gap between the key's rows, and the
+     foot (doi.css, which the timeline lands by). It is an open one: the figure has air on every side. --say, --under
+     and the key's rows are how tall the lines of words stand, in whole pixels, so the hero ends on one and everything
+     under it is drawn on them. The first screen holds the words, the whole figure and --room under it; the key may
+     run on below. --rest is what the figure has to leave of the window, and a window too short for the figure at the
+     bar's width gives it less. The words fade in where they stand. */
+  .dh { --top: 138px; --over: 48px; --below: 32px; --rule: 32px; --rows: 2; --row: 20px; --between: 16px; --foot: var(--doi-foot); --room: 32px;
     --line: round(up, calc(var(--doi-d1) * 1.05), 2px); --stat: round(up, calc(var(--doi-d3) * 1.1), 1px);
     --say: max(var(--line), 52px); --under: var(--stat); --tall-window: 100vh;
-    --rest: calc(var(--top) + var(--say) + var(--over) + var(--below) + var(--under) + var(--rule) * 2 + 1px + var(--rows) * var(--row) + (var(--rows) - 1) * var(--between) + var(--foot));
+    --rest: calc(var(--top) + var(--say) + var(--over) + var(--room));
     background: var(--night); padding-block: var(--top) var(--foot); }
   @supports (height: 100svh) { .dh { --tall-window: 100svh; } }
   /* The words keep the page's edge (--doi-words, a whole pixel). --bar is the width of the bar above, and --fit the
@@ -80,7 +81,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
     --fig: max(var(--bar) * .5, calc(min(round(down, var(--fit), 2px), 100cqi) + clamp(0px, calc((var(--fit) - var(--bar) + .01px) * 99999), calc(var(--bar) - 100cqi))));
     --high: round(down, calc(var(--fig) * (var(--rise) + var(--drop))), 1px); --left: round(down, calc((100cqi - var(--fig)) / 2), 1px);
     display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; max-width: none; padding-inline: var(--doi-words); }
-  .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 48px; align-items: center; min-height: var(--say); }
+  .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center; min-height: var(--say); }
   /* The heading's ink starts on the words' edge: the margin its first letter keeps to its left, .083em for the E, is
      taken back. Where it breaks into two lines the second starts with the s of "since", which keeps .037em. */
   .dh h1 { margin-left: -.037em; text-indent: -.046em; font-size: var(--doi-d1); line-height: round(up, 1.05em, 2px); letter-spacing: -.035em; }
@@ -118,26 +119,24 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   /* Without scripts a name follows nothing, and is not drawn as if it did. */
   :global(html:not(.has-js)) .dh-key button { pointer-events: none; cursor: default; }
 
-  /* A window with the height for it takes the looser rhythm, and one with very little a narrower gap over the figure. */
-  @media (min-height: 880px) { .dh { --top: 122px; --over: 32px; --below: 16px; --rule: 24px; --between: 12px; } }
-  @media (max-height: 740px) { .dh { --over: 8px; } }
+  /* A short window takes a closer rhythm, so the figure keeps the bar's width in it. */
+  @media (max-height: 740px) { .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; --between: 12px; --room: 8px; } }
   @media (max-width: 1239px) { .dh { --rows: 4; } .dh-key { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: round(down, calc((100% - 24px) / 2), 1px) minmax(0, 1fr); } }
   @media (max-width: 899px), (pointer: coarse) { .dh { --row: 44px; --between: 0px; } }
   /* Under 1020px the heading no longer fits on one line beside the buttons, so they stand under it; under 760px the
      two figures no longer fit beside the date, so they stand under that. */
-  @media (max-width: 1019px) { .dh { --say: calc(var(--line) + 68px); } .dh-say { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 1019px) and (min-height: 880px) { .dh { --over: 24px; } }
+  @media (max-width: 1019px) { .dh { --say: calc(var(--line) + 76px); } .dh-say { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 759px) { .dh { --under: calc(32px + var(--stat)); } .dh-under { flex-direction: column; align-items: flex-start; } }
   /* A narrow screen: the figure is type whose ink runs from the words' edge to their other edge, and the dots fill a
      field as wide as the bar under it. The heading is one line, sized to end where the figure does (it is --fits of
-     its own size long). Its rhythm is the tighter one at any height, which brings more into the first screen. */
+     its own size long). Its rhythm is a closer one at any height: a phone has less to give. */
   @media (max-width: 699px) {
-    .dh { --top: 98px; --over: 16px; --below: 8px; --rule: 16px; }
+    .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; }
     .dh-say { min-height: 0; }
     .dh h1 { font-size: min(var(--doi-d1), calc(100cqi / var(--fits))); white-space: nowrap; }
     .dh-fig { width: auto; height: auto; margin-left: 0; font-size: calc(100cqi / var(--inked)); }
     .dh-num, :global(.has-js) .dh:not(.plain) .dh-num { height: round(up, var(--tall), 1px); margin-left: calc(var(--lead) * -1); color: #fff; -webkit-user-select: auto; user-select: auto; }
-    .dh-field { position: relative; inset: auto; height: round(calc(var(--bar) * var(--down) / var(--across)), 1px); margin: calc(round(up, var(--hang), 1px) + 8px) calc(var(--inset) * -1) 0; }
+    .dh-field { position: relative; inset: auto; height: round(calc(var(--bar) * var(--down) / var(--across)), 1px); margin: calc(round(up, var(--hang), 1px) + 16px) calc(var(--inset) * -1) 0; }
     .dh-when { font: 500 var(--doi-t1) / 24px var(--sans); }
     .dh-key { grid-template-columns: minmax(0, 1fr); }
   }
@@ -149,6 +148,6 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
     .dh { --line: calc(var(--doi-d1) * 1.05); --stat: calc(var(--doi-d3) * 1.1); }
     .dh-in { --fig: max(var(--bar) * .5, calc(min(var(--fit), 100cqi) + clamp(0px, calc((var(--fit) - var(--bar) + .01px) * 99999), calc(var(--bar) - 100cqi)))); --high: calc(var(--fig) * (var(--rise) + var(--drop))); --left: calc((100cqi - var(--fig)) / 2); }
     .dh h1 { line-height: 1.05; }
-    @media (max-width: 699px) { .dh-num, :global(.has-js) .dh:not(.plain) .dh-num { height: var(--tall); } .dh-field { height: auto; aspect-ratio: var(--across) / var(--down); margin-top: calc(var(--hang) + 8px); } }
+    @media (max-width: 699px) { .dh-num, :global(.has-js) .dh:not(.plain) .dh-num { height: var(--tall); } .dh-field { height: auto; aspect-ratio: var(--across) / var(--down); margin-top: calc(var(--hang) + 16px); } }
   }
 </style>
