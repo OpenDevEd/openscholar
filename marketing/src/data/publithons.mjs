@@ -74,11 +74,6 @@ export const PERIODS = periods.map((p) => {
     waiting: WAITING.filter((w) => inside(w.from, p)), events: EVENTS.filter((e) => inside(e.from, p)),
     firsts: ORGS.filter((org) => SNAPSHOT.firsts[org.id] >= SINCE && inside(SNAPSHOT.firsts[org.id], p)) };
 });
-// The calendar months the page covers, and the ones a set of dates falls in: a count of months is never a count of
-// periods, some of which are weeks.
-const monthsIn = (dates) => new Set(dates.map((date) => date.slice(0, 7))).size;
-export const MONTHS_COVERED = (+AS_OF.slice(0, 4) - +SINCE.slice(0, 4)) * 12 + +AS_OF.slice(5, 7) - +SINCE.slice(5, 7) + 1;
-export const monthsOf = (org) => monthsIn(org.prefix ? Object.keys(BURUNDI.days) : SNAPSHOT.works.filter((work) => work.org === org.id).map((work) => work.date));
 export const PUBLITHONS = EVENTS.reduce((a, e) => a + (e.held ?? 0), 0);
 export const TOTAL = SNAPSHOT.works.length + BURUNDI.total;
 
