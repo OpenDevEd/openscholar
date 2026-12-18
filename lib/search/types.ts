@@ -77,6 +77,8 @@ export interface SearchContextValue {
   // Loading states
   isLoading: boolean;
   isValidating: boolean;
+  /** Whether the search has answered at all, with results or an error. Before it has, it isn't loading either while it waits to start, and its count reads 0. */
+  answered: boolean;
   error: Error | null;
   
   // Param setters (update URL → SWR auto-refetches)
