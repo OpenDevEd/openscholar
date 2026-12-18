@@ -102,14 +102,14 @@ export function SearchCommandFooter({
   // A search held to DOIs says why its count can be under the registry's, and one held only to what they start with counts at least what it shows.
   const dois = doiHold({ doi: search?.params?.doi, field: search?.params?.field, q: effectiveQuery });
 
-  // Show buttons conditionally
-  const showBroadenButton = totalCount < 10 && totalCount >= 0 && effectiveQuery.trim();
-  const showNarrowButton = totalCount > 1000 && effectiveQuery.trim();
-  const contextualAction = showBroadenButton
-    ? "broaden"
-    : showNarrowButton
-      ? "narrow"
-      : null;
+  // A rewrite of the query is offered by the count: broader under 10 results, narrower over 1,000. Never for a search held
+  // to DOIs, whose point is those DOIs. The count isn't known while the search loads or before it has answered (it reads 0 then), so
+  // until it is the last offer stands, which is none at first: an offer made of a count still to come would show and go.
+  const offered = dois || !effectiveQuery.trim() ? null : totalCount < 10 && totalCount >= 0 ? "broaden" : totalCount > 1000 ? "narrow" : null;
+  const [settled, setSettled] = useState<typeof offered>(null);
+  const counted = !isLoading && search?.answered !== false;
+  if (counted && settled !== offered) setSettled(offered);
+  const contextualAction = counted ? offered : settled;
   const contextualTransition = shouldReduceMotion ? { duration: 0 } : subtleSpring;
   const isContextualActionLoading =
     contextualAction === "broaden" ? isBroadening : isNarrowing;
