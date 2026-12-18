@@ -3,7 +3,8 @@
 // row from WEEKS_FROM and a month to a row before it. A row is its DOIs, one dot each in the colour of the
 // organisation that registered it, standing on one lattice down the whole timeline, so a count is read by looking
 // and rows compare without a scale. A dot is a link to its DOI and shows its work in a card; the row itself is a
-// link to its works as a list in Openscholar, and shows who registered how many in a card (scripts/doi-roll.ts).
+// link to its works as a list in Openscholar, and shows who registered how many in a card, where each organisation
+// is a link to its own works in the row (scripts/doi-roll.ts).
 // Nothing opens in the page. The University of Burundi's 4,300 are the dots of the week it registered them in, as
 // any organisation's are of their row, which makes that row a wall, and the wall arrives as the page's figure does
 // (scripts/doi-wall.ts). An event stands over its week (DoiEvent.astro).
@@ -62,12 +63,12 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
                 <span class="tot" aria-hidden="true"><b>{num(p.total)}</b><i>of {num(p.total)}</i></span>
                 {p.list && <a class="go" href={p.list} data-by={JSON.stringify(p.by)}><span class="sr">{p.said}. View in Openscholar</span><Arrow /></a>}
               </div>
-              {/* What the card is drawn from (scripts/doi-roll.ts): who registered how many in the row, and each work's line. */}
+              {/* What the card is drawn from (scripts/doi-roll.ts): who registered how many in the row, each a link to its own works in the row, and each work's line. */}
               <div hidden>
                 <div class="about">
                   <ul class="who">
-                    {p.runs.map((run) => <li data-org={run.org.id} style={`--c:${run.org.color}`}><span class="name"><i class="doi-dot"></i>{run.org.name}</span><b>{num(run.works.length)}</b></li>)}
-                    {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}><span class="name"><i class="doi-dot"></i>{BURUNDI.name}</span><b>{num(p.burundi)}</b></li>}
+                    {p.runs.map((run) => <li data-org={run.org.id} style={`--c:${run.org.color}`}><a href={p.by[run.org.id]}><span class="name"><i class="doi-dot"></i>{run.org.name}</span><b>{num(run.works.length)}</b><span class="sr"> DOIs. View in Openscholar</span><Arrow /></a></li>)}
+                    {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}><a href={p.by[BURUNDI.id]}><span class="name"><i class="doi-dot"></i>{BURUNDI.name}</span><b>{num(p.burundi)}</b><span class="sr"> DOIs. View in Openscholar</span><Arrow /></a></li>}
                     {p.waiting.map((w) => <li class="wait"><span class="name"><i class="doi-dot hollow"></i>{w.name}<span class="doi-tag">pending</span></span><b>{num(w.count)}</b></li>)}
                   </ul>
                 </div>
@@ -171,13 +172,16 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
     .line:hover :is(.go, .lab) { color: var(--doi-1); } .line:hover .go :global(i) { translate: 4px; }
   }
 
-  /* The one card: over a dot its work, on a row who registered what and where the row leads. It keeps --m clear of
-     the window's edges, which on a phone is the bar's own edge, and its shadow is too short to reach the row it
-     describes. */
+  /* The one card: over a dot its work, on a row who registered what, each a link to its own works in the row, so
+     under a pointer a row's card can be reached (.reach). It keeps --m clear of the window's edges, which on a phone
+     is the bar's own edge, and its shadow is too short to reach the row it describes. */
   .tip { --m: min(12px, var(--doi-edge)); position: fixed; left: 0; top: 0; z-index: 3; width: max-content; width: calc-size(max-content, round(up, size, 1px)); max-width: min(380px, calc(100vw - 2 * var(--m))); padding: 4px 16px; border-radius: 14px; background: #10141f; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 4px 8px -4px rgb(0 0 0 / .8); translate: clamp(var(--m), var(--x, 0px), calc(100vw - 100% - var(--m))) var(--y, 0px); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility .25s; }
-  .tip:global(.on) { opacity: 1; visibility: visible; } .tip:global(.tap) { pointer-events: auto; }
-  .who { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; margin: 0; padding: 8px 0; list-style: none; }
-  .who li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 28px; }
+  .tip:global(.on) { opacity: 1; visibility: visible; } .tip:global(:is(.tap, .reach)) { pointer-events: auto; }
+  .who { display: grid; grid-template-columns: max-content max-content 16px; column-gap: 16px; margin: 0; padding: 8px 0; list-style: none; }
+  .who :is(li, a) { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 32px; }
+  .who a { position: relative; margin-inline: -8px; padding-inline: 8px; border-radius: 8px; color: var(--doi-3); transition: background-color .25s var(--ease), color .25s var(--ease); }
+  .who a > :global(i), .who a > :global(i svg) { display: block; width: 16px; height: 16px; }
+  .who a:hover, .who a:focus-visible { background: rgb(255 255 255 / .08); color: var(--doi-1); }
   .who .name { display: flex; align-items: center; gap: 8px; font: 400 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; }
   .who b { justify-self: end; font-weight: 500; font-size: var(--doi-t2); line-height: 20px; color: var(--doi-1); font-variant-numeric: tabular-nums; }
   /* What is pending is not in the row's count, and is as quiet as its hollow dots. */

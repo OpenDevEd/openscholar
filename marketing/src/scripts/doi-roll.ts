@@ -2,15 +2,20 @@
 // Openscholar and every dot a link to its DOI; this adds the rest.
 //
 // One card, for whatever is pointed at, focused or tapped. On a dot it is that work, drawn as its line among the
-// row's titles; on a row it is who registered how many. Both are drawn from what the row
-// keeps out of sight, so nothing is written twice. A pointer or the keyboard is already on the link, so the card is
-// only looked at. A finger is wider than a dot, so a tap takes the nearest dot and the card it shows is the link; a
-// tap anywhere else on a row follows the row.
+// row's titles; on a row it is who registered how many, each organisation a link to its own works in the row. Both
+// are drawn from what the row keeps out of sight, so nothing is written twice. On a dot a pointer is already on the
+// link, so its card is only looked at and comes at once. A row's card holds links, so a pointer can go to it: it
+// waits OPEN to come, stays STAY after the pointer has left, and stays while the pointer is on its way to it across
+// other rows (`aimed`). From the keyboard a card is only looked at. A finger is wider than a dot, so a tap takes the
+// nearest dot and the card it shows is the link; a tap anywhere else on a row follows the row.
 //
 // The rows are one stop for the Tab key: the arrows go from row to row, and along a row's dots, Enter follows what
 // is focused and Escape goes back from a dot to its row. While one organisation is followed (scripts/doi-follow.ts)
 // each row counts that organisation's DOIs out of its own, and leads to that organisation's alone.
 import { following } from "./doi-follow";
+
+// How long a card that holds links waits before it comes, and how long it stays once the pointer has left.
+const OPEN = 250, STAY = 80;
 
 export function roll(ledger: HTMLElement, card: HTMLElement) {
   const rows = [...ledger.querySelectorAll<HTMLElement>("[data-row]")];
@@ -18,9 +23,11 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   const stops = rows.filter((row) => row.querySelector("a.go")), keys = stops.map((row) => row.querySelector<HTMLAnchorElement>("a.go")!);
   const all = keys.map((key) => key.href), by = keys.map((key) => JSON.parse(key.dataset.by!) as Record<string, string>);
   const dotsOf = (row: Element) => [...row.querySelectorAll<HTMLElement>("a[data-dot]")];
-  let shown: Element | null = null, how: "point" | "key" | "tap" | null = null, touched = false, frame = 0, over: Element | null = null, pointing = 0;
+  let shown: Element | null = null, how: "point" | "key" | "tap" | null = null, touched = false, frame = 0;
+  // Under a pointer: what the card is to show next and when, and where the pointer last was on what it shows now.
+  let wanted: Element | null = null, timer = 0, held = false, from = { x: 0, y: 0 };
 
-  const hide = () => { if (!shown) return; shown.classList.remove("at"); shown = how = null; card.classList.remove("on", "tap"); card.inert = true; };
+  const hide = () => { clearTimeout(timer); wanted = null; held = false; if (!shown) return; shown.classList.remove("at"); shown = how = null; card.classList.remove("on", "tap", "reach"); card.inert = true; };
   // Over a dot, or under it where the header would cover the card; where a row's date stands over its dots, over or
   // under the whole row, so the card never lies on the date, the count or the arrow of the row it belongs to. Beside
   // a row's count, which it adds up to and never covers, or under the row where its dots run that far; from the keyboard always under
@@ -59,28 +66,47 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     for (const part of content.querySelectorAll(".off")) part.classList.remove("off");
     shown?.classList.remove("at");
     card.replaceChildren(content); shown = el; how = by;
-    card.inert = by !== "tap"; card.classList.toggle("tap", by === "tap"); card.classList.add("on");
+    // A row's card under a pointer can be gone to: its organisations are links.
+    const reach = by === "point" && !el.matches("[data-dot]");
+    card.inert = by !== "tap" && !reach; card.classList.toggle("tap", by === "tap"); card.classList.toggle("reach", reach); card.classList.add("on");
     if (by === "tap") el.classList.add("at");
     place();
   };
 
-  // Under a pointer: once a frame, for what it is over by then, so a sweep across a row builds one card a frame and
-  // not one for every dot it crossed.
-  const point = () => {
-    pointing = 0;
-    const target = over; over = null;
-    if (!target?.isConnected) return;
-    const dot = target.closest("a[data-dot]");
-    if (dot) return show(dot, "point");
-    const row = target.closest(".line")?.closest<HTMLElement>("[data-row]");
-    if (row) return show(row, "point");
-    if (how === "point") hide();
+  // Under a pointer. The card on show can be gone to when it is a row's; the pointer is on its way there while it is
+  // inside the triangle from where it left that row to the card's nearer side, and nothing takes the card's place
+  // until it has left that triangle or rested in it.
+  const reachable = () => how === "point" && !!shown && !shown.matches("[data-dot]");
+  const aimed = (x: number, y: number) => {
+    if (!reachable()) return false;
+    const box = card.getBoundingClientRect(), pad = 8;
+    const [a, b] = from.x < box.left ? [[box.left, box.top - pad], [box.left, box.bottom + pad]] : from.x > box.right ? [[box.right, box.top - pad], [box.right, box.bottom + pad]]
+      : from.y < box.top ? [[box.left - pad, box.top], [box.right + pad, box.top]] : [[box.left - pad, box.bottom], [box.right + pad, box.bottom]];
+    const side = (px: number, py: number, qx: number, qy: number) => (x - qx) * (py - qy) - (px - qx) * (y - qy);
+    const d1 = side(from.x, from.y, a[0], a[1]), d2 = side(a[0], a[1], b[0], b[1]), d3 = side(b[0], b[1], from.x, from.y);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
   };
-  ledger.addEventListener("pointerover", (event) => { if (event.pointerType !== "mouse") return; over = event.target as Element; pointing ||= requestAnimationFrame(point); });
-  ledger.addEventListener("pointerleave", () => { over = null; if (how === "point") hide(); });
+  const settle = () => { timer = 0; held = false; const el = wanted; if (el?.isConnected) show(el, "point"); else if (how === "point") hide(); };
+  const want = (el: Element | null, wait: number) => { wanted = el; clearTimeout(timer); timer = window.setTimeout(settle, wait); };
+  ledger.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const target = event.target as Element, dot = target.closest("a[data-dot]"), el = dot ?? target.closest(".line")?.closest<HTMLElement>("[data-row]") ?? null;
+    if (el && el === shown && how === "point") { from = { x: event.clientX, y: event.clientY }; clearTimeout(timer); timer = 0; wanted = el; held = false; return; }
+    if (aimed(event.clientX, event.clientY)) { held = true; return want(el, OPEN); }
+    if (dot) { clearTimeout(timer); timer = 0; wanted = dot; held = false; return show(dot, "point"); }
+    if (el === wanted && timer && !held) return;
+    held = false; want(el, how === "point" ? STAY : OPEN);
+  });
+  ledger.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse" || card.contains(event.relatedTarget as Node | null)) return;
+    if (how === "point" || timer) want(null, aimed(event.clientX, event.clientY) ? OPEN : STAY);
+  });
+  // On the card itself it stays; leaving it for anywhere but a row, it goes as it would from its row.
+  card.addEventListener("pointerenter", () => { if (how !== "point") return; clearTimeout(timer); timer = 0; wanted = shown; held = false; });
+  card.addEventListener("pointerleave", (event) => { if (how === "point" && !ledger.contains(event.relatedTarget as Node | null)) want(null, STAY); });
   // The card is fixed to the window: it lets go of a pointer as soon as the page moves under it, and keeps to what
   // the keyboard or a finger is on.
-  addEventListener("scroll", () => { if (how === "point") hide(); else if (shown && !frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); }, { passive: true });
+  addEventListener("scroll", () => { if (how === "point" || timer) hide(); else if (shown && !frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); }, { passive: true });
   addEventListener("resize", hide);
 
   // From the keyboard. One row's link is in the Tab order at a time: the one last focused.
