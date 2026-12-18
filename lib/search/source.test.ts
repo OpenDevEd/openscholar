@@ -268,6 +268,8 @@ describe("how a search is held to DOIs, which decides what its count says", () =
   it("is listed, a count that cannot pass its list, when the query names the DOIs, even inside a prefix", () => {
     expect(doiHold({ field: "oql", q: "doi is (10.53832/be2.0002 or 10.53832/be2.0003)" })).toBe("listed");
     expect(doiHold({ doi: "10.53832/", field: "oql", q: "doi is (10.53832/be2.0002 or 10.53832/be2.0003)" })).toBe("listed");
+    expect(doiHold({ field: "oql", q: "doi_starts_with is (10.53832/) and doi is (10.53832/be2.0002)" })).toBe("listed");
+    expect(doiHold({ field: "oql", q: "doi is (10.53832/be2.0002) and doi_starts_with is (10.53832/)" })).toBe("listed");
   });
 
   it("is neither for a search no DOI holds, and for words that only look like OQL", () => {

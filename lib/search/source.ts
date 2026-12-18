@@ -121,11 +121,13 @@ export const sourceForFilters = (filters: Partial<Record<OpenAlexOnlySetting, un
  * How a search is held to DOIs, if it is: by a list of them an OQL query names (`doi is (…)`), which is `listed`, or
  * only by what they start with (`doi`, or `doi_starts_with is (…)` in OQL), which is `open`. Either count can be
  * under the registry's, since the index learns of a DOI after it is registered, and the results page says so beside
- * the count. An open search's count is a floor as well: nothing says how many DOIs there are to find.
+ * the count. An open search's count is a floor as well: nothing says how many DOIs there are to find. A list and a
+ * start together are open when either will do (`or`), and listed when a work must be on the list (`and`).
  */
 export function doiHold({ doi, field, q }: { doi?: string | null; field?: string | null; q?: string | null }): "listed" | "open" | null {
-  const oql = field === OQL_FIELD ? q ?? "" : "", listed = /\bdoi is \(/.test(oql);
-  return /\bdoi_starts_with is \(/.test(oql) || (doi && !listed) ? "open" : listed ? "listed" : null;
+  const oql = field === OQL_FIELD ? q ?? "" : "", listed = /\bdoi is \(/.test(oql), starts = /\bdoi_starts_with is \(/.test(oql);
+  const required = /\band doi is \(|\bdoi is \([^)]*\) and\b/i.test(oql);
+  return (starts && !required) || (doi && !listed) ? "open" : listed ? "listed" : null;
 }
 
 /** The source a works request runs on: its filter as the API writes it (`key:values,key:values`), or its OQL (`key is (values)`). */
