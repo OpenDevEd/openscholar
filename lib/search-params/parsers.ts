@@ -14,6 +14,7 @@ import {
   createSerializer,
 } from 'nuqs';
 import { searchDay } from './dates';
+import { doiStart } from '../search/source';
 import { MIN_YEAR } from '../constants';
 import { SEARCH_FIELDS } from '../types/search.types';
 import { encodeRegions, decodeRegions } from './regions';
@@ -67,18 +68,13 @@ export const parseAsRegions = createParser({
  * - venue: only papers in a journal, conference or book series
  * - mincite: minimum number of citations
  * - doi: what a work's DOI starts with
- * - af, xt: the days OpenAlex indexed the work between
+ * - xf, xt: the days OpenAlex indexed the work between
  * - abs: only works with an abstract
  * - retracted: include retracted works, which are left out by default
  * - lang: language filter
  */
 const searchDate = (value: string) => (value && Number.isFinite(searchDay(value).getTime()) ? value : null);
 const parseAsSearchDate = createParser({ parse: searchDate, serialize: String });
-/** What a DOI starts with, as someone types or pastes it: without its address, in lower case, null when it isn't the start of a DOI. */
-export const doiStart = (value: string) => {
-  const start = value.trim().toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, '');
-  return /^10\.\d{4,9}(?:\/\S*)?$/.test(start) ? (start.includes('/') ? start : `${start}/`) : null;
-};
 const parseAsAuthor = createParser({ parse: authorFilterValue, serialize: String });
 const parseAsSource = createParser({ parse: (value) => sourceId(value) ?? null, serialize: String });
 const parseAsInstitution = createParser({ parse: (value) => institutionId(value) ?? null, serialize: String });
@@ -138,7 +134,7 @@ export const searchParamsParsers = {
   top10: parseAsBoolean.withDefault(false),
   venue: parseAsBoolean.withDefault(false),
   mincite: parseAsInteger,
-  doi: parseAsString,
+  doi: createParser({ parse: doiStart, serialize: String }),
   xf: parseAsSearchDate,
   xt: parseAsSearchDate,
   abs: parseAsBoolean.withDefault(false),

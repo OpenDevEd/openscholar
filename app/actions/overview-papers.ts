@@ -3,7 +3,7 @@ import { z } from "zod";
 import { readOpenAlexWorks } from "@/lib/openalex/read-works";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
 import { activeSearchSource } from "@/lib/search/active-source";
-import { isOwnId } from "@/lib/search/source";
+import { isOwnId, paperSources, type SearchSource } from "@/lib/search/source";
 import type { PaperResult } from "@/lib/types";
 import { PAPERS_KEPT, LISTS_KEPT } from "@/convex/research/overviewValidators";
 
@@ -16,7 +16,12 @@ export async function readCitedPapers(ids: string[]) {
   const source = valid.some(isOwnId) ? "openscholar" : await activeSearchSource();
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  const { results } = await readOpenAlexWorks({ filter: { openalex: valid.join("|") }, perPage: valid.length, cursor: "*" }, source);
-  const byId = new Map(results.map((work) => [work.id.split("/").at(-1)!, work as unknown as PaperResult]));
+  const read = async (asked: string[], from: SearchSource) =>
+    (await readOpenAlexWorks({ filter: { openalex: asked.join("|") }, perPage: asked.length, cursor: "*" }, from)).results.map((work) => [work.id.split("/").at(-1)!, work as unknown as PaperResult] as const);
+  const byId = new Map(await read(valid, source));
+  // A paper the source lacks is read from the next one a paper is read from by its ID, as its page is: an overview of
+  // a search that ran on OpenAlex cites papers our index may not hold yet.
+  const next = paperSources(valid.find((id) => !byId.has(id)) ?? "", source)[1];
+  if (next) for (const [id, paper] of await read(valid.filter((id) => !byId.has(id)), next)) byId.set(id, paper);
   return valid.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }

@@ -853,7 +853,6 @@
     "anyNumber": "Any number",
     "atLeastCitations": "{count, plural, one {At least # citation} other {At least # citations}}",
     "doiPrefix": "DOI prefix",
-    "doiStartsWith": "DOI starts with {prefix}",
     "dateIndexed": "Date indexed",
     "filterLabelIndexed": "Indexed",
     "indexedSince": "since {from}",
