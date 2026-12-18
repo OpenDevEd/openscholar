@@ -432,6 +432,7 @@ import type * as reports_abstract from "../reports/abstract.js";
 import type * as reports_activation from "../reports/activation.js";
 import type * as reports_authorIdChanges from "../reports/authorIdChanges.js";
 import type * as reports_authorIds from "../reports/authorIds.js";
+import type * as reports_awaiting from "../reports/awaiting.js";
 import type * as reports_checkRuns from "../reports/checkRuns.js";
 import type * as reports_checkoutNote from "../reports/checkoutNote.js";
 import type * as reports_checks from "../reports/checks.js";
@@ -1034,6 +1035,7 @@ declare const fullApi: ApiFromModules<{
   "reports/activation": typeof reports_activation;
   "reports/authorIdChanges": typeof reports_authorIdChanges;
   "reports/authorIds": typeof reports_authorIds;
+  "reports/awaiting": typeof reports_awaiting;
   "reports/checkRuns": typeof reports_checkRuns;
   "reports/checkoutNote": typeof reports_checkoutNote;
   "reports/checks": typeof reports_checks;

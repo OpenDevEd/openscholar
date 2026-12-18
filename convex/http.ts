@@ -20,6 +20,7 @@ import { readCollectionItems } from "./evidenceLibraries/collectionSources";
 import { COLLECTION_INVITATION_CALLS, serveCollectionInvitations } from "./evidenceLibraries/collectionInvitations";
 import { download as downloadExport } from "./exports";
 import { kept as keptReportFile, open as openReportFile } from "./reports/files";
+import { awaiting as reportsAwaiting } from "./reports/awaiting";
 import { upload as uploadAssistantFile, uploadOptions as uploadAssistantFileOptions } from "./assistant/files";
 import { requireAppUrl } from "./lib/env";
 import { zoteroReturnUrl } from "./zotero/signInReturn";
@@ -38,6 +39,8 @@ http.route({ path: "/access/actions", method: "GET", handler: actions });
 http.route({path: "/export", method: "GET", handler: downloadExport});
 http.route({path: "/reports/file", method: "GET", handler: keptReportFile});
 http.route({path: "/reports/open", method: "GET", handler: openReportFile});
+// What a few named organisations have handed in that isn't live yet, for openscholar.ai's timeline of DOIs.
+http.route({path: "/reports/awaiting", method: "GET", handler: reportsAwaiting});
 // A signed-out visitor's AI overview, streamed to the Next app that vouches for them (convex/research/signedOutOverviews.ts).
 http.route({path: "/overviews/signed-out", method: "POST", handler: signedOutOverview});
 // The contact form on openscholar.ai, through the Next app that vouches for its visitors (convex/contact.ts).
