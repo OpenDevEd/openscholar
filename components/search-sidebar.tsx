@@ -898,7 +898,6 @@ export const SidebarContent = React.memo(function SidebarContent({
 
       {/* Date Filter */}
       <DateFilterPanel />
-      <IndexedFilterPanel />
 
       {/* Institution location and country focus */}
       <CountryFilterPanel />
@@ -924,7 +923,9 @@ export const SidebarContent = React.memo(function SidebarContent({
       <InstitutionTypeFilterPanel />
       <FunderFilterPanel />
       <AuthorFilterPanel />
+      {/* The two filters only OpenAlex serves, together. */}
       <DoiPrefixFilterPanel />
+      <IndexedFilterPanel />
       <MinCitationsFilterPanel />
 
       {/* Cites Filter (when not active) */}
