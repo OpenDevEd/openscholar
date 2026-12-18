@@ -157,6 +157,32 @@ describe("a screening of a search on our own index as the active source", () => 
   });
 });
 
+describe("a screening of a search for a DOI our index has no paper for", () => {
+  it("reads the paper from OpenAlex, as the results page does, and leaves a search by words that finds nothing empty", async () => {
+    vi.stubEnv("OPENSCHOLAR_API_URL", "https://search.test");
+    const asked: URL[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input));
+      asked.push(url);
+      const results = url.hostname === "search.test" ? [] : [{ id: "https://openalex.org/W7250719860", display_name: "Thèses du Burundi", abstract_inverted_index: { Kirundi: [0] } }];
+      return new Response(JSON.stringify({ meta: { count: results.length, next_cursor: null }, results }), { status: 200 });
+    }));
+    const { t, screen } = await setup({ ...search, query: "10.71105/dub.2466", isYearRangeEnabled: false, sortBy: "relevance_score:desc" });
+    await t.run((ctx) => ctx.db.insert("featureFlags", { key: "search.openscholar", enabled: true, updatedAt: 1 }));
+
+    expect((await screen({ first: 1, last: 1 })).papers.map((paper) => paper.paperKey)).toEqual(["openalex:W7250719860"]);
+    expect(asked.map((url) => url.hostname)).toContain("api.openalex.org");
+    for (const url of asked) expect(url.searchParams.get("filter")).toContain("doi:https://doi.org/10.71105/dub.2466");
+
+    asked.length = 0;
+    const { t: other, screen: words } = await setup({ ...search, query: "kirundi interference", sortBy: "relevance_score:desc" });
+    await other.run((ctx) => ctx.db.insert("featureFlags", { key: "search.openscholar", enabled: true, updatedAt: 1 }));
+    await words({ first: 1, last: 1 }).catch(() => null);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.map((url) => url.hostname)).not.toContain("api.openalex.org");
+  });
+});
+
 describe("a screening of a search only our index has", () => {
   const answering = (asked: URL[]) => vi.fn(async (input: string | URL) => {
     const url = new URL(String(input));

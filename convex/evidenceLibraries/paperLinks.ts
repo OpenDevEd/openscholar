@@ -9,7 +9,7 @@ import { jsonResponse, readBearerCredential } from "../lib/libraryServiceHttp";
 import { readConvexErrorData } from "../lib/errors";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { storedCopyLink } from "../lib/paperPdfs";
-import { PAGE_ORDERED_SORT, readSearchPage, readWork } from "../paperSets/openalex";
+import { PAGE_ORDERED_SORT, readPaperWork, readSearchPage } from "../paperSets/openalex";
 import { spender } from "../paperSets/search";
 import { OpenAlexLimitedError } from "../../lib/openalex/limited";
 import { normalDoi, openalexWork } from "../../lib/papers/paper-ref";
@@ -67,11 +67,12 @@ export async function paperOfLink(ctx: Pick<ActionCtx, "runQuery">, raw: string,
     const known = await ctx.runQuery(internal.evidenceLibraries.paperLinks.recordPaper, { origin: link.origin, itemKey: link.itemKey });
     return known.paper ?? (known.community ? await recordOnSite(link.origin, link.itemKey) : null);
   }
-  // An OpenAlex work is taken as it is, unless its DOI is wanted too, which our index gives as it does an own work's.
+  // An OpenAlex work is taken as it is, unless its DOI is wanted too, which our index gives as it does an own work's,
+  // and OpenAlex gives for a work ours lacks.
   if (link.kind === "work" && !withDoi) return { openalexId: link.openalexId, doi: null };
   const id = link.kind === "work" ? link.openalexId : link.work;
   // A failure to read (an allowance spent, the index down) is the caller's to report: only no such work is null.
-  const work = await readWork<{ id?: string; doi?: string | null }>(id, "id,doi", spend, "openscholar");
+  const work = (await readPaperWork<{ id?: string; doi?: string | null }>(id, "id,doi", spend, "openscholar"))?.paper;
   const ids = { openalexId: openalexWork(work?.id ?? "") ?? (link.kind === "work" ? link.openalexId : null), doi: normalDoi(work?.doi) };
   return ids.openalexId || ids.doi ? ids : null;
 }
