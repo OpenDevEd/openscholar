@@ -10,7 +10,7 @@ import { MAX_WORKSPACE_REPORTS } from "./flow";
 import { humanReviewOf } from "./settings";
 
 /** The organisations that agreed to be counted in public, by the address of their workspace (`/o/<slug>`). */
-export const COUNTED_IN_PUBLIC = ["ebase"];
+export const COUNTED_IN_PUBLIC = ["ebase", "getn"];
 
 const DAY = /^\d{4}-\d{2}-\d{2}/;
 
