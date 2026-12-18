@@ -15,7 +15,7 @@ import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { detailsOf } from "./flow";
 import { reportSettings, seriesReader, settingsChangedAt } from "./settings";
 import { canonicalJson, indexRecord } from "../../lib/reports/index-record";
-import { REPORTS_PER_READ, readersGetFile } from "../../lib/reports/report";
+import { REPORTS_PER_READ, pdfVersion, readersGetFile } from "../../lib/reports/report";
 import { normalDoi } from "../../lib/papers/paper-ref";
 
 /** The most a request asks for. The engine asks for 200. */
@@ -76,7 +76,7 @@ async function itemsOf(ctx: QueryCtx, reports: Array<Doc<"reports">>, site: stri
         state: live ? "live" : "withdrawn",
         doi: normalDoi(report.doi) ?? report.doi,
         zenodoDoi: normalDoi(report.zenodoDoi),
-        record: live ? indexRecord({ key: report.key, hasPdf: readersGetFile(report) }, metadata!, await seriesOf(report), site) : null,
+        record: live ? indexRecord({ key: report.key, pdfVersion: report.pdf && readersGetFile(report) ? pdfVersion(report.pdf.file) : null }, metadata!, await seriesOf(report), site) : null,
       };
     }),
   );

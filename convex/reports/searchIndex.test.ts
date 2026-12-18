@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
+import { pdfVersion } from "../../lib/reports/report";
 import { checked, live, passed, row, setup, type World } from "./reports.test-support";
 
 // The engine's credential, in the form every machine credential takes.
@@ -68,7 +69,7 @@ describe("the search index's feed of reports", () => {
       licence: "CC BY 4.0",
       series: { name: "Openscholar Reports", issn: null },
       pageUrl: `https://openscholar.ai/papers/${key}`,
-      pdfUrl: `https://openscholar.ai/papers/${key}/report.pdf`,
+      pdfUrl: `https://openscholar.ai/papers/${key}/report.pdf?v=${pdfVersion((await row(world.t, key)).pdf!.file)}`,
     });
 
     // Nothing changed since: nothing to give, and the position holds.

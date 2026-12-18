@@ -6,7 +6,7 @@ export type CoverKind = (typeof COVER_KINDS)[number];
 const COVER_INKS = ["#e8761c", "#1f7a6d", "#3b4fa8", "#b23a5b", "#5f6b2b"] as const;
 
 /** A number from an ID that is always the same for it and spread across IDs (FNV-1a). */
-function seedOf(id: string) {
+export function seedOf(id: string) {
   let hash = 0x811c9dc5;
   for (const character of id) hash = Math.imul(hash ^ character.charCodeAt(0), 0x01000193) >>> 0;
   return hash;
