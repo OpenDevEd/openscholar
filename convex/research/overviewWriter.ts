@@ -26,6 +26,19 @@ function within(request: SearchRequest, years?: Years): SearchRequest {
   return { ...request, filter: [request.filter, `publication_year:${span}`].filter(Boolean).join(",") };
 }
 
+/**
+ * The search as the person set it, in the request's own words. The model is told it so that what a filter forces (every
+ * paper from the one country asked for) reads as what was asked, not as something found: without it an overview of a
+ * search filtered to Kenya reported that the field is concentrated in Kenya.
+ */
+const searchSet = (request: SearchRequest) =>
+  [
+    request.search && `Words searched: ${request.search}`,
+    request.semantic && `Question asked: ${request.semantic}`,
+    request.similarTo && `Papers closest in meaning to: ${request.similarTo}`,
+    request.filter && `Filters, as OpenAlex writes them: ${request.filter}`,
+  ].filter(Boolean).join("\n") || "No words and no filters: every paper in the index.";
+
 const SORTS = { cited: "cited_by_count:desc", newest: "publication_date:desc" } as const;
 
 type Work = { id: string; display_name?: string; publication_year?: number; cited_by_count?: number; abstract_inverted_index?: Record<string, number[]> | null };
@@ -66,7 +79,7 @@ export async function writeOverview(
     model,
     system: SYSTEM(new Date().getUTCFullYear(), language),
     // The language is said again last: the lens, the tools' results and the papers' titles are often in another one, and a model said once at the top drifted into English under a French page.
-    prompt: `What the person wants to know about this search: ${instruction}\n\nWrite the overview in ${language}.`,
+    prompt: `The search, as the person set it:\n${searchSet(request)}\n\nWhat the person wants to know about this search: ${instruction}\n\nWrite the overview in ${language}.`,
     stopWhen: isStepCount(STEPS),
     maxRetries: 1,
     providerOptions: callOptions(model, { effort }),
@@ -174,6 +187,8 @@ const SYSTEM = (year: number, language: string) => `You write the short AI overv
 Get every number from the tools: count for how papers divide (by year, country, type and more), papers for the papers themselves. Never state a number a tool didn't give you. Make one to four tool calls, then write. Write nothing before your last tool call: no plan, no saying what you'll do next. The first thing you write is the overview.
 
 Write in ${language}: two to four short paragraphs of plain prose, under 150 words in all. Name only the few numbers that carry the point; a chart shows the rest. No headings, lists, bold, italics or other Markdown. Open with the finding itself. Keep the chart markers and paper links exactly as described below, in any language.
+
+The person chose the search's words and filters, and you are given them. What a filter forces is not a finding. In a search filtered to one country every paper has an author there; in one filtered to a year, a type or a language every paper is of that year, type or language. Never report that, never call it concentration or dominance, never point out that every paper matches a filter, and never explain that the search requires it: the person set it and knows. Name a filter only in passing, as in "outside Kenya" or "among these 2024 reviews", and answer with what still varies inside the search: with a country set, the countries it works with and how the rest divide; with one year set, anything but a trend.
 
 Every claim must hold for every figure it covers. Check it against the counts before you write it: "more than 100 a year since 2015" is true only if every one of those years is above 100, so name the range or the exception instead. Say how much something changed with its two figures ("from 56 to 80"), never with a word for a ratio ("doubled") unless the figures are that ratio.
 
