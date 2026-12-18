@@ -53,8 +53,10 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
     <header class="rec-head" data-in><h2 id="rec-h">Timeline</h2><p>Counted from Crossref on <span class="nb">{dated(AS_OF)}</span></p></header>
 
     <div class="ledger" data-roll>
+      <i class="spine" aria-hidden="true"><i></i><b></b></i>
       {years.map((group, g) => <section class="grp" aria-labelledby={`y-${group.year}`}>
         <div class="row" data-row>
+          <i class="node year" aria-hidden="true"></i>
           <header class="line head"><h3 id={`y-${group.year}`}>{group.year}</h3><span class="mid of"><span>{group.who.length} {group.who.length === 1 ? "organisation" : "organisations"}</span></span><span class="tot" aria-hidden="true"><b>{num(group.total)}</b><i>of {num(group.total)}</i></span><a class="go" href={group.list} data-by={JSON.stringify(group.by)}><span class="sr">{group.year}, {num(group.total)} DOIs. View in Openscholar</span><Arrow /></a></header>
           <div hidden>
             <div class="about">
@@ -68,6 +70,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
           {group.rows.map((p) => { let i = 0; return <li class="period" data-orgs={p.orgs.join(" ")}>
             {p.events.length > 0 && <div class="evs" style={`--n:${Math.min(p.events.length, 3)}`}>{p.events.map((e) => <DoiEvent event={e} />)}</div>}
             <div class="row" id={p.id} data-row data-in="edge">
+              <i class="node" aria-hidden="true"></i>
               <div class="line">
                 <span class:list={["lab", p.label[0] === "1" && "doi-one"]} aria-hidden="true">{p.label}</span>
                 <span class="mid">
@@ -106,9 +109,10 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
 <script>
   import { roll } from "../scripts/doi-roll";
   import { arrive } from "../scripts/doi-wall";
+  import { rail } from "../scripts/doi-rail";
   const ledger = document.querySelector<HTMLElement>("[data-roll]"), card = document.querySelector<HTMLElement>("[data-card]");
   if (ledger && card) roll(ledger, card);
-  if (ledger) arrive(ledger);
+  if (ledger) { arrive(ledger); rail(ledger); }
 </script>
 
 <style>
@@ -128,7 +132,19 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
   .ledger { --land: cubic-bezier(.215, .61, .355, 1); --lab: 120px; --gut: 24px; --tot: 104px; --end: 28px; --slack: calc(var(--cell) - var(--dot));
     --trk: calc(round(down, var(--w) - var(--lab) - 2 * var(--gut) - var(--tot) - var(--end) + var(--slack), var(--cell)) - var(--slack));
     --from: calc(var(--w) - var(--trk) - var(--gut) - var(--tot) - var(--end)); --wall: calc(var(--trk) + var(--slack));
-    display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 48px; }
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 48px; }
+  /* The rail: one line down the rows, in the margin between a panel's edge and the words, from the first year's node
+     to the last row's. It is lit as far as the page has been read, with a light at the end of that, and each row has
+     a node on it that lights as the light passes (scripts/doi-rail.ts). A panel lies over it. --rail is where it
+     stands, from the words' edge: three quarters of the way out to a panel's edge, 14px at least and 22px at most. */
+  .ledger { --rail: calc(clamp(14px, calc((var(--text) - round(calc((100vw - min(calc(100vw - 2 * var(--bar)), 1180px)) / 2), 1px)) * .75), 22px) * -1); }
+  .spine { position: absolute; left: calc(var(--rail) - 1px); top: 24px; bottom: 22px; width: 2px; border-radius: 2px; background: rgb(255 255 255 / .12); pointer-events: none; clip-path: inset(0 -24px); }
+  .spine > i { position: absolute; inset: 0 0 auto; height: var(--lit, 0px); border-radius: inherit; background: linear-gradient(#ff9d36, #fbbf24 30%, #34d399 60%, #38bdf8 85%, #3b82f6); background-size: 100% var(--full, 4000px); box-shadow: 0 0 14px rgb(255 214 140 / .45); }
+  .spine > b { position: absolute; left: 50%; top: var(--lit, 0px); width: 8px; height: 90px; translate: -50% -100%; border-radius: 8px; background: linear-gradient(transparent, #fff); filter: blur(2px); opacity: 0; transition: opacity .3s var(--ease); } .spine:global(.run) > b { opacity: .9; }
+  .node { position: absolute; left: var(--rail); top: 22px; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: var(--night); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .45), 0 0 0 4px var(--night); pointer-events: none; transition: box-shadow .5s var(--ease), background-color .5s var(--ease); }
+  .node.year { top: 24px; width: 12px; height: 12px; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5), 0 0 0 5px var(--night); }
+  .node:global(.on) { background: #ffd68c; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 4px var(--night), 0 0 14px 3px rgb(255 190 110 / .5); }
+  .node.year:global(.on) { box-shadow: inset 0 0 0 2px #fff, 0 0 0 5px var(--night), 0 0 18px 4px rgb(255 190 110 / .55); }
   .grp, .grp ol { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
   .line { position: relative; display: grid; grid-template-columns: var(--from) var(--trk) minmax(0, 1fr); align-items: start; padding-block: calc(22px - var(--cell) / 2); }
   /* What stands beside a line of dots is centred on it, whatever its own height. */
