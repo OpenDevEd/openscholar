@@ -1,20 +1,15 @@
 ---
-// The titles of a period's row on /publithons/ (DoiRoll.astro): each work once, with who registered it and on which
-// day, and its DOI, which the whole line opens. A work published at a publithon is that event's (`event`) and may
-// carry its tag (`tag`). `id` names the title, so the dot that stands for the work can be called by it and can show
-// this line as its card (scripts/doi-roll.ts). The list is set in the timeline's columns (--cols, DoiRoll.astro), read
-// across, so a busy month stays short and every rule is on a line with its neighbours. While one organisation is followed (scripts/doi-follow.ts) the others' lines step back, and so do
-// the rest of a week's while one event's titles are asked for (.aside, scripts/doi-roll.ts): nothing moves.
+// A row's works on /publithons/ (DoiRoll.astro), each as the card draws it (scripts/doi-roll.ts): its title, who
+// registered it and on which day, and its DOI, which the whole line opens. A work published at a publithon may carry
+// that event's tag (`tag`). `id` names the title, so the dot that stands for the work is called by it and shows this
+// line as its card. The row keeps the list out of sight.
 import { WHO, day } from "../data/publithons.mjs";
 const { works } = Astro.props;
 ---
-<ol class="works">{works.map((work) => <li data-org={work.org} data-event={work.event}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b id={work.id}>{work.title}</b><span>{work.tag && <span class="doi-tag">{work.tag}</span>}<span>{WHO[work.org].name}, {day(work.date)}</span></span><span>{work.doi}</span></a></li>)}</ol>
+<ol class="works">{works.map((work) => <li data-org={work.org}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b id={work.id}>{work.title}</b><span>{work.tag && <span class="doi-tag">{work.tag}</span>}<span>{WHO[work.org].name}, {day(work.date)}</span></span><span>{work.doi}</span></a></li>)}</ol>
 
 <style>
-  /* Its columns are whole pixels wide and the last one ends on the page's edge. */
-  .works { display: grid; grid-template-columns: var(--cols, minmax(0, 1fr)); column-gap: 32px; margin: 0; padding: 0; list-style: none; }
-  .works li { border-top: 1px solid var(--doi-rule); transition: opacity .25s var(--ease); }
-  .works li:is(:global(.off), :global(.aside)) { opacity: .4; }
+  .works { margin: 0; padding: 0; list-style: none; }
   /* Every title the same three lines: the title, who and when (a tag's height, so one with a tag is no taller), the
      DOI. Where a tag leaves no room beside it, who and when go under it whole, never broken in two. */
   .works a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-block: 8px; }

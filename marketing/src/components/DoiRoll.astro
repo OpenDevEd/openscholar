@@ -2,8 +2,9 @@
 // The timeline under the page's figure: every period since January 2025 as one row, the newest first, a week to a
 // row from WEEKS_FROM and a month to a row before it. A row is its DOIs, one dot each in the colour of the
 // organisation that registered it, standing on one lattice down the whole timeline, so a count is read by looking
-// and rows compare without a scale. A dot is a link to its DOI and shows its work in a card; the control at a row's
-// end opens who registered how many and every title (scripts/doi-roll.ts). The University of Burundi's 4,300 stand
+// and rows compare without a scale. A dot is a link to its DOI and shows its work in a card; the row itself is a
+// link to its works as a list in Openscholar, and shows who registered how many in a card (scripts/doi-roll.ts).
+// Nothing opens in the page. The University of Burundi's 4,300 stand
 // on the same lattice, a block a day, which makes its week a wall, and the wall arrives as the page's figure does
 // (scripts/doi-wall.ts). An event stands over its week (DoiEvent.astro).
 // Following an organisation (scripts/doi-follow.ts) steps every other one's dots back and counts its own.
@@ -11,23 +12,28 @@
 // Every edge here is a whole pixel at any width. --bar and --text are the page's two edges (the bar at its head, and
 // its words; doi.css); the dots' column is a whole number of the lattice's cells and ends on its last dot, and the
 // column of dates before it takes whatever width is left over. The section above ends on a whole pixel too.
+import Arrow from "./Arrow.astro";
 import DoiEvent from "./DoiEvent.astro";
 import DoiWorks from "./DoiWorks.astro";
-import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, PREFIX, day, num, searchOf, when } from "../data/publithons.mjs";
-// A report published at a publithon belongs to it (`event`), and is tagged with it where its title is listed among
-// others: a row whose titles are all one publithon's needs no tag on any.
+import { AS_OF, BURUNDI, EVENTS, ORGS, PERIODS, PREFIX, day, dayOf, listOf, num, when } from "../data/publithons.mjs";
+// A report published at a publithon is tagged with it where its row holds other works too: a row whose works are
+// all one publithon's needs no tag on any.
 const held = new Map(EVENTS.flatMap((e) => (e.reports ?? []).map((work) => [work.doi, e])));
 let n = 0;
 const rows = [...PERIODS].reverse().map((p) => {
   // An organisation's dots stand together, in the organisations' fixed order, oldest first.
-  const runs = ORGS.filter((org) => p.counts[org.id] > 0).map((org) => ({ org, works: p.works.filter((work) => work.org === org.id).sort((a, b) => a.date.localeCompare(b.date)).map((work) => ({ ...work, id: `w${n++}`, event: held.get(work.doi)?.id, tag: held.get(work.doi)?.short })) }));
+  const runs = ORGS.filter((org) => p.counts[org.id] > 0).map((org) => ({ org, works: p.works.filter((work) => work.org === org.id).sort((a, b) => a.date.localeCompare(b.date)).map((work) => ({ ...work, id: `w${n++}`, tag: held.get(work.doi)?.short })) }));
   const listed = runs.flatMap((run) => run.works);
   if (listed.every((work) => work.tag === listed[0].tag)) for (const work of listed) work.tag = undefined;
   const days = Object.entries(BURUNDI.days).filter(([date]) => date >= p.from && date <= p.to).reverse();
   // The University of Burundi's titles are the last few of its thousands: they have a line each, and no dot.
-  const latest = p.events.flatMap((e) => (e.latest ?? []).map((work) => ({ ...work, org: BURUNDI.id, event: e.id })));
+  const latest = p.events.flatMap((e) => (e.latest ?? []).map((work) => ({ ...work, org: BURUNDI.id })));
   const label = when(p), year = p.from.slice(0, 4), waiting = p.waiting.map((w) => `, ${num(w.count)} pending`).join("");
-  return { ...p, runs, listed, days, latest, label, year, id: `p-${p.from}`, said: `${label} ${year}, ${num(p.total)} DOIs${waiting}`, dots: runs.reduce((a, run) => a + run.works.length, 0), orgs: [...runs.map((run) => run.org.id), ...(days.length ? [BURUNDI.id] : [])] };
+  // What the row opens in Openscholar: its works by their DOIs, with everything under the university's prefix in the
+  // week it registered. While one organisation is followed the row opens that organisation's alone (`by`).
+  const prefix = days.length ? BURUNDI.prefix : undefined, doisOf = (works) => works.map((work) => work.doi);
+  const list = listOf(doisOf(listed), prefix), by = Object.fromEntries([...runs.map((run) => [run.org.id, listOf(doisOf(run.works))]), ...(prefix ? [[BURUNDI.id, listOf([], prefix)]] : [])]);
+  return { ...p, runs, listed, days, latest, list, by, label, year, id: `p-${p.from}`, said: `${label} ${year}, ${num(p.total)} DOIs${waiting}`, dots: runs.reduce((a, run) => a + run.works.length, 0), orgs: [...runs.map((run) => run.org.id), ...(days.length ? [BURUNDI.id] : [])] };
 });
 const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows: rows.filter((p) => p.year === year) }));
 ---
@@ -42,19 +48,8 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
         <header class="line head"><h3 id={`y-${group.year}`}>{group.year}</h3>{g === 0 && <><span class:list={["of", PREFIX[0] === "1" && "doi-one"]}>{PREFIX}</span><span class="unit">DOIs</span></>}</header>
         <ol>
           {group.rows.map((p) => { let i = 0; return <li class="period" data-orgs={p.orgs.join(" ")}>
-            {p.events.map((e) => <DoiEvent event={e} row={p.id} />)}
+            {p.events.map((e) => <DoiEvent event={e} />)}
             <div class="row" id={p.id} data-row data-in="edge">
-              <details>
-                <summary><span class="sr">{p.said}</span></summary>
-                <div class="open">
-                  <ul class="who">
-                    {p.runs.map((run) => <li data-org={run.org.id} style={`--c:${run.org.color}`}><button type="button" aria-pressed="false" data-follow={run.org.id}><i class="doi-dot"></i>{run.org.name}</button><span class="links"><a href={`https://${run.org.host}`} rel="noopener">{run.org.host}</a><a href={searchOf(run.org)}>Search in Openscholar</a></span><b>{num(run.works.length)}</b></li>)}
-                    {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}><button type="button" aria-pressed="false" data-follow={BURUNDI.id}><i class="doi-dot"></i>{BURUNDI.name}</button><span class="links"><a href={`https://${BURUNDI.host}`} rel="noopener">{BURUNDI.host}</a><a href={searchOf(BURUNDI)}>Search in Openscholar</a></span><b>{num(p.burundi)}</b></li>}
-                    {p.waiting.map((w) => <li class="wait"><span class="name"><i class="doi-dot hollow"></i><span class="doi-whole">{w.name}</span><span class="doi-tag">pending</span></span><span class="links"><a href={`https://${w.host}`} rel="noopener">{w.host}</a></span><b>{num(w.count)}</b></li>)}
-                  </ul>
-                  <DoiWorks works={[...p.latest, ...p.listed.filter((work) => work.event), ...p.listed.filter((work) => !work.event)]} />
-                </div>
-              </details>
               <div class="line">
                 <span class:list={["lab", p.label[0] === "1" && "doi-one"]} aria-hidden="true">{p.label}</span>
                 <span class="mid">
@@ -66,12 +61,25 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
                   </span>}
                 </span>
                 <span class="tot" aria-hidden="true"><b>{num(p.total)}</b><i>of {num(p.total)}</i></span>
+                {p.list && <a class="go" href={p.list} data-by={JSON.stringify(p.by)}><span class="sr">{p.said}. View in Openscholar</span><Arrow /></a>}
+              </div>
+              {/* What the card is drawn from (scripts/doi-roll.ts): who registered how many in the row, and each work's line. */}
+              <div hidden>
+                <div class="about">
+                  <ul class="who">
+                    {p.runs.map((run) => <li data-org={run.org.id} style={`--c:${run.org.color}`}><span class="name"><i class="doi-dot"></i>{run.org.name}</span><b>{num(run.works.length)}</b></li>)}
+                    {p.burundi > 0 && <li data-org={BURUNDI.id} style={`--c:${BURUNDI.color}`}><span class="name"><i class="doi-dot"></i>{BURUNDI.name}</span><b>{num(p.burundi)}</b></li>}
+                    {p.waiting.map((w) => <li class="wait"><span class="name"><i class="doi-dot hollow"></i>{w.name}<span class="doi-tag">pending</span></span><b>{num(w.count)}</b></li>)}
+                  </ul>
+                  {p.list && <p class="does">View in Openscholar<Arrow /></p>}
+                </div>
+                <DoiWorks works={[...p.latest, ...p.listed]} />
               </div>
             </div>
-            {/* The wall: a block a day, and each day arrives as the page's figure does (scripts/doi-wall.ts). A block's count is its data-count. */}
+            {/* The wall: a block a day, each a link to that day's theses in Openscholar, and each arrives as the page's figure does (scripts/doi-wall.ts). A block's count is its data-count. */}
             {p.days.length > 0 && <div class="wall" data-wall>
               <p class="line sub" data-org={BURUNDI.id}><span class:list={["of", BURUNDI.prefix[0] === "1" && "doi-one"]}>{BURUNDI.prefix}</span></p>
-              <ol>{p.days.map(([date, count]) => <li class="line day" data-org={BURUNDI.id}><span class:list={["lab", day(date)[0] === "1" && "doi-one"]}>{day(date)}</span><span class="blk" data-day={date} data-count={count}><span class="fill" aria-hidden="true" style={`--c:${BURUNDI.color}`}>{"0".repeat(count)}</span></span><span class="tot"><span class="n" aria-hidden="true">{num(count)}</span><span class="sr">{num(count)} DOIs</span></span></li>)}</ol>
+              <ol>{p.days.map(([date, count]) => <li class="line day" data-org={BURUNDI.id}><span class:list={["lab", day(date)[0] === "1" && "doi-one"]}>{day(date)}</span><span class="blk" data-day={date} data-count={count}><span class="fill" aria-hidden="true" style={`--c:${BURUNDI.color}`}>{"0".repeat(count)}</span></span><span class="tot" aria-hidden="true"><span class="n">{num(count)}</span></span><a class="go" href={dayOf(date)}><span class="sr">{day(date)} {date.slice(0, 4)}, {num(count)} DOIs. View in Openscholar</span><Arrow /></a></li>)}</ol>
             </div>}
           </li>; })}
         </ol>
@@ -93,7 +101,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   /* On the hero's night, flush with it above and with the closing section below. Its heading stands 96px under the
      hero's key whatever foot the hero has (--doi-foot), and a link to the timeline lands with the hero's last pixel
      at the window's top, so nothing of the key is left sliced above the bar and the heading is 96px down the window. */
-  .rec { --cell: 12px; --dot: 8px; --bar: var(--doi-edge); --text: var(--doi-words); --w: calc(100vw - 2 * var(--text)); --col: round(down, calc((100% - 64px) / 3), 1px); --cols: repeat(2, var(--col)) minmax(0, 1fr); background: var(--night); margin-block: calc(var(--gap) * -1); padding-block: calc(96px - var(--doi-foot)) 48px; scroll-margin-top: calc(var(--doi-foot) - 88px); }
+  .rec { --cell: 12px; --dot: 8px; --bar: var(--doi-edge); --text: var(--doi-words); --w: calc(100vw - 2 * var(--text)); background: var(--night); margin-block: calc(var(--gap) * -1); padding-block: calc(96px - var(--doi-foot)) 48px; scroll-margin-top: calc(var(--doi-foot) - 88px); }
   .rec-in { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding-inline: var(--text); }
   .rec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 24px; }
   .rec-head h2 { line-height: round(up, 1.08em, 1px); } .rec-head p { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); }
@@ -101,7 +109,7 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   /* The lattice: a dot's cell is --cell square and its dot --dot across, the same in every row and in the wall, and
      in a tag, whose dots are the row's own. Beside a name an organisation's mark is the page's one (doi.css). Every
      line is the same three columns: when (--from wide, to where the dots begin), the dots (--trk, from the first
-     dot's edge to the last one's), and how many, which ends --end short of the page's edge, where a row's control is. */
+     dot's edge to the last one's), and how many, which ends --end short of the page's edge, where a row's arrow is. */
   .tags .doi-dot { width: var(--dot); height: var(--dot); }
   .ledger { --land: cubic-bezier(.215, .61, .355, 1); --lab: 120px; --gut: 24px; --tot: 56px; --end: 28px; --slack: calc(var(--cell) - var(--dot));
     --trk: calc(round(down, var(--w) - var(--lab) - 2 * var(--gut) - var(--tot) - var(--end) + var(--slack), var(--cell)) - var(--slack));
@@ -122,19 +130,15 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   .head h3 { font-weight: 500; font-size: var(--doi-d5); line-height: 24px; letter-spacing: -.015em; color: var(--doi-1); }
   .of, .unit { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); white-space: nowrap; } .of { grid-column: 2; } .unit { grid-column: 3; justify-self: end; padding-right: var(--end); }
 
-  /* A row. Its control stands at its end, a 44px square about its mark, which ends on the page's edge. */
-  .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); scroll-margin: 104px 0 min(40vh, 320px); }
-  .row > .line { grid-row: 1; } .row > details { grid-row: 2; min-width: 0; }
-  .row summary { position: absolute; top: 0; right: -16px; z-index: 1; width: 44px; height: 44px; list-style: none; color: var(--doi-3); cursor: pointer; transition: color .25s var(--ease); } .row summary::-webkit-details-marker { display: none; }
-  /* The mark that opens and shuts, here and on an event's panel: a plus one cell of the lattice across, drawn on whole
-     pixels, which is a minus while what it opened stands open. */
-  :global(.doi-plus), .row summary::before { flex: none; width: 12px; height: 12px; background: currentColor; -webkit-mask: linear-gradient(#000 0 0) center / 100% 2px no-repeat, linear-gradient(#000 0 0) center / 2px 100% no-repeat; mask: linear-gradient(#000 0 0) center / 100% 2px no-repeat, linear-gradient(#000 0 0) center / 2px 100% no-repeat; transition: -webkit-mask-size .25s var(--ease), mask-size .25s var(--ease), color .25s var(--ease); }
-  :global([aria-expanded="true"] > .doi-plus), .row details[open] summary::before { -webkit-mask-size: 100% 2px, 2px 0; mask-size: 100% 2px, 2px 0; }
-  .row summary::before { content: ""; position: absolute; left: 16px; top: 16px; }
-  .row details[open] summary, .row details[open] + .line .lab { color: var(--doi-1); }
-  /* From the keyboard the ring goes round the whole row, as far as its control goes, and round a dot. */
-  .row summary:focus-visible { outline: none; } .row:has(> details > summary:focus-visible) > .line::after { content: ""; position: absolute; inset: 0 -16px; border-radius: 8px; outline: 3px solid #fff; outline-offset: -3px; pointer-events: none; }
-  .dot:focus-visible, .dot:global(.at) { position: relative; z-index: 1; outline: 2px solid #fff; outline-offset: 0; }
+  /* A row is one link, to its works in Openscholar: all of its line but its dots, with an arrow at its end, which
+     ends on the page's edge and stands level with the line's first dots (--at). One of the wall's days is the same. */
+  .row { position: relative; scroll-margin: 104px 0 min(40vh, 320px); }
+  .go { color: var(--doi-3); transition: color .25s var(--ease); } .go::after { content: ""; position: absolute; inset: 0 -16px; border-radius: 8px; }
+  .line { --at: 22px; } .day { --at: calc(var(--cell) / 2); }
+  .go :global(i) { position: absolute; top: calc(var(--at) - 9px); right: 0; display: grid; width: 18px; height: 18px; transition: translate .25s var(--ease); }
+  /* From the keyboard the ring goes round the whole row, and round a dot. */
+  .go:focus-visible { outline: none; } .go:focus-visible::after { outline: 3px solid #fff; outline-offset: -3px; }
+  .dot:focus-visible, .dot:global(.at) { outline: 2px solid #fff; outline-offset: 0; }
 
   .mid { grid-column: 2; display: flex; align-items: flex-start; gap: calc(16px - var(--slack) / 2); min-width: 0; }
   /* Dots are set like words: a cell to a dot, a cell's space between organisations, and the lines break themselves,
@@ -142,7 +146,8 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
      A dot is smaller than its cell, so the lattice stands that much to the left: the first dot's own edge, not its
      cell's, is the edge the prefix over it and the titles under it start on. */
   .trk { display: block; flex: none; max-width: var(--wall); margin-left: calc(var(--slack) / -2); font-size: 0; line-height: var(--cell); word-spacing: var(--cell); }
-  .dot { display: inline-block; vertical-align: top; width: var(--cell); height: var(--cell); border-radius: 50%; }
+  /* A dot is a link of its own, over the row's. */
+  .dot { position: relative; z-index: 1; display: inline-block; vertical-align: top; width: var(--cell); height: var(--cell); border-radius: 50%; }
   .dot, .fill { background-image: radial-gradient(circle at center, var(--c) calc(var(--dot) / 2 - .5px), transparent calc(var(--dot) / 2 + .5px)); }
   /* Dots nobody can open one by one are typeset, not built: one character a dot, a cell apart, with the dot drawn
      behind each, so thousands of them break into lines at any width as text does. */
@@ -164,51 +169,32 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   .day:global(.off) :global(.live) { opacity: .2; }
   :global(.js) .day:not(.seen) :is(.blk, .n) { opacity: 0; }
 
-  /* A row, opened: each organisation in it, where its works live and its count, under the row's own, then the
-     titles, across the whole column so that a full month is three columns of them. */
-  .open { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 16px; padding-block: 8px 32px; }
-  /* What opens is cut off at its box while it grows (global.css): room there for a focus ring. */
-  .row details::details-content { margin-inline: -8px; padding-inline: 8px; }
-  @media (prefers-reduced-motion: reduce) { .row details::details-content { transition: none; } }
-  /* The names' column is the titles' first (--col), so where an organisation's works live starts on the titles' second,
-     and its search in Openscholar stands beside that. */
-  .who { display: grid; grid-template-columns: var(--col) minmax(0, 1fr) max-content; column-gap: 32px; margin: 0; padding: 0; list-style: none; }
-  .who li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 32px; transition: opacity .25s var(--ease); } .who li > * { grid-row: 1; }
-  /* A name that follows its organisation is the control the page's key draws: its dot and its name. */
-  .who :is(button, .name) { grid-column: 1; display: flex; align-items: center; justify-self: start; gap: 8px; height: 32px; border-radius: 4px; font: 400 var(--doi-t2) / 20px var(--sans); color: var(--doi-2); white-space: nowrap; }
-  .who button { transition: color .25s var(--ease); } .who button[aria-pressed="true"] { color: var(--doi-1); }
-  .who .links { grid-column: 2; display: flex; align-items: center; justify-self: start; gap: 24px; min-width: 0; white-space: nowrap; }
-  .who a { font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); transition: color .25s var(--ease); }
-  .who b { grid-column: 3; justify-self: end; padding-right: var(--end); font-weight: 500; font-size: var(--doi-t2); line-height: 20px; color: var(--doi-1); font-variant-numeric: tabular-nums; }
-  /* What is pending is not in the row's count, and is as quiet as its hollow dots. */
-  .who li.wait b { font-weight: 400; color: var(--doi-2); }
-
   /* Following one organisation: the others' dots step back to a fifth, and their words to two fifths; a period or a
      day without it goes quiet. What is pending is nobody's who can be followed. */
-  .run, .fill, .tags :is(.doi-tag, .doi-dot), .who .doi-dot, .sub .of { transition: opacity .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
+  .run, .fill, .tags :is(.doi-tag, .doi-dot), .sub .of { transition: opacity .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
   .run:global(.off), .day:global(.off) .fill, :global([data-following]) .fill.wait, .tags .doi-dot:global(.off) { opacity: .2; }
-  .period:global(.none) .row :is(.lab, .tot), .day:global(.off) :is(.lab, .tot), .sub:global(.off) .of, .who li:global(.off), :global([data-following]) .who li.wait { opacity: .4; }
-  .who li:global(.off) .doi-dot, :global([data-following]) .who li.wait .doi-dot { opacity: .5; }
+  .period:global(.none) .row :is(.lab, .tot, .go), .day:global(.off) :is(.lab, .tot, .go), .sub:global(.off) .of { opacity: .4; }
   :global(.rec .tags .first:not(:has(.doi-dot:not(.off)))), :global([data-following]) .tags .wait { color: rgb(255 255 255 / .4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
 
-  /* An opened row says what is pending beside the organisation itself: the row's own tag steps out, in the room it keeps. */
-  .row:has(> details[open]) .tags .wait { opacity: 0; }
-
-  /* With scripts the whole of a row's line opens it, but for its dots. Under a pointer a dot lifts and a row lights. */
-  :global(.has-js) .row > .line { cursor: pointer; }
+  /* Under a pointer a dot lifts, and a row lights and its arrow steps on. */
   @media (hover: hover) and (pointer: fine) {
     .dot { transition: scale .25s var(--ease); } .dot:hover { scale: 1.5; }
-    .row:hover summary, .row:hover > .line .lab, .who button:hover, .who a:hover { color: var(--doi-1); }
+    .line:hover :is(.go, .lab) { color: var(--doi-1); } .line:hover .go :global(i) { translate: 4px; }
   }
 
-  /* The one card: over a dot its work, as the row's list of titles draws it; beside a row who registered what, as
-     the opened row draws it. It keeps --m clear of the window's edges, which on a phone is the bar's own edge, and
-     its shadow is too short to reach the row it describes. */
+  /* The one card: over a dot its work, on a row who registered what and where the row leads. It keeps --m clear of
+     the window's edges, which on a phone is the bar's own edge, and its shadow is too short to reach the row it
+     describes. */
   .tip { --m: min(12px, var(--doi-edge)); position: fixed; left: 0; top: 0; z-index: 3; width: max-content; width: calc-size(max-content, round(up, size, 1px)); max-width: min(380px, calc(100vw - 2 * var(--m))); padding: 4px 16px; border-radius: 14px; background: #10141f; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 4px 8px -4px rgb(0 0 0 / .8); translate: clamp(var(--m), var(--x, 0px), calc(100vw - 100% - var(--m))) var(--y, 0px); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility .25s; }
   .tip:global(.on) { opacity: 1; visibility: visible; } .tip:global(.tap) { pointer-events: auto; }
-  .tip :global(.works) { display: block; } .tip :global(.works li) { border: 0; opacity: 1; }
-  .tip .who { grid-template-columns: max-content max-content; column-gap: 16px; padding-block: 8px; } .tip .who li { min-height: 28px; opacity: 1; } .tip .who .links { display: none; }
-  .tip .who :is(button, .name) { height: 28px; color: var(--doi-1); } .tip .who b { grid-column: 2; padding-right: 0; } .tip .who .doi-dot { opacity: 1; }
+  .who { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; margin: 0; padding: 8px 0; list-style: none; }
+  .who li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 28px; }
+  .who .name { display: flex; align-items: center; gap: 8px; font: 400 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; }
+  .who b { justify-self: end; font-weight: 500; font-size: var(--doi-t2); line-height: 20px; color: var(--doi-1); font-variant-numeric: tabular-nums; }
+  /* What is pending is not in the row's count, and is as quiet as its hollow dots. */
+  .who li.wait b { font-weight: 400; color: var(--doi-2); }
+  .does { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; border-top: 1px solid var(--doi-rule); font: 500 var(--doi-t3) / 18px var(--sans); color: var(--doi-2); white-space: nowrap; }
+  .does :global(svg) { display: block; width: 16px; height: 16px; }
 
   /* Everything is where it will stay from the first paint. A row's dots land left to right along it, once, as it
      comes on screen, each as the figure's do: from a little way off, large and faint, slowing into its seat on the
@@ -225,9 +211,6 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
   /* A laptop's window: the same dot closer set, so the wall is no taller than the window. */
   @media (min-width: 1202px) and (min-height: 760px) and (max-height: 935px) { .rec { --cell: 10px; } }
   @media (max-width: 1201px), (max-height: 759px) { .rec { --cell: 8px; --dot: 6px; } }
-  @media (max-width: 1199px) { .rec { --col: round(down, calc((100% - 32px) / 2), 1px); --cols: var(--col) minmax(0, 1fr); } }
-  /* A finger gets 44px wherever it may land. */
-  @media (max-width: 899px), (pointer: coarse) { .who li { min-height: 44px; } .who :is(button, .name) { height: 44px; } .who a { display: flex; align-items: center; min-height: 44px; } .tip .who li { min-height: 28px; } .tip .who :is(button, .name) { height: 28px; } }
   /* Where the smaller lattice no longer holds the longest row on its line: when and how many on one line, the dots
      under them across the whole column, as large as the dot beside an organisation's name. The wall is on a lattice
      of half the pitch, so every row's dot stands over two of its, and the whole timeline is as wide as that lattice
@@ -241,18 +224,12 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => ({ year, rows:
     .mid { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; row-gap: 8px; } .trk { max-width: calc(var(--trk) + var(--slack)); } .tags { height: 24px; flex-basis: 100%; }
     .head { padding-block: 0 8px; } .head h3 { line-height: 44px; } .head .of { grid-area: 2 / 1 / auto / -1; } .head .unit { grid-area: 1 / 2; }
     .sub { padding-block: 0 8px; } .sub .of { grid-column: 1; }
-    .day { row-gap: 4px; padding-block: 0; } .day .lab, .day .tot { height: 24px; }
+    .day { --at: 12px; row-gap: 4px; padding-block: 0; } .day .lab, .day .tot { height: 24px; }
     .blk { --cell: 6px; --dot: 4px; grid-area: 2 / 1 / auto / -1; }
   }
-  /* Narrow: where an organisation's works live is left to its titles. */
-  /* Under 900px the two links no longer fit side by side before the count: the search stays, and where the works
-     live gives way to it. */
-  @media (max-width: 899px) { .who .links a:first-child:not(:only-child) { display: none; } }
-  @media (max-width: 700px) { .rec { --col: max-content; --cols: minmax(0, 1fr); } .who .links { display: none; } }
   /* A browser that cannot round a length keeps the plain columns. */
   @supports not (width: round(1px, 1px)) {
     .ledger { --trk: calc(var(--w) - var(--lab) - 2 * var(--gut) - var(--tot) - var(--end)); }
     @media (max-width: 905px) { .rec { --w6: var(--w); } .ledger { --trk: var(--w); } }
-    .rec { --col: calc((100% - 64px) / 3); } @media (max-width: 1199px) { .rec { --col: calc((100% - 32px) / 2); } } @media (max-width: 700px) { .rec { --col: max-content; } }
   }
 </style>

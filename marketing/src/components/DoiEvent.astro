@@ -1,15 +1,13 @@
 ---
 // A publithon or a registration, standing in the timeline over the week it happened (DoiRoll.astro): its days, its
-// name, where it lives, and a control that opens its week's row (`row`, that row's id) with this event's titles
-// picked out among the week's (scripts/doi-roll.ts). The picture keeps to the right of the panel; only its subject is
+// name, its main action, which opens what it registered as a list in Openscholar (PANELS, publithons.mjs), and
+// where it lives. The picture keeps to the right of the panel; only its subject is
 // shown, and around it the panel is the picture's own flat ground (`bg`), so the two meet without an edge and the
 // words stand in the calm left of it. Every panel is the same height.
 import Arrow from "./Arrow.astro";
-import { PANELS, brief, num } from "../data/publithons.mjs";
-const { event: e, row } = Astro.props;
+import { PANELS, brief } from "../data/publithons.mjs";
+const { event: e } = Astro.props;
 const said = PANELS[e.id];
-// A publithon lists every report published at it; the registration, the last few of its thousands.
-const listed = (e.reports ?? e.latest).length, total = e.days ? Object.values(e.days).reduce((a, n) => a + n, 0) : listed;
 // Where each picture's subject stands in it, in hundredths of its width and height: from, to, and its top. All
 // three stand on the picture's lower edge, and the archive runs off its right one.
 const SUBJECT = { "pubs-lac": [49, 95, 24], "pubs-archive": [44, 100, 34], "pubs-africa": [50, 96, 32] };
@@ -23,7 +21,7 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   <p class:list={["ev-when", brief(e.from, e.to)[0] === "1" && "doi-one"]}>{brief(e.from, e.to)}</p>
   <h3>{said.title}</h3>
   <div class="ev-acts">
-    <button type="button" class="ev-more doi-whole" aria-expanded="false" aria-controls={row} data-opens={row} data-event={e.id}>{listed === total ? `${num(total)} titles` : `${listed} of ${num(total)} titles`}<i class="doi-plus"></i></button>
+    <a class="ev-more doi-whole" href={said.href}>{said.opens}<Arrow /></a>
     <a class="ev-link doi-whole" href={e.link.href} rel="noopener">{e.link.label}<Arrow /></a>
   </div>
 </article>
@@ -41,16 +39,13 @@ const LEAD = { P: 83, U: 78, 5: 57 };
   .ev > * { transition: opacity .25s var(--ease); } .ev:global(.off) > * { opacity: .4; }
   /* What it leads to stands on the panel's foot, whatever is said above. */
   .ev-acts { grid-row: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-  .ev-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; padding-inline: 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); font: 500 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; transition: background-color .25s var(--ease); }
-  /* Its mark is the row's own (DoiRoll.astro): quiet until the control is pointed at or what it opens stands open. */
-  .ev-more[aria-expanded="true"] { background-color: rgb(255 255 255 / .14); } .ev-more .doi-plus { color: var(--doi-3); } .ev-more[aria-expanded="true"] .doi-plus { color: var(--doi-1); }
+  /* The main action is the page's white control; where the event lives is a plain link beside it. */
+  .ev-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding-inline: 16px 12px; border-radius: 14px; background: #fff; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--ink); white-space: nowrap; transition: background-color .25s var(--ease); }
   .ev-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font: 500 var(--doi-t2) / 20px var(--sans); color: var(--doi-1); white-space: nowrap; }
-  .ev-link :global(svg) { width: 16px; height: 16px; transition: transform .25s var(--ease); }
+  .ev-acts :global(svg) { display: block; width: 16px; height: 16px; transition: transform .25s var(--ease); }
   /* A control the keyboard comes to rest on keeps its ring clear of the window's foot. */
   .ev-more, .ev-link { scroll-margin-bottom: 24px; }
-  @media (hover: hover) { .ev-link:hover :global(svg) { transform: translateX(4px); } .ev-more:hover { background-color: rgb(255 255 255 / .1); } .ev-more:hover .doi-plus { color: var(--doi-1); } }
-  /* Without scripts a row is opened by its own control, and this one would do nothing. */
-  :global(html:not(.has-js)) .ev-more { display: none; }
+  @media (hover: hover) { .ev-acts a:hover :global(svg) { transform: translateX(4px); } .ev-more:hover { background-color: rgb(255 255 255 / .86); } }
 
   /* It is there from the start and only fades in: nothing on this page moves once it is drawn. One the keyboard is in is shown at once. */
   :global(.js) .ev[data-in] { transform: none; transition: none; } :global(.js) .ev[data-in].in { transition: opacity .6s var(--ease); }

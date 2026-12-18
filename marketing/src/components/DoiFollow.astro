@@ -1,30 +1,24 @@
 ---
-// The way back from following one organisation (scripts/doi-follow.ts): its name and "Show all", floating at the foot
-// of the window so it moves nothing. It is shown only while none of that organisation's own controls is on screen:
-// where one is, the pressed control is the state and the way back, and this would only cover it. That is worked out
-// from where the controls are as the page scrolls, in the same frame, so the bar is there the moment the last of them
-// has gone under the bar at the top, however fast the page is moving. It stands clear of whatever else is at the foot
-// of the window (the cookie choice, the publithon dock), and never wider than the window.
-import { BURUNDI, ORGS } from "../data/publithons.mjs";
-const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.name, org.color]]));
+// What following one organisation leads to (scripts/doi-follow.ts): its name, its works in Openscholar, which is
+// the main action, and "Show all", the way back. It floats at the foot of the window for as long as one is followed,
+// so it moves nothing. It stands clear of whatever else is at the foot of the window (the cookie choice, the
+// publithon dock), and never wider than the window: where the name and the two controls do not fit on one line, the
+// controls stand under the name.
+import Arrow from "./Arrow.astro";
+import { BURUNDI, ORGS, searchOf } from "../data/publithons.mjs";
+const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.name, org.color, searchOf(org)]]));
 ---
 <div class="follow" data-follow-bar data-orgs-by-id={JSON.stringify(orgs)}>
-  <p class="only" data-only hidden><i class="doi-dot"></i><b data-only-name></b><button type="button" data-follow-clear>Show all</button></p>
+  <p class="only" data-only hidden><span class="whom"><i class="doi-dot"></i><b data-only-name></b></span><span class="acts"><a data-only-go href="/">View in Openscholar<Arrow /></a><button type="button" data-follow-clear>Show all</button></span></p>
   <span class="sr" role="status" data-only-said></span>
 </div>
 <script>
-  import { following, wireFollow } from "../scripts/doi-follow";
+  import { wireFollow } from "../scripts/doi-follow";
   wireFollow();
   const bar = document.querySelector<HTMLElement>("[data-follow-bar]");
   if (bar) {
-    const orgs: Record<string, [string, string]> = JSON.parse(bar.dataset.orgsById!);
-    const only = bar.querySelector<HTMLElement>("[data-only]")!, name = bar.querySelector<HTMLElement>("[data-only-name]")!, said = bar.querySelector<HTMLElement>("[data-only-said]")!;
-    // The followed organisation's controls, and whether one is on screen: drawn (not inside a shut row, which is
-    // settled the moment the row opens or shuts and takes no measuring), and between the bar at the top of the
-    // window, which ends at 74px, and the window's foot.
-    let mine: HTMLElement[] = [], due = 0;
-    const drawn = (el: HTMLElement) => !el.closest("details:not([open])");
-    const near = () => mine.some((el) => { if (!drawn(el)) return false; const box = el.getBoundingClientRect(); return box.bottom > 74 && box.top < innerHeight; });
+    const orgs: Record<string, [string, string, string]> = JSON.parse(bar.dataset.orgsById!);
+    const only = bar.querySelector<HTMLElement>("[data-only]")!, name = bar.querySelector<HTMLElement>("[data-only-name]")!, go = bar.querySelector<HTMLAnchorElement>("[data-only-go]")!, said = bar.querySelector<HTMLElement>("[data-only-said]")!;
     // Clear of what else stands at the foot of the window, where it would lie over it.
     const clear = () => {
       if (only.hidden) return;
@@ -39,24 +33,13 @@ const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.na
       }
       if (foot) bar.style.setProperty("--foot", `${foot}px`);
     };
-    const show = () => {
-      const id = following(); if (id === null && only.hidden) return;
-      const away = id !== null && !near();
-      if (only.hidden === !away) return;
-      only.hidden = !away; clear();
-    };
     document.addEventListener("doi:follow", (event) => {
       const id = (event as CustomEvent<{ id: string | null }>).detail.id;
-      mine = id === null ? [] : [...document.querySelectorAll<HTMLElement>(`button[data-follow="${id}"]`)];
-      if (id !== null) { name.textContent = orgs[id][0]; only.style.setProperty("--c", orgs[id][1]); }
+      if (id !== null) { name.textContent = orgs[id][0]; only.style.setProperty("--c", orgs[id][1]); go.href = orgs[id][2]; }
       said.textContent = id === null ? "Showing all organisations" : `Following ${orgs[id][0]}`;
-      // Where the controls are is read in the next frame, after the page has restyled for the change, not inside the press.
-      cancelAnimationFrame(due); due = requestAnimationFrame(show);
+      only.hidden = id === null; clear();
     });
-    addEventListener("scroll", show, { passive: true });
-    // A row that opens or shuts brings controls with it or takes them away.
-    document.addEventListener("toggle", show, true);
-    addEventListener("resize", () => { show(); clear(); });
+    addEventListener("resize", clear);
     // The cookie choice comes and goes with a class on the page, and takes a moment to.
     new MutationObserver(() => { clear(); setTimeout(clear, 600); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   }
@@ -64,10 +47,14 @@ const orgs = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, [org.na
 <style>
   .follow { position: fixed; z-index: 40; left: var(--gap); right: var(--gap); bottom: var(--foot, max(16px, env(safe-area-inset-bottom))); display: flex; justify-content: center; pointer-events: none; }
   /* The header's dark glass. */
-  .only { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 14px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); font: 500 var(--doi-t2) / 20px var(--sans); color: #fff; pointer-events: auto; transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
+  .only { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; padding: 6px; border-radius: 14px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); font: 500 var(--doi-t2) / 20px var(--sans); color: #fff; pointer-events: auto; transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
   .only[hidden] { display: none; opacity: 0; translate: 0 12px; } @starting-style { .only { opacity: 0; translate: 0 12px; } }
-  .only b { min-width: 0; margin-right: 4px; font-weight: 500; }
-  .only button { flex: none; height: 36px; padding-inline: 12px; border-radius: 8px; background: #fff; color: var(--ink); font: 500 var(--doi-t2) / 1 var(--sans); transition: background-color .15s var(--ease); }
-  @media (hover: hover) { .only button:hover { background: rgb(255 255 255 / .86); } }
-  @media (max-width: 899px), (pointer: coarse) { .only { min-height: 56px; } .only button { height: 44px; } }
+  .whom { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding-left: 10px; } .whom b { min-width: 0; font-weight: 500; }
+  .acts { display: flex; flex: 1 1 auto; justify-content: flex-end; gap: 6px; }
+  .acts :is(a, button) { display: flex; flex: none; align-items: center; gap: 8px; height: 36px; padding-inline: 12px; border-radius: 8px; font: 500 var(--doi-t2) / 1 var(--sans); white-space: nowrap; transition: background-color .15s var(--ease); }
+  /* Its works in Openscholar are the main action: the white control. The way back is the quiet one. */
+  .acts a { flex: 1 1 auto; justify-content: space-between; padding-right: 10px; background: #fff; color: var(--ink); } .acts button { background: rgb(255 255 255 / .12); color: #fff; }
+  .acts :global(svg) { display: block; width: 16px; height: 16px; transition: transform .25s var(--ease); }
+  @media (hover: hover) { .acts a:hover { background: rgb(255 255 255 / .86); } .acts a:hover :global(svg) { transform: translateX(3px); } .acts button:hover { background: rgb(255 255 255 / .2); } }
+  @media (max-width: 899px), (pointer: coarse) { .whom { min-height: 44px; } .acts :is(a, button) { height: 44px; } }
 </style>

@@ -24,6 +24,13 @@ export const BURUNDI = { ...UB, ...SNAPSHOT.burundi };
 // start from OpenAlex, which lists a work days after Crossref does and a few much later, so its count can be one or
 // two under the page's. It also lists what the snapshot leaves out.
 export const searchOf = (org) => `${APP}/results?doi=${org.prefix ? `${org.prefix}/` : `${PREFIX}/${org.series[0]}&xf=${SINCE}`}`;
+// Works as a list in Openscholar's search: exactly the ones whose DOIs are given, asked for in OpenAlex Query
+// Language, which the search page takes as a query (`field=oql`), and with `prefix` every work under that prefix
+// too. A prefix alone is the search's own filter for one. Nothing for an empty list.
+export const listOf = (dois, prefix) => {
+  if (!dois.length) return prefix ? `${APP}/results?doi=${prefix}/` : undefined;
+  return `${APP}/results?field=oql&q=${encodeURIComponent([`doi is (${dois.join(" or ")})`, ...(prefix ? [`doi_starts_with is (${prefix}/)`] : [])].join(" or "))}`;
+};
 // Submitted to Openscholar Reports and not registered yet, so Crossref doesn't know them: counted from the
 // submissions themselves, by hand, on the snapshot's date.
 export const WAITING = [{ id: "ebase", name: "eBASE Africa", host: "ebaseafrica.org", count: 11, from: "2026-12-16", to: "2026-12-17" }];
@@ -78,9 +85,15 @@ export const lasting = (from, to) => `${brief(from, to)} ${to.slice(0, 4)}`;
 export const when = (p) => p.kind === "month" && p.from.endsWith("-01") && p.to === iso(Date.UTC(+p.from.slice(0, 4), +p.from.slice(5, 7), 0)) ? mon(p.from) : brief(p.from, p.to < AS_OF ? p.to : AS_OF);
 // Every organisation a DOI on the page can belong to, by id.
 export const WHO = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, org]));
-// What an event's panel is called (DoiEvent.astro). Its days, its count and its picture say the rest.
+// One of the university's days in Openscholar's search. OpenAlex indexed each day's theses the day after Crossref
+// registered them (counted on 18 December 2026: 204, 1,353, 1,335, 138 and 1,259 against Crossref's 205, 1,356,
+// 1,337, 138 and 1,264), so a day's are the ones under the prefix that were indexed on the next.
+export const dayOf = (date) => { const next = iso(utc(date) + DAY); return `${APP}/results?doi=${BURUNDI.prefix}/&xf=${next}&xt=${next}`; };
+// What an event's panel is called (DoiEvent.astro), and what its main action opens in Openscholar: a publithon's
+// reports, or everything the university registered. Its days and its picture say the rest.
+const reported = (id) => EVENTS.find((e) => e.id === id).reports;
 export const PANELS = {
-  hublac: { title: "Publithon with HubLAC" },
-  burundi: { title: "University of Burundi theses" },
-  afew: { title: "5 publithons at Africa Evidence Week" },
+  hublac: { title: "Publithon with HubLAC", opens: `View the ${reported("hublac").length} reports in Openscholar`, href: listOf(reported("hublac").map((work) => work.doi)) },
+  burundi: { title: "University of Burundi theses", opens: "View the theses in Openscholar", href: listOf([], BURUNDI.prefix) },
+  afew: { title: "5 publithons at Africa Evidence Week", opens: `View the ${reported("afew").length} reports in Openscholar`, href: listOf(reported("afew").map((work) => work.doi)) },
 };
