@@ -449,6 +449,21 @@ export function toolsFor(
   const changes = new Map(Object.entries(changed));
   const holds = new Map<string, { credits: number; covered: boolean } | { refused: string }>();
   const sameCall = (path: string, input: unknown) => JSON.stringify([path, input]);
+  // A request's calls run together, but not past a change: a change waits for the calls before it, and the calls after it wait
+  // for the change, in the order the model made them. A read after an update then reads what the update made, such as a
+  // search's results after a change to its filters. The SDK starts a request's calls in that order (ai, executeToolsFromStream).
+  let earlier: Promise<unknown> = Promise.resolve();
+  let lastChange: Promise<unknown> = Promise.resolve();
+  const inOrder = <Result>(changes: boolean, run: () => Promise<Result>): Promise<Result> => {
+    const ran = (changes ? earlier : lastChange).then(run);
+    const settled = ran.then(
+      () => undefined,
+      () => undefined,
+    );
+    earlier = Promise.all([earlier, settled]);
+    if (changes) lastChange = settled;
+    return ran;
+  };
   const hold = async (entry: UserAction, input: Record<string, unknown>) => {
     const key = sameCall(entry.path, input);
     if (!holds.has(key)) {
@@ -787,7 +802,7 @@ export function toolsFor(
     return true;
   };
   const tools: ToolSet = {
-    ...assistantTools(ctx, { userId, workspaceId }, core().map((entry) => servedBy(entry, source)), ({ entry, input, toolCallId }) => call(entry, input, toolCallId)),
+    ...assistantTools(ctx, { userId, workspaceId }, core().map((entry) => servedBy(entry, source)), ({ entry, input, toolCallId }) => inOrder(!onlyReads(entry), () => call(entry, input, toolCallId))),
     find_action: tool({
       description:
         "Finds what else you can do in the person's account: every action that has no tool of its own, by keywords from what you want to do, such as \"rename collection\" or \"extraction results\". " +
@@ -814,7 +829,7 @@ export function toolsFor(
           note("run_action", [name, given], { error: refused });
           return entry && parsed && !parsed.success && !stopped() ? forModel({ error: refused, arguments: definition(entry).arguments }) : { error: refused };
         }
-        return call(entry!, parsed!.data as Record<string, unknown>, toolCallId);
+        return inOrder(!onlyReads(entry!), () => call(entry!, parsed!.data as Record<string, unknown>, toolCallId));
       },
     }),
     run_many: tool({
@@ -822,14 +837,14 @@ export function toolsFor(
         `Makes the same change to many records in one go: one action, run once for each set of arguments in "each". Use it for more than ${BULK} changes of one kind to anything but papers, such as renaming or removing many searches. ` +
         'It is one change, with one undo. More than that many and the person is asked once, with the whole list, before any of it runs, so list every change and make none of them one by one first. "name" is an action\'s name as find_action gives it, or the name of one of your tools. For papers, use change_papers.',
       inputSchema: z.object({ name: z.string(), each: z.array(z.record(z.string(), z.unknown())) }),
-      execute: (input, { toolCallId }) => bulk(RUN_MANY, input, toolCallId),
+      execute: (input, { toolCallId }) => inOrder(true, () => bulk(RUN_MANY, input, toolCallId)),
     }),
     change_papers: tool({
       description:
         `Makes one change to many papers in one go, without reading them first. ${changePapersTakes("research_papers_search")} ` +
         `It is one change, with one undo. More than ${BULK} papers and the person is asked once, with how many and the first titles. Use it whenever a change is to more than a few papers: never read a set page by page to change its papers one by one.`,
       inputSchema: changePapersSchema(),
-      execute: (input, { toolCallId }) => bulk(CHANGE_PAPERS, input, toolCallId),
+      execute: (input, { toolCallId }) => inOrder(true, () => bulk(CHANGE_PAPERS, input, toolCallId)),
     }),
   };
   return { tools, approval, resume, planned: (toolCallId: string) => planned.get(toolCallId), made: () => calls, changes: () => Object.fromEntries(changes), digest: () => (did.length ? fnv(did.slice().sort().join("\n")) : undefined), held: (path: string, input: unknown) => { const read = holds.get(sameCall(path, input)); return read && "credits" in read ? read.credits : undefined; } };
