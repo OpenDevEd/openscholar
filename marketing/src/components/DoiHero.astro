@@ -3,12 +3,12 @@
 // that many dots (scripts/doi-dots.ts). Each dot is one DOI in the colour of the organisation that registered it, and
 // they arrive in the order they were registered. On a narrow screen the dots would be too small to see in the
 // figure's shape, so there it is type and they fill a field under it. The picture does the explaining, so the words
-// are few: under the figure are how far the opening has got, the page's other two figures, and the organisations by
-// name with what each registered. A name shows its dots alone, and following one (scripts/doi-follow.ts) keeps them
+// are few: under the figure are how far the opening has got, the three figures it is made of, each a link to its
+// list in Openscholar (FIGURES, publithons.mjs), and the organisations by name with what each registered. A name shows its dots alone, and following one (scripts/doi-follow.ts) keeps them
 // so. Only the figure is as wide as the bar above it; the words keep the page's own edges. Without scripts the
 // figure is plain type.
 import Arrow from "./Arrow.astro";
-import { AS_OF, BURUNDI, ORGS, PERIODS, PUBLITHONS, SINCE, TOTAL, dated, lasting, month, num, utc } from "../data/publithons.mjs";
+import { AS_OF, BURUNDI, FIGURES, ORGS, PERIODS, SINCE, TOTAL, dated, lasting, month, num, utc } from "../data/publithons.mjs";
 const DAY = 864e5, days = (p) => (utc(p.to) - utc(p.from)) / DAY + 1;
 const whole = `${dated(SINCE)} to ${dated(AS_OF)}`, all = [...ORGS, BURUNDI];
 // The field the dots fill on a narrow screen: as near square as divides the count into full rows, where it can be.
@@ -19,14 +19,14 @@ const dots = { ids: all.map((org) => org.id), colors: all.map((org) => org.color
   periods: PERIODS.map((p) => ({ c: ORGS.map((org) => p.counts[org.id]), label: p.kind === "month" ? month(p.from) : lasting(p.from, p.to < AS_OF ? p.to : AS_OF),
     b: Object.entries(BURUNDI.days).filter(([date]) => date >= p.from && date <= p.to).map(([date, n]) => [(utc(date) - utc(p.from)) / DAY / days(p), 1 / days(p), n]) })) };
 const key = all.map((org) => ({ ...org, sum: org === BURUNDI ? BURUNDI.total : PERIODS.reduce((a, p) => a + p.counts[org.id], 0) }));
-const stats = [[String(all.length), "organisations"], [String(PUBLITHONS), "publithons"]];
 // The figure's measure in its own type, Ubuntu Medium, in thousandths of an em: how far a digit and a comma advance,
 // the space each digit leaves to its left and to its right, how tall the digits stand and how far a comma hangs. The
 // type is sized from these to fill its column before any script has measured it, and the room the dots will take,
 // which fill the bar from edge to edge of the ink, is kept from the first paint.
 const DIGIT = 568, COMMA = 268, LEFT = [43, 90, 45, 48, 33, 57, 52, 53, 48, 43], RIGHT = [43, 173, 65, 63, 35, 62, 43, 52, 48, 51], TALL = 709, HANG = 161;
-// The heading's ink, from the E's left edge to the 5's right one, in the same thousandths at its own letter-spacing.
-const HEAD = 8911;
+// The heading's ink, from the E's left edge to the last s's right one, in the same thousandths at its own letter-spacing
+// (measured on a canvas in the page's face: actualBoundingBoxLeft + actualBoundingBoxRight at 1000px, -35px spacing).
+const HEAD = 12196;
 const figure = num(TOTAL), ems = [...figure].reduce((a, ch) => a + (ch === "," ? COMMA : DIGIT), 0) / 1000;
 const ink = ems - (LEFT[+figure[0]] + RIGHT[+figure.at(-1)]) / 1000, hang = figure.includes(",") ? HANG : 15;
 const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT[+figure[0]] / 1000}em;--rise:${(TALL / 1000 / ink).toFixed(4)};--drop:${(hang / 1000 / ink).toFixed(4)};--tall:${TALL / 1000}em;--hang:${hang / 1000}em;--fits:${HEAD / 1000};--across:${(cols + .14).toFixed(2)};--down:${((rows - 1) * .866 + .64).toFixed(3)}`;
@@ -36,8 +36,8 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
 <section class="bleed dh" data-doi-hero>
   <div class="inner dh-in" style={measure}>
     <div class="dh-say rises">
-      <h1>Every DOI since 2025</h1>
-      <div class="acts"><a class="btn doi-whole" href="#timeline">See the timeline<Arrow /></a><a class="btn ghost doi-whole" href="/publithon/">How a publithon works</a></div>
+      <h1>Every DOI registered with us</h1>
+      <div class="acts"><a class="btn ghost doi-whole" href="/publithon/">How a publithon works</a></div>
     </div>
     <div class="dh-fig">
       <p class="dh-num" data-dots-figure aria-label={`${figure} DOIs registered, ${whole}`}>{figure}</p>
@@ -45,7 +45,7 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
     </div>
     <div class="dh-under rise">
       <p class="dh-when" style={`--nib:${nib}em`}><span class="whole" data-dots-when>{whole}</span><span class="dh-hold" aria-hidden="true">{whole}</span></p>
-      <dl class="dh-stats">{stats.map(([value, label]) => <div class="doi-whole"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <ul class="dh-stats">{FIGURES.map((f) => <li><a class="doi-whole" href={f.href}><b>{f.value}</b><span>{f.label}<span class="sr">. View in Openscholar</span></span><Arrow /></a></li>)}</ul>
     </div>
     <ul class="dh-key rise" data-dots-keys>{key.map((org) => <li data-org={org.id} style={`--c:${org.color}`}>
       <button type="button" aria-pressed="false" data-follow={org.id} data-dots-org={org.id}><i class="doi-dot"></i><span>{org.name}</span><b>{num(org.sum)}<span class="sr"> DOIs</span></b></button>
@@ -83,8 +83,8 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
     display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; max-width: none; padding-inline: var(--doi-words); }
   .dh-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center; min-height: var(--say); }
   /* The heading's ink starts on the words' edge: the margin its first letter keeps to its left, .083em for the E, is
-     taken back. Where it breaks into two lines the second starts with the s of "since", which keeps .037em. */
-  .dh h1 { margin-left: -.037em; text-indent: -.046em; font-size: var(--doi-d1); line-height: round(up, 1.05em, 2px); letter-spacing: -.035em; }
+     taken back. It is one line at every width. */
+  .dh h1 { margin-left: -.083em; font-size: var(--doi-d1); line-height: round(up, 1.05em, 2px); letter-spacing: -.035em; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; } .acts .btn { justify-content: space-between; }
   .dh-say > :nth-child(2) { animation-delay: .06s; } .dh-under { animation-delay: .2s; } .dh-key { animation-delay: .26s; }
   /* The figure: its box is the digits themselves, from their tops to the line they stand on, and as much under it as
@@ -99,13 +99,18 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   .dh-field { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease); } .dh-field:global(.on) { opacity: 1; }
   .dh-field canvas { position: absolute; left: 0; top: 0; transition: opacity .18s linear; }
   :global(html:not(.has-js)) .dh-field { display: none; }
-  .dh-under { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 48px; margin-top: var(--below); }
+  /* How far the opening has got, and under it the three figures the whole is made of. */
+  .dh-under { display: flex; flex-direction: column; align-items: flex-start; row-gap: 12px; margin-top: var(--below); }
   /* The line that counts through the opening holds the room of its longest wording, so nothing under it ever moves.
      Once it says the whole stretch its ink starts on the words' edge (--nib). */
   .dh-when { display: grid; font: 500 var(--doi-d5) / 24px var(--sans); color: #fff; } .dh-when > * { grid-area: 1 / 1; } .dh-hold { visibility: hidden; }
   .dh-when .whole { margin-left: calc(var(--nib) * -1); }
-  .dh-stats { display: flex; } .dh-stats div { display: flex; align-items: baseline; gap: 8px; padding-inline: 24px; border-left: 1px solid var(--doi-rule); } .dh-stats div:first-child { padding-left: 0; border-left: 0; } .dh-stats div:last-child { padding-right: 0; }
-  .dh-stats dd { order: -1; font: 500 var(--doi-d3) / var(--stat) var(--sans); letter-spacing: -.03em; color: #fff; } .dh-stats dt { font-size: var(--doi-t2); line-height: 20px; color: var(--doi-3); }
+  /* The three figures the page's own is made of, each a link to its list in Openscholar. */
+  .dh-stats { display: flex; margin: 0; padding: 0; list-style: none; } .dh-stats li { display: flex; padding-inline: 24px; border-left: 1px solid var(--doi-rule); } .dh-stats li:first-child { padding-left: 0; border-left: 0; } .dh-stats li:last-child { padding-right: 0; }
+  .dh-stats a { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; color: var(--doi-3); transition: color .25s var(--ease); }
+  .dh-stats b { font: 500 var(--doi-d3) / var(--stat) var(--sans); letter-spacing: -.03em; color: #fff; font-variant-numeric: tabular-nums; } .dh-stats a > span { font-size: var(--doi-t2); line-height: 20px; color: var(--doi-2); transition: color .25s var(--ease); }
+  .dh-stats a :global(i) { align-self: center; display: grid; width: 16px; height: 16px; transition: translate .25s var(--ease); } .dh-stats a :global(svg) { display: block; width: 16px; height: 16px; }
+  @media (hover: hover) { .dh-stats a:hover, .dh-stats a:hover > span { color: #fff; } .dh-stats a:hover :global(i) { translate: 3px; } }
   /* The organisations by name: each shows its own dots alone, and following one dims the others here too. A name is
      pressed anywhere in its row, up to halfway to the next. */
   .dh-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-columns: repeat(3, round(down, calc((100% - 72px) / 4), 1px)) minmax(0, 1fr); gap: var(--between) 24px; margin-top: var(--rule); padding-top: var(--rule); border-top: 1px solid var(--doi-rule); }
@@ -123,10 +128,10 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   @media (max-height: 740px) { .dh { --top: 106px; --over: 24px; --below: 24px; --rule: 24px; --between: 12px; --room: 8px; } }
   @media (max-width: 1239px) { .dh { --rows: 4; } .dh-key { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: round(down, calc((100% - 24px) / 2), 1px) minmax(0, 1fr); } }
   @media (max-width: 899px), (pointer: coarse) { .dh { --row: 44px; --between: 0px; } }
-  /* Under 1020px the heading no longer fits on one line beside the buttons, so they stand under it; under 760px the
-     two figures no longer fit beside the date, so they stand under that. */
+  /* Under 1020px the heading no longer fits on one line beside the button, so it stands under it; under 760px the
+     three figures no longer fit on one line, so they stand one under another. */
   @media (max-width: 1019px) { .dh { --say: calc(var(--line) + 76px); } .dh-say { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 759px) { .dh { --under: calc(32px + var(--stat)); } .dh-under { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 759px) { .dh-stats { flex-direction: column; row-gap: 4px; } .dh-stats li { padding-inline: 0; border-left: 0; } .dh-stats a { min-height: 44px; } }
   /* A narrow screen: the figure is type whose ink runs from the words' edge to their other edge, and the dots fill a
      field as wide as the bar under it. The heading is one line, sized to end where the figure does (it is --fits of
      its own size long). Its rhythm is a closer one at any height: a phone has less to give. */
@@ -142,7 +147,6 @@ const nib = /\d/.test(whole[0]) ? LEFT[+whole[0]] / 1000 : 0;
   }
   /* Two buttons that cannot stand side by side stand one over the other at one width, the wider one's. */
   @media (max-width: 519px) { .acts { display: grid; grid-template-columns: minmax(0, 1fr); justify-self: start; width: fit-content; width: calc-size(fit-content, round(up, size, 1px)); max-width: 100%; } .acts .btn { width: auto; } }
-  @media (max-width: 359px) { .dh-stats div { padding-inline: 16px; } }
   /* A browser that cannot round a length keeps the lengths as they come. */
   @supports not (width: round(1px, 1px)) {
     .dh { --line: calc(var(--doi-d1) * 1.05); --stat: calc(var(--doi-d3) * 1.1); }

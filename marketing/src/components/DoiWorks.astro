@@ -1,21 +1,30 @@
 ---
-// A row's works on /publithons/ (DoiRoll.astro), each as the card draws it (scripts/doi-roll.ts): its title, who
-// registered it and on which day, and its DOI, which the whole line opens. A work published at a publithon may carry
-// that event's tag (`tag`). `id` names the title, so the dot that stands for the work is called by it and shows this
-// line as its card. The row keeps the list out of sight.
-import { WHO, day } from "../data/publithons.mjs";
+// A row's works on /publithons/ (DoiRoll.astro), each as the card draws it (scripts/doi-roll.ts): who registered it
+// and on which day, its title, who wrote it, and where the dot leads, its DOI, which the whole card opens. A work
+// published at a publithon carries that event's tag (`tag`). `id` names the title, so the dot that stands for the
+// work is called by it and shows this as its card. The row keeps the list out of sight.
+import Arrow from "./Arrow.astro";
+import { WHO, dated, names } from "../data/publithons.mjs";
 const { works } = Astro.props;
 ---
-<ol class="works">{works.map((work) => <li data-org={work.org}><a href={`https://doi.org/${work.doi}`} rel="noopener"><b id={work.id}>{work.title}</b><span>{work.tag && <span class="doi-tag">{work.tag}</span>}<span>{WHO[work.org].name}, {day(work.date)}</span></span><span>{work.doi}</span></a></li>)}</ol>
+<ol class="works">{works.map((work) => <li data-org={work.org} style={`--c:${WHO[work.org].color}`}><a href={`https://doi.org/${work.doi}`} rel="noopener">
+  <span class="from"><span class="org"><i class="doi-dot"></i>{WHO[work.org].name}</span><span class="on">{dated(work.date)}</span></span>
+  <b id={work.id}>{work.title}</b>
+  {work.by.length > 0 && <span class="by">{names(work)}</span>}
+  {work.tag && <span class="at"><span class="doi-tag">{work.tag}</span></span>}
+  <span class="to"><span>doi.org/{work.doi}</span><Arrow /></span>
+</a></li>)}</ol>
 
 <style>
   .works { margin: 0; padding: 0; list-style: none; }
-  /* Every title the same three lines: the title, who and when (a tag's height, so one with a tag is no taller), the
-     DOI. Where a tag leaves no room beside it, who and when go under it whole, never broken in two. */
-  .works a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-block: 8px; }
-  .works b { font-weight: 400; font-size: var(--doi-t2); line-height: 20px; color: var(--doi-1); overflow-wrap: anywhere; }
-  .works a > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; min-height: 24px; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); overflow-wrap: anywhere; }
-  .works a > span:last-child { min-height: 18px; }
-  .works .doi-tag { flex: none; } .works a > span > span:not(.doi-tag) { white-space: nowrap; }
-  @media (hover: hover) { .works a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
+  /* A work, top to bottom: whose it is and when, as quiet as a label; its title, the one thing read; who wrote it;
+     the publithon it was published at; and under a rule where the dot leads. */
+  .works a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; width: 348px; max-width: 100%; padding: 14px 16px 0; }
+  .from { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 20px; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-2); white-space: nowrap; }
+  .org { display: flex; align-items: center; gap: 8px; min-width: 0; } .org .doi-dot { width: 8px; height: 8px; } .on { color: var(--doi-3); font-variant-numeric: tabular-nums; }
+  .works b { margin-top: 8px; font-weight: 500; font-size: var(--doi-t2); line-height: 20px; letter-spacing: -.005em; color: var(--doi-1); overflow-wrap: anywhere; text-wrap: pretty; }
+  .by { margin-top: 4px; font-size: var(--doi-t3); line-height: 18px; color: var(--doi-2); overflow-wrap: anywhere; }
+  .at { display: flex; margin-top: 10px; }
+  .to { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; margin-top: 12px; border-top: 1px solid var(--doi-rule); font-size: var(--doi-t3); line-height: 18px; color: var(--doi-3); }
+  .to span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .to :global(i), .to :global(svg) { display: block; flex: none; width: 16px; height: 16px; }
 </style>

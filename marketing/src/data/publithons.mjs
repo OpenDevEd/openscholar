@@ -51,7 +51,7 @@ export const EVENTS = [
     link: { href: "https://hublac.org/en", label: "hublac.org" }, art: "pubs-lac", bg: "#012d38", org: "os", reports: reports("2026-12-14", "2026-12-14") },
   { id: "burundi", kind: "DOI registration", short: "University of Burundi", from: "2026-12-08", to: "2026-12-12", title: "The University of Burundi registers its theses", facts: "Five days",
     text: "The university registered DOIs for 4,300 theses and dissertations from its repository. Each one now has a permanent link that can be cited and found.",
-    link: { href: "https://repository.ub.edu.bi", label: "repository.ub.edu.bi" }, art: "pubs-archive", bg: "#00261c", org: BURUNDI.id, days: BURUNDI.days, latest: BURUNDI.latest },
+    link: { href: "https://repository.ub.edu.bi", label: "repository.ub.edu.bi" }, art: "pubs-archive", bg: "#00261c", org: BURUNDI.id, days: BURUNDI.days },
   { id: "afew", kind: "Publithon", held: 5, short: "Africa Evidence Week", from: "2026-11-30", to: "2026-12-04", title: "Publithons at Africa Evidence Week 2026", facts: "Online, five sessions of one hour",
     text: "The Openscholar Learning Lab: one drop-in session a day for the five days of the week. People came with a finished report or paper and left with it published under their name.",
     link: { href: AFEW.site, label: "africaevidenceweek.org" }, art: "pubs-africa", bg: "#280a00", org: "os", reports: reports("2026-11-30", "2026-12-04") },
@@ -91,11 +91,19 @@ export const lasting = (from, to) => `${brief(from, to)} ${to.slice(0, 4)}`;
 export const when = (p) => p.kind === "month" && p.from.endsWith("-01") && p.to === iso(Date.UTC(+p.from.slice(0, 4), +p.from.slice(5, 7), 0)) ? mon(p.from) : brief(p.from, p.to < AS_OF ? p.to : AS_OF);
 // Every organisation a DOI on the page can belong to, by id.
 export const WHO = Object.fromEntries([...ORGS, BURUNDI].map((org) => [org.id, org]));
-// What an event's panel is called (DoiEvent.astro), and what its main action opens in Openscholar: a publithon's
-// reports, or everything the university registered. Its days and its picture say the rest.
+// What an event's panel is called (DoiEvent.astro), what came of it in one line (`fact`), and what its main action
+// opens in Openscholar: a publithon's reports, or everything the university registered.
 const reported = (id) => EVENTS.find((e) => e.id === id).reports;
 export const PANELS = {
-  hublac: { title: "Publithon with HubLAC", opens: `View the ${reported("hublac").length} reports in Openscholar`, href: listOf(reported("hublac").map((work) => work.doi)) },
-  burundi: { title: "University of Burundi theses", opens: "View the theses in Openscholar", href: listOf([], BURUNDI.prefix) },
-  afew: { title: "5 publithons at Africa Evidence Week", opens: `View the ${reported("afew").length} reports in Openscholar`, href: listOf(reported("afew").map((work) => work.doi)) },
+  hublac: { title: "Publithon with HubLAC", fact: `${reported("hublac").length} reports published in one 75-minute session online`, opens: `View the ${reported("hublac").length} reports in Openscholar`, href: listOf(reported("hublac").map((work) => work.doi)) },
+  burundi: { title: "University of Burundi theses", fact: `${num(BURUNDI.total)} theses and dissertations given a DOI in ${Object.keys(BURUNDI.days).length} days`, opens: "View the theses in Openscholar", href: listOf([], BURUNDI.prefix) },
+  afew: { title: "5 publithons at Africa Evidence Week", fact: `${reported("afew").length} reports published in five one-hour sessions online`, opens: `View the ${reported("afew").length} reports in Openscholar`, href: listOf(reported("afew").map((work) => work.doi)) },
 };
+// The page's three figures under its own (DoiHero.astro), each with the list it opens: what the organisations under
+// our prefix registered, what the university did, and what was published at our publithons.
+const atPublithons = EVENTS.flatMap((e) => e.reports ?? []);
+export const FIGURES = [
+  { value: num(SNAPSHOT.works.length), label: `from ${ORGS.length} organisations`, href: `${APP}/results?doi=${PREFIX}/&xf=${SINCE}` },
+  { value: num(BURUNDI.total), label: "University of Burundi theses", href: listOf([], BURUNDI.prefix) },
+  { value: num(atPublithons.length), label: `reports at ${PUBLITHONS} publithons`, href: listOf(atPublithons.map((work) => work.doi)) },
+];
