@@ -5277,6 +5277,7 @@
       "writing": "A escrever",
       "count": "A contar artigos por {by}",
       "countIn": "A contar artigos por {by} em {from}–{to}",
+      "countInYear": "A contar artigos por {by} em {year}",
       "cited": "A ler os artigos mais citados",
       "newest": "A ler os artigos mais recentes",
       "relevance": "A ler as correspondências mais próximas"
@@ -5303,9 +5304,11 @@
     "chart": {
       "perYear": "Artigos por ano",
       "perYearIn": "Artigos por ano em {from}–{to}",
+      "perYearInYear": "Artigos em {year}",
       "change": "Variação face ao ano anterior",
       "share": "Parte dos artigos por {by}",
       "shareIn": "Parte dos artigos por {by} em {from}–{to}",
+      "shareInYear": "Parte dos artigos por {by} em {year}",
       "freeToRead": "Gratuito para ler",
       "notFree": "Não gratuito"
     },

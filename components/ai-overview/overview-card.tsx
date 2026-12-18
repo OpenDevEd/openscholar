@@ -275,6 +275,9 @@ function Card({ scope, view, searchId, total }: { scope: Scope; view: View; sear
   );
 }
 
+/** The one year a span of years covers, when it starts and ends in it: a label names it alone, never as 2024–2024. */
+const oneYear = (from: string | undefined, to: string | undefined) => (from && from === to ? from : null);
+
 /** What the model is doing, in words. */
 function stepText(t: ReturnType<typeof useTranslations<"overview">>, step: string | undefined) {
   if (!step) return t("step.reading");
@@ -282,6 +285,8 @@ function stepText(t: ReturnType<typeof useTranslations<"overview">>, step: strin
   const [kind, value, from, to] = step.split(":");
   if (kind === "count") {
     const by = t(`by.${value as Grouping}`);
+    const year = oneYear(from, to);
+    if (year) return t("step.countInYear", { by, year });
     return from || to ? t("step.countIn", { by, from, to }) : t("step.count", { by });
   }
   return t(`step.${value as "cited" | "newest" | "relevance"}`);
@@ -393,11 +398,12 @@ function Chart({ block, overview, t }: { block: Extract<Block, { kind: "chart" }
   const count = overview.counts.find((one) => one.id === block.id);
   if (!count) return null;
   const span = count.years && (count.years.from || count.years.to) ? { from: String(count.years.from ?? ""), to: String(count.years.to ?? "") } : null;
+  const year = span && oneYear(span.from, span.to);
   if (count.by === "year") {
     // A year still running is left out: its count only grows. A year OpenAlex returns nothing for had no papers, so
     // the years run on without gaps and each change is on the calendar year before.
     const full = everyYear(count.groups.filter((group) => Number(group.key) < thisYear));
-    if (!block.change) return <YearBars groups={full.slice(-20)} label={span ? t("perYearIn", span) : t("perYear")} />;
+    if (!block.change) return <YearBars groups={full.slice(-20)} label={year ? t("perYearInYear", { year }) : span ? t("perYearIn", span) : t("perYear")} />;
     // A change is only a percentage of a year that had papers: the chart starts after the last year that had none.
     const since = full.findLastIndex((group) => group.count === 0) + 1;
     const counted = full.slice(since);
@@ -406,7 +412,7 @@ function Chart({ block, overview, t }: { block: Extract<Block, { kind: "chart" }
   }
   const groups = count.by === "openAccess" ? count.groups.map((group) => ({ ...group, name: group.key === "true" ? t("freeToRead") : t("notFree") })) : count.groups;
   const by = tb(count.by);
-  return <ShareBars groups={groups.slice(0, 8)} total={count.total} label={span ? t("shareIn", { by, ...span }) : t("share", { by })} />;
+  return <ShareBars groups={groups.slice(0, 8)} total={count.total} label={year ? t("shareInYear", { by, year }) : span ? t("shareIn", { by, ...span }) : t("share", { by })} />;
 }
 
 /** Years from the first to the last a count has, with none left out: a year it doesn't have had no papers. */

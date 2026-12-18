@@ -5276,6 +5276,7 @@
       "writing": "Iyabhala",
       "count": "Ibala amaphepha ngo-{by}",
       "countIn": "Ibala amaphepha ngo-{by} kusuka ku-{from} kuya ku-{to}",
+      "countInYear": "Ibala amaphepha ngo-{by} onyakeni ka-{year}",
       "cited": "Ifunda amaphepha abhalisiwe kakhulu",
       "newest": "Ifunda amaphepha amasha kakhulu",
       "relevance": "Ifunda okufana kakhulu"
@@ -5302,9 +5303,11 @@
     "chart": {
       "perYear": "Amaphepha ngonyaka",
       "perYearIn": "Amaphepha ngonyaka kusuka ku-{from} kuya ku-{to}",
+      "perYearInYear": "Amaphepha onyakeni ka-{year}",
       "change": "Ushintsho kunyaka owedlule",
       "share": "Isabelo samaphepha ngo-{by}",
       "shareIn": "Isabelo samaphepha ngo-{by} kusuka ku-{from} kuya ku-{to}",
+      "shareInYear": "Isabelo samaphepha ngo-{by} onyakeni ka-{year}",
       "freeToRead": "Mahhala ukufunda",
       "notFree": "Akumahhala"
     },
