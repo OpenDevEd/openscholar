@@ -10,18 +10,19 @@
 // Nothing is painted twice, and what has landed is never a copy. Two pictures lie over a wall. The lower is the
 // ground, laid over every seat before the wall is shown, and a dot that lands has its seat cut out of it: what shows
 // there is the wall itself, so when the last has landed and both pictures are taken away nothing on the page changes.
-// The upper holds the dots in flight and is the only one redrawn. All are one colour, so a frame is one pass over
-// them, filled in as many steps as a dot has of faintness. Before a wall's entrance and after it there is no picture
+// The upper holds the dots in flight and is the only one redrawn in every frame: they are stamped onto it, as the
+// figure's are (dots-flight.ts), in as many steps as a dot has of faintness. A dot that has arrived waits at its seat
+// in that picture, and seats are cut out of the ground a batch at a time, so the ground is not painted in every frame.
+// On a machine that cannot keep the pace that picture is cut coarser, as the figure's is. Before a wall's entrance and after it there is no picture
 // at all. A wall that leaves the screen is finished at once, and so is every one if the tab is hidden, the window
 // changes or motion is turned off; a wall passed without being seen is simply there. Under reduced motion and
 // without scripts it is simply there too: the stylesheet holds it back only under .js.
-// FLY, the budget and the scatter are doi-dots.ts's, which keeps them to itself: the two must be changed together.
-const TAU = Math.PI * 2, FLY = 620, BEAT = 120, EACH = 1500 / 4300, NEXT = 120, LEVELS = 4, BUDGET = 4.4e6, SIDE = 8192;
+import { BUDGET, FLY, GROWS, LAND, SIDE, coarser, pace, random, stamps } from "./dots-flight";
+
+const TAU = Math.PI * 2, BEAT = 120, EACH = 1500 / 4300, NEXT = 120, LEVELS = 4;
 // Where a day comes on screen: the line a row of the timeline does (fx.js).
 const LINE = "0px 0px -16px 0px";
 
-// The same scatter on every visit.
-function random(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // A point brought back inside a stretch, as a ball is by its walls.
 function fold(v: number, lo: number, hi: number) { const span = hi - lo; if (!(span > 0)) return (lo + hi) / 2; const t = (((v - lo) % (2 * span)) + 2 * span) % (2 * span); return lo + (t > span ? 2 * span - t : t); }
 
@@ -93,29 +94,43 @@ export function arrive(ledger: HTMLElement) {
     const kx = coverEl.width / width, ky = coverEl.height / height, px = (v: number) => Math.round(v * kx), py = (v: number) => Math.round(v * ky);
     cover.fillStyle = ground;
     for (let n = 0; n < N; n++) { const x = homeX[n] - cell / 2, y = homeY[n] - cell / 2; cover.fillRect(px(x), py(y), px(x + cell) - px(x), py(y + cell) - py(y)); }
-    live.setTransform(kx, 0, 0, ky, 0, 0); live.fillStyle = style.getPropertyValue("--c").trim() || "#fde047";
+    // The picture of the dots in flight, cut `by` times coarser than the ground, and its stamps to match.
+    const colour = style.getPropertyValue("--c").trim() || "#fde047", flying = stamps([colour]), slowly = pace();
+    let stamped = false, thin = 1;
+    const trim = (by: number) => {
+      thin = by; liveEl.width = Math.max(1, Math.round(width * scale / by)); liveEl.height = Math.max(1, Math.round(height * scale / by));
+      const lx = liveEl.width / width, ly = liveEl.height / height;
+      live.setTransform(lx, 0, 0, ly, 0, 0); live.fillStyle = colour; stamped = flying.cut(radius, radius * (1 + GROWS), lx, ly);
+    };
+    trim(1);
     day.line.append(coverEl, liveEl);
 
     // Dots before `landed` are in the wall; those from there to `next` are in flight.
-    let clock = 0, last = 0, landed = 0, next = 0, shown = false;
+    let clock = 0, last = 0, landed = 0, next = 0, landAt = 0, shown = false;
     function tick(now: number) {
       // The ground has been on screen for a frame: the day is shown under it, and its count beside it.
       if (!shown) { shown = true; last = now; day.line.classList.add("seen"); }
+      if (thin === 1 && scale > 1 && slowly(now - last)) trim(coarser(scale));
       clock += Math.min(now - last, 64); last = now;
       while (next < N && arrives[next] <= clock) next++;
-      const was = landed; while (landed < next && clock - arrives[landed] >= FLY) landed++;
-      for (let n = was; n < landed; n++) { const x = homeX[n] - cell / 2, y = homeY[n] - cell / 2; cover.clearRect(px(x), py(y), px(x + cell) - px(x), py(y + cell) - py(y)); }
-      // The oldest in flight are the nearest and the plainest, so each step of faintness is one run of them.
+      // Dots come to rest a batch at a time, and all that are left once the last has flown.
+      if (clock - landAt >= LAND || clock - arrives[N - 1] >= FLY) {
+        const was = landed; while (landed < next && clock - arrives[landed] >= FLY) landed++; landAt = clock;
+        for (let n = was; n < landed; n++) { const x = homeX[n] - cell / 2, y = homeY[n] - cell / 2; cover.clearRect(px(x), py(y), px(x + cell) - px(x), py(y + cell) - py(y)); }
+      }
+      // The oldest in flight are the nearest and the plainest, so each step of faintness is one run of them. Those
+      // that have arrived wait at their seats.
       live.clearRect(0, 0, width, height);
+      if (stamped) flying.open(live);
       let level = 0;
       for (let n = landed; n < next; n++) {
-        const e = (clock - arrives[n]) / FLY, away = (1 - e) ** 3, step = Math.min(LEVELS, Math.ceil(e * 3 * LEVELS));
+        const e = Math.min(1, (clock - arrives[n]) / FLY), away = (1 - e) ** 3, step = Math.min(LEVELS, Math.ceil(e * 3 * LEVELS));
         if (step < 1) continue;
-        if (step !== level) { if (level) live.fill(); level = step; live.globalAlpha = step / LEVELS; live.beginPath(); }
-        const x = homeX[n] + fromX[n] * away, y = homeY[n] + fromY[n] * away, r = radius * (1 + away * 1.1);
-        live.moveTo(x + r, y); live.arc(x, y, r, 0, TAU);
+        if (step !== level) { if (level && !stamped) live.fill(); level = step; live.globalAlpha = step / LEVELS; if (!stamped) live.beginPath(); }
+        const x = homeX[n] + fromX[n] * away, y = homeY[n] + fromY[n] * away, r = radius * (1 + away * GROWS);
+        if (stamped) flying.put(live, 0, x, y, r); else { live.moveTo(x + r, y); live.arc(x, y, r, 0, TAU); }
       }
-      if (level) live.fill();
+      if (stamped) flying.shut(live); else if (level) live.fill();
       if (landed < N) day.frame = requestAnimationFrame(tick); else finish(day);
     }
     day.frame = requestAnimationFrame(tick);
