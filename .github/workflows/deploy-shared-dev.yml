@@ -32,7 +32,8 @@ jobs:
         id: ready
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          # Read-only: the marketing COOLIFY_TOKEN may only deploy.
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_READ_TOKEN }}
           # openscholar-app-dev
           COOLIFY_DEV_APP: t3by2x80cqs5ghp4dtdb8ech
           SHA: ${{ github.sha }}
