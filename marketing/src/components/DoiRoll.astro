@@ -201,8 +201,10 @@ const years = [...new Set(rows.map((p) => p.year))].map((year) => {
      behind each, so thousands of them break into lines at any width as text does. A character is a cell wide: its
      spacing is a cell less its own width (1ch). Its type has a size, if only a hundredth of a pixel, because Safari
      spaces out no letters that have none, and would set the whole wall in no room at all. Firefox makes a line of
-     type that small a little taller than a cell, so the dot is drawn once, in the middle of its line. */
-  .fill { padding-block: calc(var(--cell) / 2); font-size: .01px; background-size: var(--cell) var(--cell); background-repeat: repeat-x; background-position: 0 50%; letter-spacing: calc(var(--cell) - 1ch); word-break: break-all; line-break: anywhere; color: transparent; -webkit-user-select: none; user-select: none; }
+     type that small a little taller than a cell, so the dot is drawn once, in the middle of its line. Each line
+     starts its dots afresh: Safari's lines come out a hair off a whole number of cells, and dots carried on from the
+     line before would drift off the lattice. */
+  .fill { padding-block: calc(var(--cell) / 2); font-size: .01px; background-size: var(--cell) var(--cell); background-repeat: repeat-x; background-position: 0 50%; -webkit-box-decoration-break: clone; box-decoration-break: clone; letter-spacing: calc(var(--cell) - 1ch);word-break: break-all; line-break: anywhere; color: transparent; -webkit-user-select: none; user-select: none; }
   /* Submitted, not registered: the same dot, hollow. */
   .fill.wait { background-image: radial-gradient(circle at center, transparent calc(var(--dot) / 2 - 2px), rgb(255 255 255 / .7) calc(var(--dot) / 2 - 1.5px), rgb(255 255 255 / .7) calc(var(--dot) / 2 - .5px), transparent calc(var(--dot) / 2 + .5px)); }
   /* A tag's dots stand as far apart as the row's own. */
