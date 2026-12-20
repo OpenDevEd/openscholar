@@ -56,15 +56,16 @@ export function arrive(ledger: HTMLElement) {
     if (day.state !== "due") return;
     day.state = "playing";
     const ratio = devicePixelRatio || 1, snap = (v: number) => Math.round(v * ratio) / ratio, at = day.line.getBoundingClientRect(), lines = [...day.fill.getClientRects()];
-    const style = getComputedStyle(day.fill), cell = parseFloat(style.letterSpacing), radius = parseFloat(style.getPropertyValue("--dot")) / 2, N = day.count;
+    const style = getComputedStyle(day.fill), cell = parseFloat(style.getPropertyValue("--cell")), radius = parseFloat(style.getPropertyValue("--dot")) / 2, N = day.count;
     // The ground the wall stands on: the first colour behind it, which is flat.
     let ground = "";
     for (let el: Element | null = day.blk; el && !ground; el = el.parentElement) { const colour = getComputedStyle(el).backgroundColor; if (!/^transparent$|^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour)) ground = colour; }
     if (!(cell > 0 && radius > 0) || !ground) return finish(day);
     // Every seat, from the lines the browser broke the wall's dots into, and the room those lines take together:
-    // the first begins after the row's other dots.
+    // the first begins after the row's other dots. A seat is the cell in the middle of its line's height, where the
+    // stylesheet draws its dot (Firefox makes a line of them a little taller than a cell).
     const seats: number[] = [];
-    for (const row of lines) for (let n = Math.round(row.width / cell), c = 0; c < n; c++) seats.push(row.left + c * cell, row.top);
+    for (const row of lines) for (let n = Math.round(row.width / cell), c = 0; c < n; c++) seats.push(row.left + c * cell, row.top + (row.height - cell) / 2);
     if (seats.length !== N * 2) return finish(day);
     const box = { left: Math.min(...lines.map((row) => row.left)), top: Math.min(...lines.map((row) => row.top)), right: Math.max(...lines.map((row) => row.right)), bottom: Math.max(...lines.map((row) => row.bottom)) };
     const left = snap(box.left), top = snap(box.top), width = snap(box.right - left), height = snap(box.bottom - top);
