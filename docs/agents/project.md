@@ -118,7 +118,12 @@ The assistant can do everything a user can, through the same actions
 
 `/Users/mcharrad/Documents/Github/openscholar/dev-self` is the integration
 checkout. It is the only checkout allowed to upload to the shared self-hosted
-development Convex service.
+development Convex service by hand.
+
+- Every push to `dev` puts its Convex functions on shared dev
+  (`.github/workflows/deploy-shared-dev.yml`), once Coolify has the dev app
+  live at the same commit. A merge needs no upload by hand. If that run fails,
+  fix the cause and rerun it.
 
 - `npm run dev:web` runs the Next.js app only. Use it for `app/` and
   `components/` work, or `npm run verify -- up`, which also gives the
@@ -126,7 +131,8 @@ development Convex service.
 - `npm run dev` also watches `convex/` and keeps pushing functions to the
   shared development backend. Run it only from `dev-self` when that upload is
   intended.
-- `npm run convex:push` uploads once. `npm run logs:convex` reads the remote
+- `npm run convex:push` uploads once, from `dev-self` at `origin/dev` after
+  `npm install`, for a run of the deploy job that can't be repeated. `npm run logs:convex` reads the remote
   logs.
 - Convex URL: `https://convex.opendev.space`.
 - HTTP actions: `https://convex-site.opendev.space`.
@@ -142,6 +148,13 @@ development Convex service.
   Never stop, remove, or clean them up.
 
 ## Branches and live systems
+
+- Shipping to `dev`, shared dev and the marketing site needs no go-ahead:
+  merge on green, let the deploy job put the functions on shared dev, then
+  move `marketing` forward and deploy it as below. Get any token, key or
+  setting you need yourself, from Coolify, Convex, `gh`, the servers or the
+  user's T3 history. Only `prod` and production communities wait for the
+  user's word, and "ship it to prod" is that word.
 
 - `prod` is live: the app at `discover.openscholar.ai` on self-hosted Convex (`convex.openscholar.ai`). Its Coolify app builds from it with auto-deploy off. Never push to or deploy `prod` unless the user asks. `main` and `prod-old` are history.
 - `marketing` is live too: the marketing site at `openscholar.ai`, built from `marketing/` and the few `lib/` files it imports. Its Coolify app (`openscholar-marketing`) builds from it with auto-deploy off.
@@ -246,9 +259,9 @@ settings, so every change to its shape ships a migration.
 - Run `npx tsc --noEmit` when TypeScript contracts change.
 - Run `npm run build` when the production Next.js build is part of the
   changed boundary.
-- For Convex work, upload from the correct checkout, require
-  `Convex functions ready!`, run the changed function or browser flow, and
-  confirm the matching remote logs are clean.
+- For Convex work, check that the deploy job finished for the merge, run the
+  changed function or browser flow, and confirm the matching remote logs are
+  clean.
 - GitHub CI runs the pre-merge suite. Changes confined to the root agent instructions,
   this guide and the test quality guide run a whitespace check and the aggregate
   check. On dev this requires a successful CI push run for the previous commit.
