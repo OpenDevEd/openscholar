@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Installs before the wait, so the push follows the moment the wait sees dev still at this commit.
+      - uses: ./.github/actions/setup-project
+
       - name: Wait for the dev app at this commit
         id: ready
         env:
@@ -34,9 +37,6 @@ jobs:
           COOLIFY_DEV_APP: t3by2x80cqs5ghp4dtdb8ech
           SHA: ${{ github.sha }}
         run: node scripts/shared-dev-ready.mjs
-
-      - uses: ./.github/actions/setup-project
-        if: steps.ready.outputs.deploy == 'true'
 
       # The admin key is given to this step only. CI's unit job type-checks the same commit.
       - name: Push the functions to shared dev
