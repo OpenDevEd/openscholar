@@ -1,0 +1,52 @@
+name: Deploy shared dev's Convex
+
+# Every push to dev puts its Convex functions on shared dev (convex.opendev.space), once Coolify has the dev app
+# (dev.openscholar.ai) live at the same commit, so the app and its backend always move together and nobody pushes
+# functions by hand. scripts/shared-dev-ready.mjs decides when.
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+# One deploy at a time, in push order. A push that lands while one waits replaces it: the newer one deploys.
+concurrency:
+  group: deploy-shared-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Push the functions once the dev app is live
+    runs-on: openscholar-secret
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Wait for the dev app at this commit
+        id: ready
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          # openscholar-app-dev
+          COOLIFY_DEV_APP: t3by2x80cqs5ghp4dtdb8ech
+          SHA: ${{ github.sha }}
+        run: node scripts/shared-dev-ready.mjs
+
+      - uses: ./.github/actions/setup-project
+        if: steps.ready.outputs.deploy == 'true'
+
+      # The admin key is given to this step only. CI's unit job type-checks the same commit.
+      - name: Push the functions to shared dev
+        if: steps.ready.outputs.deploy == 'true'
+        env:
+          CONVEX_SELF_HOSTED_URL: https://convex.opendev.space
+          CONVEX_SELF_HOSTED_ADMIN_KEY: ${{ secrets.DEV_CONVEX_SELF_HOSTED_ADMIN_KEY }}
+        run: |
+          if [ -z "$CONVEX_SELF_HOSTED_ADMIN_KEY" ]; then
+            echo "::error::DEV_CONVEX_SELF_HOSTED_ADMIN_KEY is not set"
+            exit 1
+          fi
+          npx convex deploy --yes --typecheck=disable
