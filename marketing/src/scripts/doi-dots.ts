@@ -10,14 +10,14 @@
 // are one, every other organisation's another: a dot is painted onto its picture once, when it lands, and showing an
 // organisation alone only fades those two. The third holds what moves (dots in flight, dots leaning, the light, and a
 // small organisation's dots while it is shown alone) and is the only one redrawn, and only in a frame where something
-// changed: at rest nothing runs at all. A dot in flight is stamped, not drawn (dots-flight.ts), and dots come to rest on
-// their picture a batch at a time (LAND), so that picture is not painted in every frame of the opening. On a machine
-// that still cannot keep the opening's pace, the picture of what moves is cut coarser until the opening is over
-// (`trim`). Off screen and in a hidden tab nothing is drawn, but the opening's time runs on, so
+// changed: at rest nothing runs at all. The graphics card is only ever asked to copy pictures (`plate`, dots-flight.ts):
+// the resting two are painted by the processor, a batch of dots at a time (LAND), and onto the third everything is
+// stamped, not drawn. On a machine that still cannot keep the opening's pace, the picture of what moves is cut coarser
+// until the opening is over (`trim`). Off screen and in a hidden tab nothing is drawn, but the opening's time runs on, so
 // whoever comes back finds it as far on as it would have been. Under reduced motion the opening is one still frame
 // and an organisation is shown alone at once. A browser that cannot cut the pictures is left the figure as type.
 // FADE is a little longer than the pictures' own fade (DoiHero.astro), so what is drawn over them never leaves early.
-import { BUDGET, FLY, GROWS, LAND, SIDE, coarser, pace, random, stamps } from "./dots-flight";
+import { BUDGET, FLY, GROWS, LAND, SIDE, coarser, pace, plate, random, stamps } from "./dots-flight";
 
 const TAU = Math.PI * 2, FADE = 200, BLEED = 64, REACH = 72, DIM = .1;
 // One period: the count registered in it for each organisation, in the page's fixed order, the University of
@@ -28,11 +28,11 @@ export type Dots = { ids: string[]; colors: string[]; periods: Period[]; cols: n
 type Parts = { figure: HTMLElement; field: HTMLElement; keys: HTMLElement };
 
 export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
-  const layers = [...field.querySelectorAll("canvas")], pens = layers.map((el) => el.getContext("2d"));
+  const layers = [...field.querySelectorAll("canvas")], pens = layers.map((el, n) => el.getContext("2d", { willReadFrequently: n < 2 }));
   if (layers.length < 3 || pens.some((pen) => !pen)) return;
   const [massEl, restEl, liveEl] = layers, [massPen, restPen, live] = pens as CanvasRenderingContext2D[];
   const hero = field.closest<HTMLElement>("section")!, reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const { periods, colors, ids } = data, mass = colors.length - 1;
+  const { periods, colors, ids } = data, mass = colors.length - 1, tints = [...colors, "#fff"], white = colors.length;
 
   // Every DOI in the order it was registered: whose it is, and when in the opening it sets off. A period lasts a beat
   // and a little more for each DOI in it, up to a ceiling, and its DOIs set off evenly through it.
@@ -61,12 +61,13 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
   let frame = 0, last = 0, timer = 0, visible = false, stale = true, lightFrom = 0, lightAt = 0, hiddenAt = 0, landAt = 0;
   // The stamps dots in flight are drawn with, and whether they could be cut. `px` and `py` are the pixels of the
   // picture of what moves to one of the page's, `rx` and `ry` the resting pictures'.
-  const flying = stamps(colors); let stamped = false, px = 1, py = 1, rx = 1, ry = 1;
+  const flying = stamps(tints); let stamped = false, px = 1, py = 1, rx = 1, ry = 1;
   // How many times coarser than the others the picture of what moves is cut, and whether the opening runs slowly.
   let thin = 1; const slowly = pace();
   let only: number | null = null, held: number | null = null, mx = -1e4, my = -1e4, leaning: number[] = [];
   // How strongly each resting picture shows, and each organisation's dots over them while it is shown alone.
-  const level = [1, 1], aim = [1, 1], solo = new Float32Array(colors.length), halo = colors.map(() => document.createElement("canvas")), cover = document.createElement("canvas");
+  const level = [1, 1], aim = [1, 1], solo = new Float32Array(colors.length);
+  let halo: HTMLCanvasElement[] = [], cover: HTMLCanvasElement | null = null;
   const font = () => { const s = getComputedStyle(figure); return `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; };
   await document.fonts.load(font(), figure.textContent ?? "").catch(() => {});
   const size = (b: number) => radius * (b === mass ? 1 : 1.3), sheet = (b: number) => (b === mass ? massPen : restPen);
@@ -149,14 +150,16 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
     spread(homeX, ox, at.width); if (!written) spread(homeY, oy, at.height);
     // Each colour's glow, drawn once: a dot lays it under itself.
     const patch = Math.max(2, Math.ceil(radius * 7 * scale));
-    halo.forEach((el, b) => { el.width = el.height = patch; const g = el.getContext("2d")!, soft = g.createRadialGradient(patch / 2, patch / 2, 0, patch / 2, patch / 2, patch / 2); soft.addColorStop(0, colors[b] + "66"); soft.addColorStop(.4, colors[b] + "22"); soft.addColorStop(1, colors[b] + "00"); g.fillStyle = soft; g.fillRect(0, 0, patch, patch); });
+    const soft = (stops: [number, string][]) => (g: OffscreenCanvasRenderingContext2D) => { const round = g.createRadialGradient(patch / 2, patch / 2, 0, patch / 2, patch / 2, patch / 2); for (const [at, colour] of stops) round.addColorStop(at, colour); g.fillStyle = round; g.fillRect(0, 0, patch, patch); };
+    halo = colors.map((c) => plate(patch, patch, soft([[0, c + "66"], [.4, c + "22"], [1, c + "00"]])));
     // The ground, as a soft round patch: what a leaning dot's seat is covered with.
-    { const g = cover.getContext("2d")!, soft = g.createRadialGradient(patch / 2, patch / 2, 0, patch / 2, patch / 2, patch / 2); cover.width = cover.height = patch; soft.addColorStop(0, "#000"); soft.addColorStop(.43, "#000"); soft.addColorStop(.69, "#0008"); soft.addColorStop(1, "#0000"); g.fillStyle = getComputedStyle(hero).backgroundColor; g.fillRect(0, 0, patch, patch); g.globalCompositeOperation = "destination-in"; g.fillStyle = soft; g.fillRect(0, 0, patch, patch); }
+    cover = plate(patch, patch, (g) => { g.fillStyle = getComputedStyle(hero).backgroundColor; g.fillRect(0, 0, patch, patch); g.globalCompositeOperation = "destination-in"; soft([[0, "#000"], [.43, "#000"], [.69, "#0008"], [1, "#0000"]])(g); });
     trim(thin);
     // The shape to be filled, faintly, then every dot that has already landed.
     massPen.clearRect(0, 0, width, height); restPen.clearRect(0, 0, width, height);
     massPen.globalCompositeOperation = "source-over"; massPen.fillStyle = "#9fb0d8"; massPen.globalAlpha = .2; massPen.beginPath();
-    for (let i = 0; i < N; i++) { massPen.moveTo(homeX[i] + radius * .8, homeY[i]); massPen.arc(homeX[i], homeY[i], radius * .8, 0, TAU); }
+    // A hundred at a time: the processor fills small shapes far sooner than one of five thousand pieces.
+    for (let n = 0; n < N; n++) { const i = across[n]; massPen.moveTo(homeX[i] + radius * .8, homeY[i]); massPen.arc(homeX[i], homeY[i], radius * .8, 0, TAU); if (n % 100 === 99) { massPen.fill(); massPen.beginPath(); } }
     massPen.fill();
     land(0, landed); stale = true;
     return true;
@@ -182,17 +185,21 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
   }
 
   // Dots of one colour and one brightness are filled together: `groups` gathers them for a frame.
-  const LEVELS = 10, groups: number[][] = Array.from({ length: colors.length * LEVELS }, () => []);
+  const LEVELS = 10, groups: number[][] = Array.from({ length: tints.length * LEVELS }, () => []);
   const gather = (b: number, a: number, x: number, y: number, r: number) => { if (a > .03) groups[b * LEVELS + Math.max(0, Math.min(LEVELS - 1, Math.round(a * LEVELS) - 1))].push(x, y, r); };
-  function fill(c: CanvasRenderingContext2D, from = 0, to = colors.length) {
-    c.globalCompositeOperation = "source-over";
+  // What moves is stamped wherever a stamp could be cut; the resting pictures are the processor's, and drawn.
+  function fill(c: CanvasRenderingContext2D, from = 0, to = tints.length) {
+    const stamp = c === live && stamped;
+    if (stamp) flying.open(c); c.globalCompositeOperation = "source-over";
     for (let g = from * LEVELS; g < to * LEVELS; g++) {
       const dots = groups[g]; if (!dots.length) continue;
-      c.fillStyle = colors[Math.floor(g / LEVELS)]; c.globalAlpha = (g % LEVELS + 1) / LEVELS; c.beginPath();
+      const b = Math.floor(g / LEVELS); c.globalAlpha = (g % LEVELS + 1) / LEVELS;
+      if (stamp) { for (let n = 0; n < dots.length; n += 3) flying.put(c, b, dots[n], dots[n + 1], dots[n + 2]); dots.length = 0; continue; }
+      c.fillStyle = tints[b]; c.beginPath();
       for (let n = 0; n < dots.length; n += 3) { c.moveTo(dots[n] + dots[n + 2], dots[n + 1]); c.arc(dots[n], dots[n + 1], dots[n + 2], 0, TAU); }
       c.fill(); dots.length = 0;
     }
-    c.globalAlpha = 1;
+    if (stamp) flying.shut(c); c.globalAlpha = 1;
   }
 
   // Which organisation is to be shown alone, and how far the pictures have got towards showing it. A small
@@ -247,8 +254,7 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
     // got to. The further it has moved the more of that is done, so a dot that has hardly stirred is left as it was
     // and nothing shows where the leaning ends.
     const k = radius * 7;
-    for (const i of leaning) { live.globalAlpha = lift(i); live.drawImage(cover, homeX[i] - k / 2, homeY[i] - k / 2, k, k); }
-    live.globalCompositeOperation = "lighter";
+    for (const i of leaning) { live.globalAlpha = lift(i); live.drawImage(cover!, homeX[i] - k / 2, homeY[i] - k / 2, k, k); }
     for (let b = 0; b < mass; b++) if (solo[b] > 0) { live.globalAlpha = solo[b]; for (const i of mine[b]) { if (i >= landed) break; if (!leans[i]) { live.drawImage(halo[b], homeX[i] - k / 2, homeY[i] - k / 2, k, k); gather(b, solo[b], homeX[i], homeY[i], size(b)); } } }
     for (const i of leaning) { const b = whose[i], a = strength(b); live.globalAlpha = a * Math.min(1, lift(i) * 2); live.drawImage(halo[b], homeX[i] + pushX[i] - k / 2, homeY[i] + pushY[i] - k / 2, k, k); gather(b, a, homeX[i] + pushX[i], homeY[i] + pushY[i], size(b)); }
     // The dots in flight, and those that have arrived and wait at their seats to come to rest together.
@@ -266,12 +272,16 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
     fill(live);
     // The light: the dots it is passing are whitened, most in its middle.
     if (lit !== null) {
-      const wide = span[1] - span[0], x = span[0] + wide * lit, reach = wide * .09, glow = live.createLinearGradient(x - reach, 0, x + reach, 0);
-      [0, .1, .34, .1, 0].forEach((a, n) => glow.addColorStop(n / 4, `rgb(255 255 255 / ${a})`));
+      const wide = span[1] - span[0], x = span[0] + wide * lit, reach = wide * .09;
       let lo = 0, hi = N; while (lo < hi) { const mid = (lo + hi) >> 1; if (homeX[across[mid]] < x - reach) lo = mid + 1; else hi = mid; }
-      live.fillStyle = glow; live.beginPath();
-      for (let n = lo; n < N; n++) { const i = across[n], r = size(whose[i]); if (homeX[i] > x + reach) break; if (!leans[i]) { live.moveTo(homeX[i] + r, homeY[i]); live.arc(homeX[i], homeY[i], r, 0, TAU); } }
-      live.fill();
+      if (stamped) flying.open(live);
+      for (let n = lo; n < N; n++) {
+        const i = across[n], off = Math.abs(homeX[i] - x) / reach, a = off < .5 ? .34 - off * .48 : (1 - off) * .2;
+        if (homeX[i] > x + reach) break;
+        if (leans[i] || a <= 0) continue;
+        if (stamped) { live.globalAlpha = a; flying.put(live, white, homeX[i], homeY[i], size(whose[i])); } else gather(white, a, homeX[i], homeY[i], size(whose[i]));
+      }
+      if (stamped) flying.shut(live); else fill(live);
     }
   }
 
