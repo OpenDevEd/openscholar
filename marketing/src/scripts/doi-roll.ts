@@ -132,6 +132,12 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   });
   const gone = (event: FocusEvent) => { const to = event.relatedTarget as Node | null; if (how === "key" && !ledger.contains(to) && !card.contains(to)) hide(); };
   ledger.addEventListener("focusout", gone); card.addEventListener("focusout", gone);
+  // The card goes with its row when the page scrolls, so the keyboard going into it brings the row back, with room for
+  // the card under it (.row's scroll-margin, DoiRoll.astro), and the card comes with it.
+  card.addEventListener("focusin", () => {
+    const line = how === "key" ? shown?.querySelector(".line")?.getBoundingClientRect() : null;
+    if (line && (line.bottom <= 0 || line.top >= innerHeight)) shown!.scrollIntoView({ block: "nearest" });
+  });
   // Inside a row's card: Escape, or Shift+Tab from its first link, goes back to the row. Tab from its last puts the
   // card away and goes on from the row, to whatever follows it down the page.
   const links = () => [...card.querySelectorAll<HTMLElement>("a[href]")];
