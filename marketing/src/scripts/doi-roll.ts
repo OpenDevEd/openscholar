@@ -35,14 +35,17 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
   // Over a dot, or under it where the header would cover the card; where a row's date stands over its dots, over or
   // under the whole row, so the card never lies on the date, the count or the arrow of the row it belongs to. Beside
   // a row's count, which it adds up to and never covers, or under the row where its dots run that far; from the keyboard always under
-  // or over the row, clear of the ring round it. Never past the window's edge.
+  // or over the row, clear of the ring round it. Never past the window's edge while what it shows is in the window: as
+  // that scrolls away the card goes with it, up as well as down, and never stays behind over another row.
   const place = () => {
     if (!shown) return;
     const width = card.offsetWidth, height = card.offsetHeight;
-    let x: number, y: number;
+    // `under` is where the card stands just under what it shows.
+    let x: number, y: number, under: number;
     if (shown.matches("[data-dot]")) {
       const row = shown.closest<HTMLElement>("[data-row]")!, at = shown.getBoundingClientRect(), line = row.querySelector(".line")!.getBoundingClientRect();
-      const clear = line.height > 44.5 ? line : at, above = clear.top - height - 12, under = clear.bottom + 12;
+      const clear = line.height > 44.5 ? line : at, above = clear.top - height - 12;
+      under = clear.bottom + 12;
       x = at.left + at.width / 2 - width / 2;
       // Where the counts stand in a column of their own, the card keeps off it, as a row's does.
       if (!narrow.matches) x = Math.min(x, row.querySelector(".tot b")!.getBoundingClientRect().left - 16 - width);
@@ -50,14 +53,14 @@ export function roll(ledger: HTMLElement, card: HTMLElement) {
     } else {
       const line = shown.querySelector(".line")!.getBoundingClientRect(), mid = shown.querySelector(".mid")!, lead = mid.getBoundingClientRect();
       const end = Math.max(...[...mid.children].map((part) => part.getBoundingClientRect().right));
-      x = shown.querySelector(".tot b")!.getBoundingClientRect().left - 16 - width;
+      x = shown.querySelector(".tot b")!.getBoundingClientRect().left - 16 - width; under = line.bottom + 8;
       if (how !== "key" && end + 16 <= x) y = Math.min(Math.max(88, lead.top + 6 - height / 2), innerHeight - height - 12);
       // A wall is taller than the window can keep clear: its card stands on it, under the count, wherever the page is.
       else if (how !== "key" && line.height > innerHeight / 2) y = Math.min(Math.max(88, line.top + 44), line.bottom - height - 8);
-      else y = line.bottom + 8 + height <= innerHeight - 12 ? line.bottom + 8 : line.top - height - 8;
+      else y = under + height <= innerHeight - 12 ? under : line.top - height - 8;
     }
     // Across, the card's own rule keeps it off the window's edges (--m, DoiRoll.astro).
-    card.style.setProperty("--x", `${Math.round(x)}px`); card.style.setProperty("--y", `${Math.round(Math.max(12, y))}px`);
+    card.style.setProperty("--x", `${Math.round(x)}px`); card.style.setProperty("--y", `${Math.round(Math.max(Math.min(12, under), y))}px`);
   };
   const show = (el: Element, by: "point" | "key" | "tap") => {
     if (el === shown && by === how) return;
