@@ -12,8 +12,9 @@
 // a page is being left. At rest nothing runs at all.
 import { FLY, GROWS } from "./dots-flight";
 
-// How long an organisation takes to be shown alone and how faint that leaves the rest; how near the pointer a dot leans.
-const FADE = 180, DIM = .1, REACH = 72;
+// How long an organisation takes to be shown alone and how faint that leaves the rest; how near the pointer a dot leans; how
+// long a graphics card that has gone is waited for. DIM is as an array of floats keeps it, so that a fade ends.
+const FADE = 180, DIM = Math.fround(.1), REACH = 72, PATIENCE = 3000;
 // The dots in the order they were registered: whose each is, when it sets off and from how far. The last colour is the
 // University of Burundi's, whose dots are the smaller ones.
 export type Dots = { colors: string[]; ground: string; whose: Float32Array; arrives: Float32Array; from: Float32Array; ends: number };
@@ -36,10 +37,10 @@ void main() {
   solid = part == 1. && whose != mass ? 0. : 1.; halo = radius * 3.5 * scale; dot = r * scale; side = 2. * (part == 1. ? halo : dot + 1.); x = p.x;
   gl_PointSize = side; gl_Position = vec4(p.x / size.x * 2. - 1., 1. - p.y / size.y * 2., 0., 1.);
 }`;
-// `part` 0 is the seats and 1 the dots at rest, each with its glow, so that a dot is lit a little by the ones that landed
-// round it after. 2 is the dots on their way and the ones at rest of every organisation but the last, whose glow alone was
-// in 1: they are few, and drawn over the light of the many they keep their own colour. A dot lies over what is under it; a glow is light added to
-// it. The passing light whitens the dots it is on, most in its middle.
+// `part` 0 is the seats. 1 is the dots at rest, each with its glow, so that a dot is lit a little by the ones that landed
+// round it after. 2 is the dots on their way and the ones at rest of every organisation but the last, whose glow alone
+// was in 1: they are few, and drawn over the light of the many they keep their own colour. A dot lies over what is under
+// it; a glow is light added to it. The passing light whitens the dots it is on, most in its middle.
 const FRAGMENT = `#version 300 es
 precision highp float;
 flat in vec3 tint; flat in float shown, landed, solid, dot, halo, side; flat in float x; out vec4 o;
@@ -58,17 +59,18 @@ export function figure(ready: () => void, lost: () => void) {
   if (typeof OffscreenCanvas === "undefined" || typeof requestAnimationFrame === "undefined") return null;
   const off = new OffscreenCanvas(1, 1), context = off.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!context) return null;
-  const gl = context, parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const gl = context;
   let page: ImageBitmapRenderingContext | null = null, dots: Dots | null = null, cut: Cut | null = null, N = 0, mass = 0;
   let program: WebGLProgram, at: Record<string, WebGLUniformLocation | null> = {}, buffers: Record<string, WebGLBuffer> = {}, made = false, drawn = false;
 
   // The opening's clock; dots before `landed` are at rest.
   let clock = 0, playing = false, begun = false, landed = 0, still = false, visible = false, hidden = false, hiddenAt = 0;
-  let frame = 0, last = 0, timer = 0, stale = true, lightFrom = 0, lightAt = 0, alone: number | null = null, mx = -1e4, my = -1e4;
+  let frame = 0, last = 0, timer = 0, overdue = 0, stale = true, lightFrom = 0, lightAt = 0, alone: number | null = null, mx = -1e4, my = -1e4;
   let shows = new Float32Array(16).fill(1), push = new Float32Array(0), leans = new Uint8Array(0), leaning: number[] = [];
 
   function build() {
     made = drawn = false;
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
     const shader = (type: number, source: string) => { const it = gl.createShader(type)!; gl.shaderSource(it, source); gl.compileShader(it); gl.attachShader(program, it); };
     program = gl.createProgram()!; shader(gl.VERTEX_SHADER, VERTEX); shader(gl.FRAGMENT_SHADER, FRAGMENT); gl.linkProgram(program);
     // Asked about sooner than it is done, the program is waited for.
@@ -95,7 +97,7 @@ export function figure(ready: () => void, lost: () => void) {
     const [r, g, b] = rgb(dots.ground); gl.clearColor(r, g, b, 1);
     seat(); draw(null);
     const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
-    const poll = () => { if (gl.isContextLost()) return; if (done && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) return void setTimeout(poll, 8); drawn = true; ready(); settle(); };
+    const poll = () => { if (gl.isContextLost()) return; if (done && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) return void setTimeout(poll, 8); drawn = true; clearTimeout(overdue); ready(); settle(); };
     setTimeout(poll, 0);
   }
 
@@ -170,7 +172,8 @@ export function figure(ready: () => void, lost: () => void) {
     wake();
   }
 
-  off.addEventListener("webglcontextlost", (event) => { event.preventDefault(); drawn = made = false; cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; });
+  // The card can go at any time, and is nearly always back at once: the last picture stays until then.
+  off.addEventListener("webglcontextlost", (event) => { event.preventDefault(); drawn = made = false; cancelAnimationFrame(frame); clearTimeout(timer); clearTimeout(overdue); frame = 0; if (dots) overdue = setTimeout(lost, PATIENCE) as unknown as number; });
   off.addEventListener("webglcontextrestored", build);
   build();
   return {
@@ -180,8 +183,8 @@ export function figure(ready: () => void, lost: () => void) {
     show(b: number | null) { if (alone === b) return; alone = b; settle(); },
     calm(on: boolean) { still = on; settle(); },
     see(on: boolean) { visible = on; lightFrom = 0; if (on) return settle(); clearTimeout(timer); if (!playing) { cancelAnimationFrame(frame); frame = 0; } },
-    // A hidden tab runs no frames: the time it was away is added when it is back.
-    hide(on: boolean) { const now = performance.now(); hidden = on; if (on) hiddenAt = now; else { if (playing && hiddenAt) clock = Math.min(dots!.ends, clock + now - hiddenAt); hiddenAt = 0; } lightFrom = 0; settle(); },
+    // A hidden tab is drawn no frames: the time it was away is added when it is back.
+    hide(on: boolean) { const now = performance.now(); hidden = on; if (on) { hiddenAt = now; cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; } else { if (playing && hiddenAt) clock = Math.min(dots!.ends, clock + now - hiddenAt); hiddenAt = 0; } lightFrom = 0; settle(); },
   };
 }
 export type Figure = NonNullable<ReturnType<typeof figure>>;

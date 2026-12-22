@@ -3,6 +3,7 @@
 import { figure } from "./doi-figure";
 
 const say = (word: "able" | "unable" | "ready" | "lost") => postMessage(word);
-const it = figure(() => say("ready"), () => say("lost"));
+// Asked before the page gives its canvas away: once given, it cannot be drawn on from the page.
+const it = new OffscreenCanvas(1, 1).getContext("bitmaprenderer") && figure(() => say("ready"), () => say("lost"));
 say(it ? "able" : "unable");
 onmessage = ({ data: [name, ...rest] }: MessageEvent<[string, ...unknown[]]>) => (it as unknown as Record<string, (...rest: unknown[]) => void>)?.[name](...rest);

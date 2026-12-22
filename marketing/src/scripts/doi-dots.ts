@@ -11,6 +11,7 @@
 // that cannot draw there draws here, and one that cannot draw it at all is left the figure as type. Under reduced
 // motion the opening is one still frame and an organisation is shown alone at once.
 import { figure as draws, type Cut, type Dots as Drawn, type Figure } from "./doi-figure";
+import { following } from "./doi-follow";
 import { BUDGET, FLY, SIDE, random } from "./dots-flight";
 
 const TAU = Math.PI * 2, BLEED = 64;
@@ -28,12 +29,13 @@ function drawer(ready: () => void, lost: () => void): Promise<{ ask: Ask; away: 
   const here = () => { const it = draws(ready, lost); return it && { ask: ((name, ...rest) => (it[name] as (...rest: unknown[]) => void)(...rest)) as Ask, away: false }; };
   return new Promise((done) => {
     if (typeof Worker === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return done(here());
-    const worker = new Worker(new URL("./doi-figure.worker.ts", import.meta.url), { type: "module" });
+    let worker: Worker;
+    try { worker = new Worker(new URL("./doi-figure.worker.ts", import.meta.url), { type: "module" }); } catch { return done(here()); }
     let able = false;
     const instead = () => { worker.terminate(); if (able) lost(); else done(here()); };
     worker.onerror = instead;
     worker.onmessage = ({ data }: MessageEvent<string>) => {
-      if (data === "ready") ready(); else if (data === "lost") lost(); else if (data === "unable") instead();
+      if (data === "ready") ready(); else if (data === "lost") { worker.terminate(); lost(); } else if (data === "unable") instead();
       else { able = true; done({ away: true, ask: ((name, ...rest) => worker.postMessage([name, ...rest], rest.filter((it) => it instanceof OffscreenCanvas) as Transferable[])) as Ask }); }
     };
   });
@@ -42,10 +44,14 @@ function drawer(ready: () => void, lost: () => void): Promise<{ ask: Ask; away: 
 export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
   const canvas = field.querySelector("canvas"), hero = field.closest<HTMLElement>("section")!, reduced = matchMedia("(prefers-reduced-motion: reduce)");
   if (!canvas) return;
+  // The figure as type: for as long as the dots cannot be laid out, or for good once nothing can draw them, and then
+  // the room kept for them goes too.
+  let over = false, drawn = false;
   const plain = () => { field.classList.remove("on"); hero.classList.add("plain"); };
+  const lost = () => { over = field.hidden = true; plain(); };
   const font = () => { const s = getComputedStyle(figure); return `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; };
-  const [drawing] = await Promise.all([drawer(() => field.classList.add("on"), plain), document.fonts.load(font(), figure.textContent ?? "").catch(() => {})]);
-  if (!drawing) return plain();
+  const [drawing] = await Promise.all([drawer(() => { drawn = true; if (!over) field.classList.add("on"); }, lost), document.fonts.load(font(), figure.textContent ?? "").catch(() => {})]);
+  if (!drawing || over) return lost();
   const { ask, away } = drawing, { periods, colors, ids } = data, mass = colors.length - 1;
 
   // Every DOI in the order it was registered: whose it is, and when in the opening it sets off. A period lasts a beat
@@ -103,6 +109,7 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
   // the type above it, and no glow runs past the bar's edges.
   let laid = "", cutWide = 0, cutAs = "", recut = 0, begun = false;
   function lay() {
+    if (over) return;
     const at = field.getBoundingClientRect(), ratio = devicePixelRatio || 1;
     if (!at.width || !figure.getBoundingClientRect().width) return;
     // The field lies over the figure where the dots write it, and under it where they don't.
@@ -132,9 +139,9 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
       }
     };
     spread(0, ox, at.width); if (!written) spread(1, oy, at.height);
-    hero.classList.remove("plain");
+    hero.classList.remove("plain"); if (drawn) field.classList.add("on");
     const cut: Cut = { width, height, scale, radius, home, span: [ox, ox + at.width] };
-    if (!begun) { begun = true; ask("calm", reduced.matches); ask("start", away ? canvas!.transferControlToOffscreen() : canvas!, dots); }
+    if (!begun) { begun = true; try { ask("calm", reduced.matches); ask("start", away ? canvas!.transferControlToOffscreen() : canvas!, dots); } catch { return lost(); } }
     ask("lay", cut);
   }
 
@@ -155,7 +162,8 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
   hero.addEventListener("pointerleave", () => ask("point", -1e4, -1e4));
   // An organisation alone: while its name in the key is under the pointer or has the keyboard, and for as long as the
   // page is following it (scripts/doi-follow.ts). Between two names the last one stays, so crossing the key is calm.
-  let only: number | null = null, held: number | null = null;
+  const which = (id: string | null) => { const b = id === null ? -1 : ids.indexOf(id); return b < 0 ? null : b; };
+  let only = which(following()), held: number | null = null;
   const hold = (b: number | null) => { held = b; ask("show", held ?? only); };
   for (const key of keys.querySelectorAll<HTMLElement>("[data-dots-org]")) {
     const b = ids.indexOf(key.dataset.dotsOrg!);
@@ -164,7 +172,8 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
     key.addEventListener("blur", () => hold(null));
   }
   keys.addEventListener("pointerleave", () => hold(null));
-  document.addEventListener("doi:follow", (event) => { const id = (event as CustomEvent<{ id: string | null }>).detail.id, b = id === null ? -1 : ids.indexOf(id); only = b < 0 ? null : b; hold(held); });
+  document.addEventListener("doi:follow", (event) => { only = which((event as CustomEvent<{ id: string | null }>).detail.id); hold(held); });
+  hold(null);
   reduced.addEventListener("change", () => ask("calm", reduced.matches));
   document.addEventListener("visibilitychange", () => ask("hide", document.hidden)); if (document.hidden) ask("hide", true);
   new IntersectionObserver(([entry]) => ask("see", entry.isIntersecting)).observe(field);
