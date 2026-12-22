@@ -1,8 +1,9 @@
-// What the two flights of dots on /publithons/ share: the figure's opening (doi-dots.ts) and the University of
-// Burundi's week arriving in the timeline (doi-wall.ts). A flight's length (FLY), how much larger a dot sets off than
-// it sits (GROWS), how often dots come to rest (LAND), how large a picture may be cut (no more than BUDGET pixels in
-// all or SIDE along one side, which every browser allows), the scatter, the plates and stamps dots are drawn with,
-// and how a machine that cannot keep a flight's pace is told.
+// What the two flights of dots on /publithons/ share: the figure's opening (doi-dots.ts lays it out, doi-figure.ts draws
+// it) and the University of Burundi's week arriving in the timeline (doi-wall.ts). For both: a flight's length (FLY), how
+// much larger a dot sets off than it sits (GROWS), how large a picture may be cut (no more than BUDGET pixels in all or
+// SIDE along one side, which every browser allows) and the scatter. For the timeline's, which is drawn on the page: how
+// often dots come to rest (LAND), the plates and stamps they are drawn with, and how a machine that cannot keep the
+// flight's pace is told.
 const TAU = Math.PI * 2, SLOW = 24;
 export const FLY = 620, GROWS = 1.1, LAND = 90, BUDGET = 4.4e6, SIDE = 8192;
 

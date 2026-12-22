@@ -40,7 +40,7 @@ const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT
     </div>
     <div class="dh-fig">
       <p class="dh-num" data-dots-figure aria-label={`${figure} DOIs registered, ${whole}`}>{figure}</p>
-      <div class="dh-field" data-dots={JSON.stringify(dots)} aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas></div>
+      <div class="dh-field" data-dots={JSON.stringify(dots)} aria-hidden="true"><canvas></canvas></div>
     </div>
     <div class="dh-under rise">
       <ul class="dh-stats">{FIGURES.slice(0, 2).map((f) => <li><a class="doi-whole" href={f.href}><b>{f.value}</b><span>{f.label}<span class="sr">. View in Openscholar</span></span><Arrow /></a></li>)}</ul>
@@ -89,10 +89,9 @@ const measure = `--ems:${ems.toFixed(3)};--inked:${ink.toFixed(3)};--lead:${LEFT
   .dh-fig { position: relative; width: var(--fig); height: var(--high); margin: var(--over) 0 0; font: 500 calc(var(--fig) / var(--ems)) / .675 var(--sans); }
   .dh-num { height: calc(var(--fig) * var(--rise)); letter-spacing: 0; white-space: nowrap; font-variant-numeric: lining-nums; color: #fff; pointer-events: none; }
   :global(.has-js) .dh:not(.plain) .dh-num { color: transparent; -webkit-user-select: none; user-select: none; }
-  /* Where the dots stand. The script cuts its three pictures to fit, with room around them for dots on their way. An
-     organisation shown alone fades the other pictures, which the browser does by itself. */
+  /* Where the dots stand. The script cuts its picture to fit, with room around it for dots on their way. */
   .dh-field { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease); } .dh-field:global(.on) { opacity: 1; }
-  .dh-field canvas { position: absolute; left: 0; top: 0; transition: opacity .18s linear; }
+  .dh-field canvas { position: absolute; left: 0; top: 0; }
   :global(html:not(.has-js)) .dh-field { display: none; }
   /* The three figures the whole is made of. */
   .dh-under { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 24px; margin-top: var(--below); }
