@@ -107,6 +107,10 @@ export function figure(ready: () => void, lost: () => void) {
     gl.uniform1f(at.clock, clock); gl.uniform1fv(at.shows, shows); gl.uniform2f(at.light, lit === null ? 0 : a + wide * lit, lit === null ? 0 : wide * .09);
     let next = landed; while (next < N && dots!.arrives[next] <= clock) next++;
     for (const [part, many] of [[0, N], [1, landed], [2, next]]) if (many) { gl.uniform1f(at.part, part); gl.drawArrays(gl.POINTS, 0, many); }
+    // The page's canvas is told the picture's size. Chromium 145 (not 151) keeps one handed to a worker at 300 by 150
+    // and shows only that corner of the picture, stretched over the figure.
+    const shown = page!.canvas;
+    if (shown.width !== off.width || shown.height !== off.height) { shown.width = off.width; shown.height = off.height; }
     page!.transferFromImageBitmap(off.transferToImageBitmap()); stale = false;
   }
 
