@@ -1,6 +1,8 @@
 // The site's moving ribbon: fine strands that fold over one another along a slow wave, with sparks drifting through
 // them. It runs through the agents' marks on the home page and through the last action of every page, above the
 // footer. It moves only while it can be seen, rests in a hidden tab, and under reduced motion draws one still frame.
+import { onDensity } from "./density";
+
 const TAU = Math.PI * 2;
 // Where the ribbon lies on its canvas: `left` and `span` place one length of it, `centre` gives its middle at any point
 // along that length, and `reach` is how far its strands swing from the middle.
@@ -74,7 +76,7 @@ export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, we
     frame = requestAnimationFrame(tick);
   }
 
-  const resize = new ResizeObserver(() => {
+  const fit = () => {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     at = width && height ? lay(width, height) : null;
@@ -87,8 +89,10 @@ export function drawRibbon(canvas: HTMLCanvasElement, { colors, strands = 24, we
     ctx.strokeStyle = ctx.fillStyle = gradient;
     ctx.globalCompositeOperation = "lighter";
     update();
-  });
+  };
+  const resize = new ResizeObserver(fit);
   for (const el of [canvas, ...watch]) resize.observe(el);
+  onDensity(fit);
   pointer?.addEventListener("pointermove", e => { target = e.clientX / width * 2 - 1; });
   pointer?.addEventListener("pointerleave", () => { target = 0; });
   reduced.addEventListener("change", update);

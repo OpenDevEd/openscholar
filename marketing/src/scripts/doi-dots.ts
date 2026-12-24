@@ -12,6 +12,7 @@
 // motion the opening is one still frame and an organisation is shown alone at once.
 import { figure as draws, type Cut, type Dots as Drawn, type Figure } from "./doi-figure";
 import { following } from "./doi-follow";
+import { onDensity } from "./density";
 import { BUDGET, FLY, SIDE, random } from "./dots-flight";
 
 const TAU = Math.PI * 2, BLEED = 64;
@@ -157,6 +158,7 @@ export async function drawDots(data: Dots, { figure, field, keys }: Parts) {
     recut = window.setTimeout(lay, 120);
   });
   resize.observe(field); resize.observe(figure);
+  onDensity(lay);
   // A mouse or a pen: a finger on its way down the page would only knock the dots about.
   hero.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const box = canvas.getBoundingClientRect(); ask("point", e.clientX - box.left, e.clientY - box.top); });
   hero.addEventListener("pointerleave", () => ask("point", -1e4, -1e4));

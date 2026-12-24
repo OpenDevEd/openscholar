@@ -17,6 +17,7 @@
 // at all. A wall that leaves the screen is finished at once, and so is every one if the tab is hidden, the window
 // changes or motion is turned off; a wall passed without being seen is simply there. Under reduced motion and
 // without scripts it is simply there too: the stylesheet holds it back only under .js.
+import { onDensity } from "./density";
 import { BUDGET, FLY, GROWS, LAND, SIDE, coarser, pace, random, stamps } from "./dots-flight";
 
 const TAU = Math.PI * 2, BEAT = 120, EACH = 1500 / 4300, NEXT = 120, LEVELS = 4;
@@ -47,7 +48,7 @@ export function arrive(ledger: HTMLElement) {
     watch.unobserve(day.line); passed.unobserve(day.line);
     if (--left) return;
     watch.disconnect(); passed.disconnect();
-    removeEventListener("resize", resized); document.removeEventListener("visibilitychange", hidden); reduced.removeEventListener("change", all);
+    removeEventListener("resize", resized); unwatchDensity(); document.removeEventListener("visibilitychange", hidden); reduced.removeEventListener("change", all);
   }
   const all = () => days.forEach(finish), hidden = () => { if (document.hidden) all(); };
   const resized = () => { for (const day of days) if (day.state === "due" || day.state === "playing") finish(day); };
@@ -153,6 +154,7 @@ export function arrive(ledger: HTMLElement) {
   const passed = new IntersectionObserver((entries) => { for (const entry of entries) { const day = of(entry.target); if (day.state === "waiting" && entry.boundingClientRect.bottom <= 0) finish(day); } }, { rootMargin: "1000000px 0px 0px 0px" });
   for (const day of days) { watch.observe(day.line); passed.observe(day.line); }
   addEventListener("resize", resized);
+  const unwatchDensity = onDensity(resized);
   document.addEventListener("visibilitychange", hidden);
   reduced.addEventListener("change", all);
 }
