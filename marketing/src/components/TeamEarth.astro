@@ -57,6 +57,7 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((_, i) => 
 </section>
 <script>
   import "../planet/earth.js";
+  import { onDensity } from "../scripts/density";
   const root = document.querySelector("[data-team-earth]");
   if (root) {
     const Earth = window.questionStageEarth, $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
@@ -223,7 +224,9 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((_, i) => 
     globe.addEventListener("pointermove", (e) => { if (drag) spin = goal = drag.s + (e.clientX - drag.x) * (wide.matches ? 1 / R : .006); });
     const drop = () => { drag = null; globe.classList.remove("grab"); }; globe.addEventListener("pointerup", drop); globe.addEventListener("pointercancel", drop);
     // Close up, where a place is aimed depends on the hero's size, so a new size aims again.
-    new ResizeObserver(() => { if (!W || (Math.abs(globe.clientWidth - W) < 1 && Math.abs(globe.clientHeight - H) < 1)) return; size(); if (born) select(focus, pinned); else if (still()) frame(); }).observe(globe);
+    const resized = () => { size(); if (born) select(focus, pinned); else if (still()) frame(); };
+    new ResizeObserver(() => { if (!W || (Math.abs(globe.clientWidth - W) < 1 && Math.abs(globe.clientHeight - H) < 1)) return; resized(); }).observe(globe);
+    onDensity(() => { if (W) resized(); });
     // Back in view, or back on the tab, the tour waits its full time again before it moves on.
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = performance.now(); nextAt = 0; run(); }, { threshold: .05 }).observe(globe);
     document.addEventListener("visibilitychange", () => { last = performance.now(); nextAt = 0; run(); });
