@@ -245,8 +245,11 @@ void main(){
         }, rest);
         picture(root.dataset.pages!).then((image) => { sharp = image; return picture(root.dataset.pagesSoft!); }).then((image) => { soft = image; }, () => {});
         sky.addEventListener("webglcontextlost", () => { lost = true; rest(); });
-        onDensity(() => { scale = fine(); size(); });
-        let sized = 0; addEventListener("resize", () => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { if (view.clientWidth !== W || view.clientHeight !== H) { size(); if (started) people(clock - 5000); } }); });
+        // Zoom changes the window's size and its pixels per CSS pixel together, and either can be heard first: the sky is
+        // cut again for both, and the pages are put back in the air whenever the planet under them has moved.
+        const fit = () => { const moved = view.clientWidth !== W || view.clientHeight !== H; scale = fine(); size(); if (moved && started) people(clock - 5000); };
+        onDensity(fit);
+        let sized = 0; addEventListener("resize", () => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { if (view.clientWidth !== W || view.clientHeight !== H) fit(); }); });
         new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; run(); }).observe(root);
         document.addEventListener("visibilitychange", run);
       }

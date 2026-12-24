@@ -235,14 +235,21 @@ void main(){
       return image.decode().then(function () { return image; });
     };
     // Every device starts on the smaller day map, a third of the bytes, so the planet is there sooner on a slow connection.
-    // The full levels then swap in the sharp one once it has arrived.
+    // The full levels then swap in the sharp one once it has arrived, and once only: from the start where the planet is
+    // drawn large enough for it to show, else when it grows to be (`sharpen`, from a wider window or a finer screen).
+    var sharpened = false;
+    self.sharpen = function () {
+      if (light || sharpened) return;
+      sharpened = true;
+      self.textures.then(function () { return fetchMap("day"); }).then(function (image) { if (!gl.isContextLost()) upload(0, image); }, function () {});
+    };
     self.textures = Promise.all(IMAGES.map(function (name, i) {
       return fetchMap(name === "day" ? "day-2048" : name).then(function (image) { upload(i, image); });
     })).then(function () {
       self.loaded = true;
       log("[earth] maps ready at", Math.round(performance.now()) + "ms");
-      if (!light && sharp !== false) fetchMap("day").then(function (image) { if (!gl.isContextLost()) upload(0, image); }, function () {});
     });
+    if (sharp !== false) self.sharpen();
     begin(light);
     log("[earth] context ready at", Math.round(performance.now()) + "ms");
     // A lost context (a GPU reset, or the browser reclaiming it) can't draw again: whoever drew with it falls back to the
@@ -366,6 +373,8 @@ void main(){
       get every() { return spec.every; },
       setLevel: function (next) { level = Math.max(1, Math.min(TOP, next)); apply(); },
       resize: function (w, h, l) { width = w; height = h; layout = l; apply(); },
+      /** Swaps in the sharp day map, for a planet now drawn large enough for it to show. */
+      sharpen: function () { ready.sharpen(); },
       /** One frame: `t` the turn, `sun` a unit vector, `shadow` the ring's shadow on it, `wave` 0 to 1 or 0, `lift` px,
        *  `grow` the planet's size as a share of its own where that isn't 1, and `lean` its two angles (sideways, then
        *  towards the eye) where they aren't the hero's own. */

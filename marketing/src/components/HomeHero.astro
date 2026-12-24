@@ -116,12 +116,14 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
     const watch = Earth.monitor((next) => { if (!level) return; if (!next) rest(); else { level = next; planet.setLevel(next); remember(); } });
     // The level is worked out, and the planet's WebGL set up, only once the page has painted: on a weak GPU both hold up the
     // page, and before the first paint that left it blank.
+    // The full-size day map (513 KB, and 33 MB as a texture) only shows where the planet is drawn larger than the smaller
+    // map is sharp to, about 650 device pixels across: a Retina laptop, not a phone or an ordinary screen. A planet that
+    // grows to that size, in a wider window or on a finer screen, swaps it in then.
     let sharp = false;
+    const sharpEnough = () => 2 * R * Math.min(devicePixelRatio || 1, 2) > 652;
     const start = async () => {
       level = (() => { let saved = -1; try { saved = Number(sessionStorage.getItem(Earth.memory) ?? -1); } catch {} return Earth.startLevel(saved); })();
-      // The full-size day map (513 KB, and 33 MB as a texture) only shows where the planet is drawn larger than the smaller
-      // map is sharp to, about 650 device pixels across: a Retina laptop, not a phone or an ordinary screen.
-      sharp = 2 * R * Math.min(devicePixelRatio || 1, 2) > 652;
+      sharp = sharpEnough();
       if (level) planet = Earth.renderer({ canvas: cv, width: W, height: H, layout: layout(), level, base: "/img/earth-", sharp, onLost: () => rest(true) });
       // Without a shader the still stands in, as it does without WebGL.
       if (planet) await planet.textures.catch((error) => { if (!error?.shader) throw error; planet = null; });
@@ -236,7 +238,7 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
       const w = (now - waveAt) / 1800; if (leaving || now - dawnAt < 3600 || (!frozen && (now - lastDraw >= 30 || (w > 0 && w < 1)))) draw(now); if (leaving && !leaving.sent && now - leaving.at >= HAND_GO_MS) { leaving.sent = true; awaitArrival(); location.href = leaving.send(); }
     };
     // Wrapped text leaves its box wider than the words, so each name's box is set to its words and the gaps between them come out equal.
-    const fit = () => { size(); placeSats(calm.matches || orbitAt ? 0 : 2.4); if (ready) draw(performance.now()); };
+    const fit = () => { size(); if (planet && !sharp && sharpEnough()) { sharp = true; planet.sharpen(); } placeSats(calm.matches || orbitAt ? 0 : 2.4); if (ready) draw(performance.now()); };
     new ResizeObserver(fit).observe(scene); onDensity(fit);
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = performance.now(); run(); }).observe(root);
     // Reduced motion turned on mid-visit settles everything into the still scene.
