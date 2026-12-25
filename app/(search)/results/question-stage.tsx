@@ -355,6 +355,8 @@ export function QuestionStage() {
     <div
       ref={stage}
       id="question-stage"
+      // Drawn over the whole app: a phone's tab layer rises to it (components/shared/sidebar-layout.tsx).
+      data-over-app=""
       data-earth-config={earthConfig}
       // earth.js marks the level it chose here before React takes the page over.
       suppressHydrationWarning
