@@ -233,6 +233,12 @@ export function QuestionStage() {
       earth?.stop();
       setDone(true);
     };
+    // If the page behind never comes (its query or the account never arrives), the stage's own fallback hides it after 25 s
+    // (.stage's stage-give-up). That ends it too, so nothing is left running behind the page, or raising a phone's tab layer.
+    const gaveUp = (event: AnimationEvent) => {
+      if (event.target === stageEl) end();
+    };
+    stageEl.addEventListener("animationend", gaveUp);
 
     // The question settles into the planet as the planet rises to meet it, the planet turns into its own shadow,
     // and the sun comes up from behind it where they touched, until the sky is full of light and the page is there.
@@ -336,6 +342,7 @@ export function QuestionStage() {
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(finish);
+      stageEl.removeEventListener("animationend", gaveUp);
       for (const word of reading) word.cancel();
     };
   }, [question, frame, layout, handover]);
@@ -355,6 +362,8 @@ export function QuestionStage() {
     <div
       ref={stage}
       id="question-stage"
+      // Drawn over the whole app: a phone's tab layer rises to it (components/shared/sidebar-layout.tsx).
+      data-over-app=""
       data-earth-config={earthConfig}
       // earth.js marks the level it chose here before React takes the page over.
       suppressHydrationWarning
