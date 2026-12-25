@@ -68,7 +68,7 @@ export function SidebarLayout({
               Their own layer, so nothing raised inside a tab (the home page's sign-in card) draws over the switch as it sticks.
               While a tab holds something drawn over the whole app (the question stage, `data-over-app`), the layer rises to
               its level, or the app's top bars and the switch would draw over it. */}
-          <div className="flex-1 relative isolate overflow-hidden has-[[data-over-app]]:z-[200]">
+          <div className="flex-1 relative isolate overflow-hidden has-[[data-over-app]]:z-(--z-over-app)">
             {(["content", "sidebar"] as const).map((tab) => {
               const shown = activeTab === tab;
               // The hidden one waits off to its own side: the results to the left, the filters to the right.

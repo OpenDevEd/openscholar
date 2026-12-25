@@ -789,6 +789,12 @@
   }
 }
 
+/* The level of what is drawn over the whole app: the question stage, and a phone's tab layer while it holds the stage
+   (components/shared/sidebar-layout.tsx). */
+:root {
+  --z-over-app: 200;
+}
+
 /* Held back until the question stage opens: see lib/search/question-stage-script.ts. */
 html[data-question-stage],
 html[data-question-stage] body {

@@ -4,7 +4,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-over-app);
   overflow: hidden;
   /* It stays up while the page behind is held back. */
   visibility: visible;
