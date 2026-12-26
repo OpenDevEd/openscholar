@@ -308,6 +308,13 @@
   background-size: 100% 0.05em;
 }
 
+/* A stretch in the other direction from the question's (lib/search/word-runs.ts): its words set in its own direction, together. */
+.run {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .question[data-flying] .word {
   background-size: 0 0.05em;
   transition-duration: 0.2s;
