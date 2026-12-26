@@ -24,7 +24,9 @@ vi.mock("@/lib/workspaces/href", () => ({ useWorkspaceRouter: () => ({ replace }
 vi.mock("@/lib/ai/client/question-query", () => ({ useQuestionToQuery: () => enhance }));
 vi.mock("@/lib/toast", () => ({ useAppToast: () => ({ ai: { failed } }) }));
 
-const QUESTION = "does tutoring help?";
+// The tab keeps what it made of each address's question, so each test asks its own.
+let asked = 0;
+let QUESTION = "";
 const open = (search: string) => {
   address.search = search;
   return render(<StrictMode><SearchInitializer><p>results</p></SearchInitializer></StrictMode>);
@@ -34,6 +36,7 @@ const searches = () => useSearchHistoryStore.getState().searchHistory;
 describe("a new search from a research question in its address", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    QUESTION = `does tutoring help? (${++asked})`;
     enhance.isReady = true;
     useSearchHistoryStore.setState({ searchHistory: [] });
   });
@@ -103,6 +106,36 @@ describe("a new search from a research question in its address", () => {
     expect(execute).toHaveBeenCalledTimes(1);
     expect(searches()).toHaveLength(1);
     expect(searches()[0]).toMatchObject({ query: "tutoring", latestQuestion: QUESTION });
+  });
+
+  it("takes the answer that arrived while the page built again was waiting to know who pays", async () => {
+    let answer!: (value: string) => void;
+    execute.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    open(`?question=${encodeURIComponent(QUESTION)}`).unmount();
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
+    enhance.isReady = false;
+    const page = open(`?question=${encodeURIComponent(QUESTION)}`);
+    await act(async () => answer("tutoring"));
+
+    enhance.isReady = true;
+    page.rerender(<StrictMode><SearchInitializer><p>results</p></SearchInitializer></StrictMode>);
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(searches()).toHaveLength(1);
+    expect(searches()[0]).toMatchObject({ query: "tutoring", latestQuestion: QUESTION });
+  });
+
+  it("goes to the search it made when the page is built again before that search's address arrives", async () => {
+    execute.mockResolvedValue("tutoring");
+    const first = open(`?question=${encodeURIComponent(QUESTION)}`);
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    first.unmount();
+    open(`?question=${encodeURIComponent(QUESTION)}`);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(2));
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(searches()).toHaveLength(1);
+    expect(replace.mock.calls[1]![0]).toBe(replace.mock.calls[0]![0]);
   });
 
   it("drops the old answer when the address changes while it's being written, and follows the new one", async () => {

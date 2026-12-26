@@ -45,11 +45,14 @@ interface SearchInitializerProps {
 }
 
 /**
- * The query being written for each address's question, until it answers. The page that asks can be built again while it
- * waits (on a phone, a turn past 768 px swaps the app's layout and builds the results page afresh), and the new one takes
- * the same answer instead of paying for another.
+ * What this tab made of each address's research question: the query written for it, then the search made from it. The page
+ * can be built again at the same address before it has moved on (on a phone, a turn past 768 px swaps the app's layout and
+ * builds the results page afresh, while it waits to know who pays, while the query is written, or after its search is made
+ * and before that search's address has arrived): the new one takes the same answer, or goes to the same search, instead of
+ * paying for another and making a second. Kept while the tab is open: the address is replaced by its search's, so only
+ * Back to a page left mid-write returns to it, and that takes the answer already paid for.
  */
-const writing = new Map<string, Promise<string>>();
+const asked = new Map<string, { query: Promise<string>; made?: string }>();
 
 /**
  * Writes the query of a search made from a research question in its address, once the AI hook
@@ -77,17 +80,18 @@ function QuestionSearch({ address, question, entry, onWritten }: { address: stri
     if (!isReady || started.current) return;
     started.current = true;
     useQuestionStage.setState({ query: null });
-    let pending = writing.get(address);
-    if (!pending) {
-      pending = writeQuery({
-        question,
-        language: entry.language ?? localeToLanguageCode(locale),
-        syntax: entry.field === OQL_FIELD ? 'oql' : undefined,
-      });
-      writing.set(address, pending);
-      // Once it has answered, the page that asked has its search and a new address; a later visit asks again.
-      void pending.then(() => writing.delete(address), () => writing.delete(address));
+    let held = asked.get(address);
+    if (!held) {
+      held = {
+        query: writeQuery({
+          question,
+          language: entry.language ?? localeToLanguageCode(locale),
+          syntax: entry.field === OQL_FIELD ? 'oql' : undefined,
+        }),
+      };
+      asked.set(address, held);
     }
+    const pending = held.query;
     const write = async () => {
       let query = '';
       try {
@@ -177,6 +181,13 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
         decidedToCreate.current = true;
         const question = readUrlQuestion(searchParams);
         if (question && !decision.entry.query.trim()) {
+          const made = asked.get(address)?.made;
+          const madeEntry = made ? getSearchResult(made) : undefined;
+          if (made && madeEntry) {
+            setStatus('redirecting');
+            router.replace(buildResultsUrl(made, searchResultToParams(madeEntry)));
+            return;
+          }
           setUnwritten({ address, question, entry: decision.entry });
           setStatus('writing');
           return;
@@ -239,7 +250,9 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
             entry={unwritten.entry}
             onWritten={(query) => {
               useQuestionStage.setState({ query });
-              createSearch({ ...unwritten.entry, query }, unwritten.question);
+              const held = asked.get(unwritten.address);
+              const made = createSearch({ ...unwritten.entry, query }, unwritten.question);
+              if (held) held.made = made;
             }}
           />
         )}
