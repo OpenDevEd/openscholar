@@ -51,6 +51,7 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
   // hero and the app's first screen are the same planet at the same quality. Without WebGL the ladder starts on the still.
   import "../planet/earth.js";
   import { onDensity } from "../scripts/density";
+  import { wordRuns } from "../../../lib/search/word-runs";
   const root = document.querySelector("[data-orbit]");
   if (root) {
     const scene = root.querySelector(".space"), cv = scene.querySelector(".earth"), sats = [...scene.querySelectorAll("[data-sat]")], imgs = sats.map((a) => a.querySelector("img")), names = sats.map((a) => a.querySelector("b")), hub = root.querySelector(".hub"), keyed = [...hub.querySelectorAll("[data-k]")], halo = root.querySelector(".halo"), orbs = [...scene.querySelectorAll(".orb")], skies = [...root.querySelectorAll(".stars")], calm = matchMedia("(prefers-reduced-motion: reduce)"), TAU = Math.PI * 2, NS = "http://www.w3.org/2000/svg";
@@ -181,20 +182,30 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
       // If anything here fails, the search still goes, as a plain one.
       keyboardDown(input).then(toTop).then(() => { readying = false; handOver(q); }).catch(() => { readying = false; document.documentElement.classList.remove("handing"); asking.submit(); });
     });
-    // How wide the box draws a question: where its words end in the box.
-    const textWidth = (q, input) => { const s = getComputedStyle(input), pen = document.createElement("canvas").getContext("2d"); pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return pen.measureText(q).width; };
+    // Where the box draws the start of a typed question: its start edge, or, where the question's first words run the other way
+    // from the box's (Arabic in a box set from the left), the far end of those words.
+    const typedStart = (q, input) => {
+      const s = getComputedStyle(input), box = input.getBoundingClientRect(), rtl = s.direction === "rtl", found = [...q.matchAll(/\S+/g)], lead = wordRuns(found.map((m) => ({ text: m[0] })), rtl ? "rtl" : "ltr")[0];
+      if (!lead.dir) return rtl ? box.right : box.left;
+      const pen = document.createElement("canvas").getContext("2d"), last = found[lead.words.length - 1]; pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      const width = Math.min(box.width, pen.measureText(q.slice(0, last.index + last[0].length)).width);
+      return rtl ? box.right - width : box.left + width;
+    };
+    const wordBox = (text) => { const span = document.createElement("span"); span.textContent = text; return span; };
     const handOver = (q) => {
       const top = root.getBoundingClientRect(), space = scene.getBoundingClientRect(), head = root.querySelector("h1"), input = form.querySelector("input"), words = q.match(/\S+/g), shown = words.length > 30 ? [...words.slice(0, 30), "..."] : words;
       const question = document.createElement("div"); question.className = "handq"; question.dir = "auto"; question.ariaHidden = "true"; question.dataset.size = q.length <= 40 ? "large" : q.length <= 90 ? "medium" : "small"; question.style.top = `${head.getBoundingClientRect().top - top.top}px`;
-      question.append(...shown.map((w) => { const span = document.createElement("span"); span.textContent = w; return span; })); root.append(question);
+      // Laid out as the app's stage lays it out (app/(search)/results/question-stage.tsx): a stretch in the other direction from the
+      // question's goes in a box of its own, set in its own.
+      question.append(...wordRuns(shown.map((text) => ({ text }))).map((run) => { if (!run.dir) return wordBox(run.words[0].text); const stretch = document.createElement("span"); stretch.className = "run"; stretch.dir = run.dir; stretch.append(...run.words.map((w) => wordBox(w.text))); return stretch; })); root.append(question);
       const qTop = Math.round(question.getBoundingClientRect().top);
       leaving = { at: performance.now(), sent: false, send: () => `${form.action}?question=${encodeURIComponent(q)}&hero=${[innerWidth, Math.round(top.top), Math.round(space.top), Math.round(space.height), qTop, (planet ? TURN + spin : Earth.stillTurn).toFixed(3), Date.now(), level, space.left.toFixed(1)].join(",")}` };
       tx = ty = 0; mouse = null; onSat = -1; setHold(-1); run();
       // What was typed lifts out of the box and grows into the headline, from exactly where it was.
       const first = question.firstElementChild.getBoundingClientRect(), box = input.getBoundingClientRect(), blockRect = question.getBoundingClientRect(), small = parseFloat(getComputedStyle(input).fontSize) / parseFloat(getComputedStyle(question).fontSize), inset = parseFloat(getComputedStyle(question.firstElementChild).paddingLeft);
-      // It grows from where its first word starts. A right-to-left question (the headline takes its direction, as the app's does) starts
-      // at that word's right edge; in the box, which sets text from its left, that word ends the typed run.
-      const rtl = getComputedStyle(question).direction === "rtl", from = rtl ? first.right - inset : first.left + inset, to = rtl ? box.left + Math.min(box.width, textWidth(q, input)) : box.left;
+      // It grows from where its first word starts: a right-to-left question (the headline takes its direction, as the app's does)
+      // from that word's right edge, in the headline and in the box.
+      const rtl = getComputedStyle(question).direction === "rtl", from = rtl ? first.right - inset : first.left + inset, to = typedStart(q, input);
       question.style.transformOrigin = `${from - blockRect.left}px ${first.top - blockRect.top + first.height / 2}px`;
       handed.push(question.animate([{ transform: `translate(${to - from}px, ${box.top + box.height / 2 - first.top - first.height / 2}px) scale(${small})`, color: getComputedStyle(input).color }, { color: "#ffe6cf", offset: .35 }, { transform: "none", color: "#ffe6cf" }], { duration: 560, easing: "cubic-bezier(.3,.05,.15,1)", fill: "both" }));
       const typed = input.style.color; input.style.color = "transparent"; handed.push({ cancel: () => { input.style.color = typed; } });
@@ -271,6 +282,7 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
   :global(.handq) { position: absolute; left: 0; width: 100vw; z-index: 7; display: flex; flex-wrap: wrap; justify-content: center; padding-inline: max(24px, calc((100vw - 1240px) / 2)); color: #ffe6cf; font-weight: 500; letter-spacing: -.04em; line-height: 1.06; text-align: center; pointer-events: none; font-size: 38px; } :global(.handq[data-size="medium"]) { font-size: 30px; } :global(.handq[data-size="small"]) { font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
   @media (min-width: 600px) { :global(.handq) { font-size: 56px; } :global(.handq[data-size="medium"]) { font-size: 44px; } :global(.handq[data-size="small"]) { font-size: 30px; } } @media (min-width: 1100px) { :global(.handq) { font-size: 64px; } :global(.handq[data-size="medium"]) { font-size: 52px; } :global(.handq[data-size="small"]) { font-size: 36px; } } @media (min-width: 1400px) { :global(.handq) { font-size: 72px; } }
   :global(.handq span) { display: inline-block; padding-inline: .13em; }
+  :global(.handq .run) { display: inline-flex; flex-wrap: wrap; justify-content: center; padding-inline: 0; }
   /* The scrollbar keeps its room while scrolling is off, so nothing moves sideways. */
   :global(html.handing) { overflow: hidden; scrollbar-gutter: stable; overscroll-behavior: none; }
   :global(.handcover) { position: fixed; inset: 0; z-index: 40; background: var(--sky); pointer-events: none; animation: arrive 240ms ease-out backwards; }

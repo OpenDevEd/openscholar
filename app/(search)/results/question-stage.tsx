@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
 import { highlightSegments, queryMatcher } from "@/lib/search/boolean-query";
 import { useQuestionStage } from "@/lib/search/question-stage";
+import { wordRuns } from "@/lib/search/word-runs";
 import { EARTH_SCRIPT } from "@/lib/search/question-stage-script";
 import { earthLayout, ringMarkup, spaceHeight, EARTH_IMAGES, EARTH_STILL, SKY_PLATE, STILL_REACH, type Earth, type EarthConfig } from "./question-stage-earth";
 import styles from "./question-stage.module.css";
@@ -131,6 +132,20 @@ function questionWords(question: string, query: string | null) {
   return words.length > MAX_WORDS ? [...words.slice(0, MAX_WORDS), { text: "...", concept: undefined }] : words;
 }
 
+/** One word of the question, in its box. */
+function wordBox(word: { text: string; concept?: number; i: number }) {
+  return (
+    <span
+      key={word.i}
+      className={styles.word}
+      data-lit={word.concept !== undefined ? "" : undefined}
+      style={{ "--i": word.i, "--m": word.concept === undefined ? undefined : CONCEPT_COLOURS[word.concept % CONCEPT_COLOURS.length] } as React.CSSProperties}
+    >
+      {word.text}
+    </span>
+  );
+}
+
 /**
  * In front of the results page while AI writes the query for a question in the address: the
  * marketing hero's Earth and sky go on, with the question as the headline. When the query is
@@ -156,6 +171,7 @@ export function QuestionStage() {
   const stars = useRef<SVGSVGElement[]>([]);
   const glints = useRef<HTMLDivElement>(null);
   const words = useMemo(() => questionWords(question, lit ? query : null), [question, lit, query]);
+  const runs = useMemo(() => wordRuns(words.map((word, i) => ({ ...word, i }))), [words]);
   const layout = useMemo(() => (frame ? earthLayout(frame.width) : null), [frame]);
   const glintSpots = useMemo(() => (frame && layout ? pickGlints(frame, layout) : []), [frame, layout]);
   const rings = useMemo(() => (layout ? { back: ringMarkup(layout, false), front: ringMarkup(layout, true) } : null), [layout]);
@@ -215,7 +231,7 @@ export function QuestionStage() {
     }
     // While the query is written a slow wave of light reads across the question, where the eye already is, at every quality
     // level. When the query arrives it finishes the pass it's on, and the underlines follow it across.
-    const spans = [...headline.current!.children] as HTMLElement[];
+    const spans = [...headline.current!.querySelectorAll<HTMLElement>(`.${styles.word}`)];
     const step = READ_SPAN_MS / spans.length;
     // The underlines cross faster than the wave when the question is long, so the last is drawn before the question leaves.
     headline.current!.style.setProperty("--step", `${Math.min(step, (LIT_MS - UNDERLINE_MS) / spans.length)}ms`);
@@ -260,7 +276,7 @@ export function QuestionStage() {
       const now = new DOMMatrix(from);
       for (const motion of planet.getAnimations()) motion.cancel();
       planet.style.transform = from;
-      const spans = [...headline.current!.children] as HTMLElement[];
+      const spans = [...headline.current!.querySelectorAll<HTMLElement>(`.${styles.word}`)];
       const questionBottom = headline.current!.getBoundingClientRect().bottom / scale;
       const top = planetTop + now.m42;
       const rise = Math.min(Math.max(0, top - questionBottom) * RISE_SHARE, RISE_MAX);
@@ -429,19 +445,11 @@ export function QuestionStage() {
       </div>
       <div ref={wash} className={styles.wash} aria-hidden />
       <div className={styles.head}>
-      {/* Its own direction, from the question's first letters: each word is its own box, so an Arabic or Hebrew question
-          would otherwise run left to right. The marketing hero's lifted question does the same (HomeHero.astro, .handq). */}
+      {/* Its own direction, from the question's first letters, and a stretch in the other direction in a box set in its own:
+          each word is its own box, so an Arabic or Hebrew question, or an English name in one, would otherwise read
+          backwards. The marketing hero's lifted question is laid out the same (HomeHero.astro, .handq). */}
       <h1 ref={headline} dir="auto" className={styles.question} data-size={size} data-flying={flying ? "" : undefined}>
-        {words.map((word, i) => (
-          <span
-            key={i}
-            className={styles.word}
-            data-lit={word.concept !== undefined ? "" : undefined}
-            style={{ "--i": i, "--m": word.concept === undefined ? undefined : CONCEPT_COLOURS[word.concept % CONCEPT_COLOURS.length] } as React.CSSProperties}
-          >
-            {word.text}
-          </span>
-        ))}
+        {runs.flatMap((run) => (run.dir ? [<span key={`run-${run.words[0]!.i}`} dir={run.dir} className={styles.run}>{run.words.map(wordBox)}</span>] : run.words.map(wordBox)))}
       </h1>
       <StageStatus lit={lit} gone={flying} />
       </div>
