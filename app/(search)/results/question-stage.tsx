@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
-import { inertOthers } from "aria-hidden";
 import { useSearchParams } from "next/navigation";
 import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
 import { highlightSegments, queryMatcher } from "@/lib/search/boolean-query";
 import { useQuestionStage } from "@/lib/search/question-stage";
 import { EARTH_SCRIPT } from "@/lib/search/question-stage-script";
 import { earthLayout, ringMarkup, spaceHeight, EARTH_IMAGES, EARTH_STILL, SKY_PLATE, STILL_REACH, type Earth, type EarthConfig } from "./question-stage-earth";
+import { shutOutside } from "./question-stage-outside";
 import styles from "./question-stage.module.css";
 
 /** The query box's concepts, in the order it colours them, lightened for the night sky. */
@@ -118,28 +118,6 @@ function wordSettle(dx: number, dy: number) {
     const scale = 1 - (1 - WORD_END) * u;
     return { transform: `translate(${(dx * u ** 1.8).toFixed(2)}px, ${(dy * u ** 1.2).toFixed(2)}px) scale(${scale.toFixed(4)})`, opacity: clamp01((1 - t) / 0.45) };
   });
-}
-
-/**
- * Makes everything on the page but the stage inert, so neither the keyboard nor a screen reader reaches the app behind the
- * sky. Whatever arrives outside it later (a portal, the cookie card) is made inert as it comes, as React Aria's
- * `ariaHideOutside` does. Returns the undo.
- */
-function inertOutside(stageEl: HTMLElement) {
-  let undo = inertOthers(stageEl);
-  const observer = new MutationObserver((records) => {
-    const arrived = records.some((record) =>
-      [...record.addedNodes].some((node) => node instanceof Element && !stageEl.contains(node) && !node.closest("[inert]")),
-    );
-    if (!arrived) return;
-    undo();
-    undo = inertOthers(stageEl);
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-  return () => {
-    observer.disconnect();
-    undo();
-  };
 }
 
 /** The question's words, each with the concept of the query it matched, if any. */
@@ -262,6 +240,12 @@ export function QuestionStage() {
       if (event.target === stageEl) end();
     };
     stageEl.addEventListener("animationend", gaveUp);
+    // An app that took longer than that to start finds the stage already hidden: it's over.
+    if (getComputedStyle(stageEl).visibility === "hidden") {
+      end();
+      for (const word of reading) word.cancel();
+      return () => stageEl.removeEventListener("animationend", gaveUp);
+    }
 
     // The question settles into the planet as the planet rises to meet it, the planet turns into its own shadow,
     // and the sun comes up from behind it where they touched, until the sky is full of light and the page is there.
@@ -370,10 +354,11 @@ export function QuestionStage() {
     };
   }, [question, frame, layout, handover]);
 
-  // The page outside React's tree (its other parts' attributes): while the stage is up, the app behind it is out of reach.
+  // The page outside React's tree (its other parts' attributes, the window's keys): while the stage is up, the app behind
+  // it is out of reach.
   useEffect(() => {
     if (!question || done) return;
-    return inertOutside(stage.current!);
+    return shutOutside(stage.current!);
   }, [question, done]);
 
   if (!question || done) return null;
