@@ -88,6 +88,23 @@ describe("a new search from a research question in its address", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  // On a phone, a turn past 768 px swaps the app's layout and builds the results page again while its query is being
+  // written: that must not pay for the query again.
+  it("writes one query for an address however often its page is built again while it waits", async () => {
+    let answer!: (value: string) => void;
+    execute.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    open(`?question=${encodeURIComponent(QUESTION)}`).unmount();
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
+    open(`?question=${encodeURIComponent(QUESTION)}`).unmount();
+    open(`?question=${encodeURIComponent(QUESTION)}`);
+    await act(async () => answer("tutoring"));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(searches()).toHaveLength(1);
+    expect(searches()[0]).toMatchObject({ query: "tutoring", latestQuestion: QUESTION });
+  });
+
   it("drops the old answer when the address changes while it's being written, and follows the new one", async () => {
     let answer!: (value: string) => void;
     execute.mockReturnValue(new Promise((resolve) => { answer = resolve; }));

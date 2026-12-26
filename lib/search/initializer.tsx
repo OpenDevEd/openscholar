@@ -45,13 +45,20 @@ interface SearchInitializerProps {
 }
 
 /**
+ * The query being written for each address's question, until it answers. The page that asks can be built again while it
+ * waits (on a phone, a turn past 768 px swaps the app's layout and builds the results page afresh), and the new one takes
+ * the same answer instead of paying for another.
+ */
+const writing = new Map<string, Promise<string>>();
+
+/**
  * Writes the query of a search made from a research question in its address, once the AI hook
  * knows who pays for it. An effect because nobody pressed anything: opening the address is the
- * request. It runs once however often React renders or re-runs it, and a person who has left by
- * the time it answers gets no search and isn't sent back. If it can't be written, the search
- * opens with no query and the question in its box, to try again from there.
+ * request. It runs once however often React renders, re-runs or builds it again, and a person who
+ * has left by the time it answers gets no search and isn't sent back. If it can't be written, the
+ * search opens with no query and the question in its box, to try again from there.
  */
-function QuestionSearch({ question, entry, onWritten }: { question: string; entry: NewSearchResultData; onWritten: (query: string) => void }) {
+function QuestionSearch({ address, question, entry, onWritten }: { address: string; question: string; entry: NewSearchResultData; onWritten: (query: string) => void }) {
   const { write: writeQuery, isReady } = useQuestionToQuery();
   const locale = useLocale();
   const toast = useAppToast();
@@ -70,14 +77,21 @@ function QuestionSearch({ question, entry, onWritten }: { question: string; entr
     if (!isReady || started.current) return;
     started.current = true;
     useQuestionStage.setState({ query: null });
+    let pending = writing.get(address);
+    if (!pending) {
+      pending = writeQuery({
+        question,
+        language: entry.language ?? localeToLanguageCode(locale),
+        syntax: entry.field === OQL_FIELD ? 'oql' : undefined,
+      });
+      writing.set(address, pending);
+      // Once it has answered, the page that asked has its search and a new address; a later visit asks again.
+      void pending.then(() => writing.delete(address), () => writing.delete(address));
+    }
     const write = async () => {
       let query = '';
       try {
-        query = await writeQuery({
-          question,
-          language: entry.language ?? localeToLanguageCode(locale),
-          syntax: entry.field === OQL_FIELD ? 'oql' : undefined,
-        });
+        query = await pending;
       } catch (error) {
         console.error('Failed to convert research question:', error);
         if (!left.current) toast.ai.failed(tToast('questionConversion'), error);
@@ -85,7 +99,7 @@ function QuestionSearch({ question, entry, onWritten }: { question: string; entr
       if (!left.current) onWritten(query);
     };
     void write();
-  }, [isReady, writeQuery, question, entry, locale, toast, tToast, onWritten]);
+  }, [isReady, writeQuery, address, question, entry, locale, toast, tToast, onWritten]);
 
   return null;
 }
@@ -220,6 +234,7 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
       <PageSpinner>
         {status === 'writing' && unwritten?.address === address && (
           <QuestionSearch
+            address={unwritten.address}
             question={unwritten.question}
             entry={unwritten.entry}
             onWritten={(query) => {
