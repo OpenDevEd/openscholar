@@ -1,3 +1,4 @@
+import { WORKSPACE_PREFIX } from "@/lib/workspaces/paths";
 import type { Mention } from "./mentions";
 
 /**
@@ -19,7 +20,7 @@ const KEY = "openscholar.assistant.panel";
 const FOLDED: Kept = { open: false, threads: {} };
 
 /** The workspace a page's address is in, as the panel keeps its chats: an organization's slug, or "" for the person's own. */
-export const workspaceKey = (pathname: string) => /^\/o\/([^/]+)/.exec(pathname)?.[1] ?? "";
+export const workspaceKey = (pathname: string) => WORKSPACE_PREFIX.exec(pathname)?.[1] ?? "";
 /** The chat open in a workspace, or none: a new chat. */
 export const threadIn = (place: Place, key: string): string | null => place.threads[key] ?? null;
 /** The place with a workspace's chat changed; none is a new chat. */
