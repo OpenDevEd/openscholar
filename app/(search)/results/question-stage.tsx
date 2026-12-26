@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
 import { highlightSegments, queryMatcher } from "@/lib/search/boolean-query";
 import { useQuestionStage } from "@/lib/search/question-stage";
 import { wordRuns } from "@/lib/search/word-runs";
-import { EARTH_SCRIPT } from "@/lib/search/question-stage-script";
+import { EARTH_SCRIPT, QUESTION_PAGE } from "@/lib/search/question-stage-script";
+import { bareWorkspacePath } from "@/lib/workspaces/paths";
 import { earthLayout, ringMarkup, spaceHeight, EARTH_IMAGES, EARTH_STILL, SKY_PLATE, STILL_REACH, type Earth, type EarthConfig } from "./question-stage-earth";
+import { shutOutside } from "./question-stage-outside";
 import styles from "./question-stage.module.css";
 
 /** The query box's concepts, in the order it colours them, lightened for the night sky. */
@@ -154,7 +156,10 @@ function wordBox(word: { text: string; concept?: number; i: number }) {
  */
 export function QuestionStage() {
   const params = useSearchParams();
-  const [question] = useState(() => (parseSearchParamsFromUrl(params).q?.trim() ? "" : readUrlQuestion(params)));
+  // Only where the head script held the page for it (lib/search/question-stage-script.ts): elsewhere, as on a saved search's
+  // page, nothing writes the question's query, so the sky would wait for nothing.
+  const pathname = usePathname();
+  const [question] = useState(() => (QUESTION_PAGE.test(bareWorkspacePath(pathname)) && !parseSearchParamsFromUrl(params).q?.trim() ? readUrlQuestion(params) : ""));
   const [handover] = useState(() => readHandover(params.get("hero")));
   const [frame, setFrame] = useState<Frame | null>(handover);
   const [lit, setLit] = useState(false);
@@ -255,6 +260,12 @@ export function QuestionStage() {
       if (event.target === stageEl) end();
     };
     stageEl.addEventListener("animationend", gaveUp);
+    // An app that took longer than that to start finds the stage already hidden: it's over.
+    if (getComputedStyle(stageEl).visibility === "hidden") {
+      end();
+      for (const word of reading) word.cancel();
+      return () => stageEl.removeEventListener("animationend", gaveUp);
+    }
 
     // The question settles into the planet as the planet rises to meet it, the planet turns into its own shadow,
     // and the sun comes up from behind it where they touched, until the sky is full of light and the page is there.
@@ -362,6 +373,13 @@ export function QuestionStage() {
       for (const word of reading) word.cancel();
     };
   }, [question, frame, layout, handover]);
+
+  // The page outside React's tree (its other parts' attributes, the window's keys): while the stage is up, the app behind
+  // it is out of reach.
+  useEffect(() => {
+    if (!question || done) return;
+    return shutOutside(stage.current!);
+  }, [question, done]);
 
   if (!question || done) return null;
 

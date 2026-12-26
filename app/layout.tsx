@@ -133,8 +133,9 @@ export default async function RootLayout({
     <html lang={locale} dir={direction} suppressHydrationWarning className={cn(appFont.variable, "antialiased")} data-pass={passWanted ? "wanted" : undefined}>
       <head>
         {/* In the head: a browser only lets a script hold back the first paint while the body hasn't started. */}
+        {/* Not when the profile setup takes the page: the address stays the same, but no stage comes. */}
         {/* eslint-disable-next-line react/no-danger -- has to run before the first paint */}
-        <script dangerouslySetInnerHTML={{ __html: QUESTION_STAGE_SCRIPT }} />
+        {!setupFirst && <script dangerouslySetInnerHTML={{ __html: QUESTION_STAGE_SCRIPT }} />}
       </head>
       <body>
         <DirectionProvider dir={direction}>

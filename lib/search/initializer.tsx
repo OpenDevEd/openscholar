@@ -45,13 +45,23 @@ interface SearchInitializerProps {
 }
 
 /**
+ * What this tab made of each address's research question: the query written for it, then the search made from it. The page
+ * can be built again at the same address before it has moved on (on a phone, a turn past 768 px swaps the app's layout and
+ * builds the results page afresh, while it waits to know who pays, while the query is written, or after its search is made
+ * and before that search's address has arrived): the new one takes the same answer, or goes to the same search, instead of
+ * paying for another and making a second. Kept while the tab is open: the address is replaced by its search's, so only
+ * Back to a page left mid-write returns to it, and that takes the answer already paid for.
+ */
+const asked = new Map<string, { query: Promise<string>; made?: string }>();
+
+/**
  * Writes the query of a search made from a research question in its address, once the AI hook
  * knows who pays for it. An effect because nobody pressed anything: opening the address is the
- * request. It runs once however often React renders or re-runs it, and a person who has left by
- * the time it answers gets no search and isn't sent back. If it can't be written, the search
- * opens with no query and the question in its box, to try again from there.
+ * request. It runs once however often React renders, re-runs or builds it again, and a person who
+ * has left by the time it answers gets no search and isn't sent back. If it can't be written, the
+ * search opens with no query and the question in its box, to try again from there.
  */
-function QuestionSearch({ question, entry, onWritten }: { question: string; entry: NewSearchResultData; onWritten: (query: string) => void }) {
+function QuestionSearch({ address, question, entry, onWritten }: { address: string; question: string; entry: NewSearchResultData; onWritten: (query: string) => void }) {
   const { write: writeQuery, isReady } = useQuestionToQuery();
   const locale = useLocale();
   const toast = useAppToast();
@@ -70,14 +80,22 @@ function QuestionSearch({ question, entry, onWritten }: { question: string; entr
     if (!isReady || started.current) return;
     started.current = true;
     useQuestionStage.setState({ query: null });
-    const write = async () => {
-      let query = '';
-      try {
-        query = await writeQuery({
+    let held = asked.get(address);
+    if (!held) {
+      held = {
+        query: writeQuery({
           question,
           language: entry.language ?? localeToLanguageCode(locale),
           syntax: entry.field === OQL_FIELD ? 'oql' : undefined,
-        });
+        }),
+      };
+      asked.set(address, held);
+    }
+    const pending = held.query;
+    const write = async () => {
+      let query = '';
+      try {
+        query = await pending;
       } catch (error) {
         console.error('Failed to convert research question:', error);
         if (!left.current) toast.ai.failed(tToast('questionConversion'), error);
@@ -85,7 +103,7 @@ function QuestionSearch({ question, entry, onWritten }: { question: string; entr
       if (!left.current) onWritten(query);
     };
     void write();
-  }, [isReady, writeQuery, question, entry, locale, toast, tToast, onWritten]);
+  }, [isReady, writeQuery, address, question, entry, locale, toast, tToast, onWritten]);
 
   return null;
 }
@@ -163,6 +181,13 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
         decidedToCreate.current = true;
         const question = readUrlQuestion(searchParams);
         if (question && !decision.entry.query.trim()) {
+          const made = asked.get(address)?.made;
+          const madeEntry = made ? getSearchResult(made) : undefined;
+          if (made && madeEntry) {
+            setStatus('redirecting');
+            router.replace(buildResultsUrl(made, searchResultToParams(madeEntry)));
+            return;
+          }
           setUnwritten({ address, question, entry: decision.entry });
           setStatus('writing');
           return;
@@ -220,11 +245,14 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
       <PageSpinner>
         {status === 'writing' && unwritten?.address === address && (
           <QuestionSearch
+            address={unwritten.address}
             question={unwritten.question}
             entry={unwritten.entry}
             onWritten={(query) => {
               useQuestionStage.setState({ query });
-              createSearch({ ...unwritten.entry, query }, unwritten.question);
+              const held = asked.get(unwritten.address);
+              const made = createSearch({ ...unwritten.entry, query }, unwritten.question);
+              if (held) held.made = made;
             }}
           />
         )}

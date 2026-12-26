@@ -2,8 +2,14 @@
 // Convex, so the rules can be read by any component and checked against the app's own pages
 // (paths.test.ts).
 
+/**
+ * An organization's prefix on a path (/o/<slug>), its slug captured: every reading of an address's workspace starts here,
+ * the question stage's head script's too (lib/search/question-stage-script.ts).
+ */
+export const WORKSPACE_PREFIX = /^\/o\/([^/]+)/;
+
 /** A page's path without its organization's prefix (/o/<slug>): the page each section reads itself as. */
-export const bareWorkspacePath = (pathname: string) => pathname.replace(/^\/o\/[^/]+(?=\/|$)/, "") || "/";
+export const bareWorkspacePath = (pathname: string) => pathname.replace(WORKSPACE_PREFIX, "") || "/";
 
 /** The request header the proxy gives a page its own address in, path and query, which a layout isn't given. */
 export const ADDRESS_HEADER = "x-page-address";
@@ -32,7 +38,7 @@ const NO_WORKSPACE = ["/papers", "/privacy", "/terms", "/cookie-policy", "/credi
  * their bare address, so every bare address but those is theirs.
  */
 export function addressWorkspace(pathname: string): string | null | undefined {
-  const slug = /^\/o\/([^/]+)/.exec(pathname)?.[1];
+  const slug = WORKSPACE_PREFIX.exec(pathname)?.[1];
   if (slug) return slug;
   return NO_WORKSPACE.some((page) => within(pathname, page)) ? undefined : null;
 }

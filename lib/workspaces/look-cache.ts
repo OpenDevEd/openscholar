@@ -6,6 +6,8 @@
 // (lib/workspaces/paths.ts `startIn`, `addressWorkspace`). Every page says it (components/workspaces/item-home.tsx
 // `LastWorkspace`), apart from the rail, which a phone mounts only while its sheet is open.
 
+import { WORKSPACE_PREFIX } from "./paths";
+
 /** The cookie the rail's looks are kept in. */
 export const LOOK_COOKIE = "workspace-looks";
 
@@ -36,7 +38,7 @@ const OWN = "~";
 export const lookKey = (slug: string | null | undefined) => slug || OWN;
 
 /** The slug of the workspace an address is in: its organization's under /o/<slug>, none for the person's own. */
-export const slugOf = (pathname: string) => /^\/o\/([^/]+)/.exec(pathname)?.[1] ?? null;
+export const slugOf = (pathname: string) => WORKSPACE_PREFIX.exec(pathname)?.[1] ?? null;
 
 const COLOUR = /^#[0-9a-f]{6}$/i;
 const photo = (value: unknown) => (typeof value === "string" && value.startsWith("https://") ? { imageUrl: value } : {});
