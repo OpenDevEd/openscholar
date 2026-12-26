@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
 import { highlightSegments, queryMatcher } from "@/lib/search/boolean-query";
 import { useQuestionStage } from "@/lib/search/question-stage";
-import { EARTH_SCRIPT } from "@/lib/search/question-stage-script";
+import { EARTH_SCRIPT, QUESTION_PAGE } from "@/lib/search/question-stage-script";
+import { bareWorkspacePath } from "@/lib/workspaces/paths";
 import { earthLayout, ringMarkup, spaceHeight, EARTH_IMAGES, EARTH_STILL, SKY_PLATE, STILL_REACH, type Earth, type EarthConfig } from "./question-stage-earth";
 import styles from "./question-stage.module.css";
 
@@ -139,7 +140,10 @@ function questionWords(question: string, query: string | null) {
  */
 export function QuestionStage() {
   const params = useSearchParams();
-  const [question] = useState(() => (parseSearchParamsFromUrl(params).q?.trim() ? "" : readUrlQuestion(params)));
+  // Only where the head script held the page for it (lib/search/question-stage-script.ts): elsewhere, as on a saved search's
+  // page, nothing writes the question's query, so the sky would wait for nothing.
+  const pathname = usePathname();
+  const [question] = useState(() => (QUESTION_PAGE.test(bareWorkspacePath(pathname)) && !parseSearchParamsFromUrl(params).q?.trim() ? readUrlQuestion(params) : ""));
   const [handover] = useState(() => readHandover(params.get("hero")));
   const [frame, setFrame] = useState<Frame | null>(handover);
   const [lit, setLit] = useState(false);
