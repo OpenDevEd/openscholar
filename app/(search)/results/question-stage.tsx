@@ -429,7 +429,9 @@ export function QuestionStage() {
       </div>
       <div ref={wash} className={styles.wash} aria-hidden />
       <div className={styles.head}>
-      <h1 ref={headline} className={styles.question} data-size={size} data-flying={flying ? "" : undefined}>
+      {/* Its own direction, from the question's first letters: each word is its own box, so an Arabic or Hebrew question
+          would otherwise run left to right. The marketing hero's lifted question does the same (HomeHero.astro, .handq). */}
+      <h1 ref={headline} dir="auto" className={styles.question} data-size={size} data-flying={flying ? "" : undefined}>
         {words.map((word, i) => (
           <span
             key={i}
