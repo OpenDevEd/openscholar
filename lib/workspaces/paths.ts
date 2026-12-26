@@ -2,8 +2,11 @@
 // Convex, so the rules can be read by any component and checked against the app's own pages
 // (paths.test.ts).
 
+/** An organization's prefix on a path (/o/<slug>). Also read by the question stage's head script (lib/search/question-stage-script.ts). */
+export const WORKSPACE_PREFIX = /^\/o\/[^/]+(?=\/|$)/;
+
 /** A page's path without its organization's prefix (/o/<slug>): the page each section reads itself as. */
-export const bareWorkspacePath = (pathname: string) => pathname.replace(/^\/o\/[^/]+(?=\/|$)/, "") || "/";
+export const bareWorkspacePath = (pathname: string) => pathname.replace(WORKSPACE_PREFIX, "") || "/";
 
 /** The request header the proxy gives a page its own address in, path and query, which a layout isn't given. */
 export const ADDRESS_HEADER = "x-page-address";
