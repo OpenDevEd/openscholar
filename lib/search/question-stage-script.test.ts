@@ -36,7 +36,9 @@ describe("the question stage's hold", () => {
 // sky (app/(search)/results/question-stage-outside.ts takes over once it has).
 describe("the hold letting go by itself", () => {
   const QUESTION = "/results?question=Do+school+meals+help%3F";
-  const stage = () => Object.assign(document.createElement("div"), { id: "question-stage" });
+  // jsdom lays nothing out: a stage the browser draws has a box, one React has streamed but not yet revealed has none.
+  const stage = (drawn = true) =>
+    Object.assign(document.createElement("div"), { id: "question-stage", ...(drawn ? { getClientRects: () => ({ length: 1 }) as DOMRectList } : {}) });
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
     vi.useRealTimers();
@@ -57,6 +59,14 @@ describe("the hold letting go by itself", () => {
     // The stage's own give-up (stage-give-up in question-stage.module.css) fades it out from 25 s: the page shows through.
     sky.style.opacity = "0.9";
     vi.advanceTimersByTime(1_000);
+    expect(held()).toBe(false);
+  });
+
+  it("lets go after 15 seconds when the stage is there but not drawn, as when the page stopped streaming before revealing it", () => {
+    holds(QUESTION);
+    const hidden = document.body.appendChild(Object.assign(document.createElement("div"), { hidden: true }));
+    hidden.append(stage(false));
+    vi.advanceTimersByTime(15_000);
     expect(held()).toBe(false);
   });
 

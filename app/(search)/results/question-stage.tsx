@@ -381,6 +381,13 @@ export function QuestionStage() {
     return shutOutside(stage.current!);
   }, [question, done]);
 
+  // The head script's hold on the page (lib/search/question-stage-script.ts, outside React's tree) is for the stage: whenever
+  // this shows none, the page shows. A stage built afresh as its question lands (a phone turned past 768 px once the address
+  // is the new search's) shows none, and the one it replaced never got to let go.
+  useEffect(() => {
+    if (!question || done) delete document.documentElement.dataset.questionStage;
+  }, [question, done]);
+
   if (!question || done) return null;
 
   const size = question.length <= 40 ? "large" : question.length <= 90 ? "medium" : "small";
