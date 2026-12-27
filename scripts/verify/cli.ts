@@ -15,6 +15,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { earlyStep, open, parseStep, type RunOptions } from "./browser.ts";
 import { compare, printShots, report, type Comparison } from "./compare.ts";
+import { frames, serveMarketing } from "./frames.ts";
 import { git, listening, members, readJson, runsNext, sleep, stopGroup, withLock, withTimeout, writeJson } from "./util.ts";
 
 const ROOT = git(["rev-parse", "--show-toplevel"], process.cwd());
@@ -336,6 +337,31 @@ async function drive(target: string, values: Values, mode: "shift" | "shot") {
   if (!report(comparison, outcome)) process.exitCode = 1;
 }
 
+/** An animation that the page's own thread draws freezes whenever that thread is busy; `frames` blocks it on purpose. */
+async function watchFrames(target: string, values: Values) {
+  if (!target) throw new Error("Give a path, such as /publithons/ with --marketing, or a full URL.");
+  const marketing = values.marketing === true && !/^https?:\/\//.test(target) ? await serveMarketing(ROOT) : null;
+  try {
+    const direct = /^https?:\/\//.test(target) || marketing;
+    const url = marketing ? marketing.origin + target : direct ? target : (await liveServer(target)).url + target;
+    const passed = await frames({
+      url,
+      watch: String(values.watch ?? "canvas"),
+      browsers: String(values.browser ?? "chromium,firefox,webkit").split(","),
+      viewport: { width: number(values.width, 1440), height: number(values.height, 900) },
+      blockMs: number(values.block, 400),
+      everyMs: number(values.every, 1_000),
+      fromMs: number(values.from, 300),
+      forMs: number(values.for, 6_000),
+      runsDir: path.join(STATE, "frames"),
+      prepare: direct || values.anon === true ? null : await prepareFor(values),
+    });
+    if (!passed) process.exitCode = 1;
+  } finally {
+    await marketing?.close();
+  }
+}
+
 const HELP = `Usage: npm run verify -- <command>
 
   up [--open] [--prod]     Start this worktree's app (next dev, or a production build with --prod)
@@ -346,6 +372,10 @@ const HELP = `Usage: npm run verify -- <command>
                            then do the same on dev.openscholar.ai, and fail on any layout shift, flash
                            or page error that dev doesn't have. Writes screenshots.
   shot <path> [options]    Screenshots only (Chromium, no slowdown).
+  frames <path|url> [options]  Record the page in Chromium, Firefox and WebKit while blocking its thread
+                           for 400ms every second, as a person's browser often does while a page opens,
+                           and fail if the watched part stands still through a block that came while it
+                           moved. For a canvas or scripted animation, and before calling a freeze fixed.
 
 Options for shift and shot:
   --do "<step>"            Repeat for each action: click <selector>, hover <selector>,
@@ -364,7 +394,19 @@ Options for shift and shot:
   --base <url|none>        The site to compare with (default https://dev.openscholar.ai).
   --early                  Take the first --do step as soon as its target answers clicks, before the
                            page's data has arrived, and judge only what happens in the dialog, sheet,
-                           popover or menu it opens. For anything a person can open while the page loads.`;
+                           popover or menu it opens. For anything a person can open while the page loads.
+
+Options for frames:
+  --marketing              Build marketing/ from this worktree and check its page, such as /publithons/.
+                           Without it a path is this worktree's app (\`up\` first), and a full URL is opened
+                           as it is, such as https://openscholar.ai/publithons/ for what is live.
+  --watch <selector>       What should keep moving (default: every canvas on screen). It is scrolled into
+                           view if it isn't, and the blocks start again from there.
+  --block <ms>             How long each block holds the page's thread (default 400).
+  --every <ms>             Time from one block to the next (default 1000).
+  --from <ms>              When the first block comes after the page opens (default 300).
+  --for <ms>               How long to keep blocking (default 6000).
+  --browser, --width, --height, --as, --anon  As for shift.`;
 
 // Only one run at a time changes this worktree's server.
 const locked = <T,>(run: () => Promise<T>) => withLock(path.join(STATE, "lock"), "this worktree's other verify run", run);
@@ -375,6 +417,7 @@ const COMMANDS: Record<string, (values: Values, rest: string[]) => unknown> = {
   status: () => status(),
   shift: (values, rest) => drive(rest[0] ?? "", values, "shift"),
   shot: (values, rest) => drive(rest[0] ?? "", values, "shot"),
+  frames: (values, rest) => watchFrames(rest[0] ?? "", values),
 };
 
 const OPTIONS = {
@@ -392,6 +435,12 @@ const OPTIONS = {
   quiet: { type: "string" },
   base: { type: "string" },
   early: { type: "boolean" },
+  marketing: { type: "boolean" },
+  watch: { type: "string" },
+  block: { type: "string" },
+  every: { type: "string" },
+  from: { type: "string" },
+  for: { type: "string" },
 } as const;
 
 async function main() {
