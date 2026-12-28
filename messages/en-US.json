@@ -1253,7 +1253,12 @@
       "enhance": "e.g., make it more specific about clinical trials...",
       "screeningQuestion": "Add a screening question..."
     },
-    "translateCost": "Picking a language translates your words, for {credits} credits"
+    "translateCost": "Picking a language translates your words, for {credits} credits",
+    "stage": {
+      "writingQuery": "Writing a search query",
+      "findingPapers": "Finding papers",
+      "seconds": "{seconds}s"
+    }
   },
   "confirmations": {
     "cancelJob": "Cancel this job?",

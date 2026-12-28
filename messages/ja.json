@@ -1253,7 +1253,12 @@
       "enhance": "例：臨床試験についてより具体的に...",
       "screeningQuestion": "スクリーニング質問を追加..."
     },
-    "translateCost": "言語を選ぶと検索語が翻訳されます（{credits} クレジット）"
+    "translateCost": "言語を選ぶと検索語が翻訳されます（{credits} クレジット）",
+    "stage": {
+      "writingQuery": "検索クエリを作成中",
+      "findingPapers": "論文を検索中",
+      "seconds": "{seconds} 秒"
+    }
   },
   "confirmations": {
     "cancelJob": "このジョブをキャンセルしますか？",

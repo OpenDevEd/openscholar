@@ -1253,7 +1253,12 @@
       "enhance": "例如，使其更具体地关于临床试验...",
       "screeningQuestion": "添加筛选问题..."
     },
-    "translateCost": "选择一种语言会翻译你的搜索词，需 {credits} 积分"
+    "translateCost": "选择一种语言会翻译你的搜索词，需 {credits} 积分",
+    "stage": {
+      "writingQuery": "正在撰写搜索查询",
+      "findingPapers": "正在查找论文",
+      "seconds": "{seconds} 秒"
+    }
   },
   "confirmations": {
     "cancelJob": "取消此任务？",

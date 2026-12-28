@@ -1254,7 +1254,12 @@
       "enhance": "مثال: اجعله أكثر تحديدًا بخصوص التجارب السريرية...",
       "screeningQuestion": "أضف سؤال فرز…"
     },
-    "translateCost": "اختيار لغة يترجم كلماتك مقابل {credits} رصيد"
+    "translateCost": "اختيار لغة يترجم كلماتك مقابل {credits} رصيد",
+    "stage": {
+      "writingQuery": "جارٍ كتابة استعلام بحث",
+      "findingPapers": "جارٍ البحث عن الأوراق",
+      "seconds": "{seconds} ث"
+    }
   },
   "confirmations": {
     "cancelJob": "هل تريد إلغاء هذه المهمة؟",

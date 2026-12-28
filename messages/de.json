@@ -1254,7 +1254,12 @@
       "enhance": "z. B.: genauer auf klinische Studien eingehen...",
       "screeningQuestion": "Screening-Frage hinzufügen..."
     },
-    "translateCost": "Die Wahl einer Sprache übersetzt Ihre Suchbegriffe, für {credits} Credits"
+    "translateCost": "Die Wahl einer Sprache übersetzt Ihre Suchbegriffe, für {credits} Credits",
+    "stage": {
+      "writingQuery": "Suchanfrage wird geschrieben",
+      "findingPapers": "Suche nach Artikeln",
+      "seconds": "{seconds} s"
+    }
   },
   "confirmations": {
     "cancelJob": "Diesen Auftrag abbrechen?",

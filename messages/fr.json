@@ -1253,7 +1253,12 @@
       "enhance": "ex. rendez-le plus spécifique sur les essais cliniques...",
       "screeningQuestion": "Ajouter une question de sélection..."
     },
-    "translateCost": "Choisir une langue traduit vos mots, pour {credits} crédits"
+    "translateCost": "Choisir une langue traduit vos mots, pour {credits} crédits",
+    "stage": {
+      "writingQuery": "Rédaction d'une requête de recherche",
+      "findingPapers": "Recherche des articles",
+      "seconds": "{seconds} s"
+    }
   },
   "confirmations": {
     "cancelJob": "Annuler cette tâche ?",
