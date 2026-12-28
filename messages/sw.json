@@ -1256,9 +1256,9 @@
     },
     "translateCost": "Ukichagua lugha, maneno yako yatatafsiriwa kwa krediti {credits}",
     "stage": {
-      "writingQuery": "Inaandika hoja ya utafutaji",
+      "writingQuery": "Inaandika hoja",
       "findingPapers": "Inatafuta makala",
-      "seconds": "sekunde {seconds}"
+      "seconds": "sek. {seconds}"
     }
   },
   "confirmations": {

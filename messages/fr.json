@@ -1255,7 +1255,7 @@
     },
     "translateCost": "Choisir une langue traduit vos mots, pour {credits} crédits",
     "stage": {
-      "writingQuery": "Rédaction d'une requête de recherche",
+      "writingQuery": "Rédaction de la requête",
       "findingPapers": "Recherche des articles",
       "seconds": "{seconds} s"
     }

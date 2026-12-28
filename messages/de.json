@@ -1256,7 +1256,7 @@
     },
     "translateCost": "Die Wahl einer Sprache übersetzt Ihre Suchbegriffe, für {credits} Credits",
     "stage": {
-      "writingQuery": "Suchanfrage wird geschrieben",
+      "writingQuery": "Suchanfrage wird erstellt",
       "findingPapers": "Suche nach Artikeln",
       "seconds": "{seconds} s"
     }

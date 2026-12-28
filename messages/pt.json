@@ -1256,7 +1256,7 @@
     },
     "translateCost": "Escolher um idioma traduz as suas palavras, por {credits} créditos",
     "stage": {
-      "writingQuery": "A escrever uma consulta de pesquisa",
+      "writingQuery": "A escrever a consulta",
       "findingPapers": "A procurar artigos",
       "seconds": "{seconds} s"
     }
