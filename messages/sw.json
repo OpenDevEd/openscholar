@@ -1254,7 +1254,12 @@
       "enhance": "mfano: ifanye iwe mahususi zaidi kuhusu majaribio ya kiafya...",
       "screeningQuestion": "Ongeza swali la uchujaji..."
     },
-    "translateCost": "Ukichagua lugha, maneno yako yatatafsiriwa kwa krediti {credits}"
+    "translateCost": "Ukichagua lugha, maneno yako yatatafsiriwa kwa krediti {credits}",
+    "stage": {
+      "writingQuery": "Inaandika hoja",
+      "findingPapers": "Inatafuta makala",
+      "seconds": "sek. {seconds}"
+    }
   },
   "confirmations": {
     "cancelJob": "Ughairi kazi hii?",

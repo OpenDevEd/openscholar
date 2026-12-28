@@ -338,10 +338,11 @@
   position: relative;
   animation: stage-in 0.3s linear backwards;
 }
-/* The seconds hang off the step's end, so the step stays centred as they arrive and grow. */
+/* The seconds hang off the step's end, so the step stays centred as they arrive and grow. The end is the left in a
+   right-to-left language. */
 .seconds {
   position: absolute;
-  left: 100%;
+  inset-inline-start: 100%;
   margin-inline-start: 0.7em;
   opacity: 0.7;
   white-space: nowrap;

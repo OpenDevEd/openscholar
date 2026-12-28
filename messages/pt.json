@@ -1254,7 +1254,12 @@
       "enhance": "p. ex., tornar mais específico em relação a ensaios clínicos...",
       "screeningQuestion": "Adicione uma pergunta de triagem..."
     },
-    "translateCost": "Escolher um idioma traduz as suas palavras, por {credits} créditos"
+    "translateCost": "Escolher um idioma traduz as suas palavras, por {credits} créditos",
+    "stage": {
+      "writingQuery": "A escrever a consulta",
+      "findingPapers": "A procurar artigos",
+      "seconds": "{seconds} s"
+    }
   },
   "confirmations": {
     "cancelJob": "Cancelar este trabalho?",

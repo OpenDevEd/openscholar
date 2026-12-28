@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
 import { highlightSegments, queryMatcher } from "@/lib/search/boolean-query";
 import { useQuestionStage } from "@/lib/search/question-stage";
@@ -487,6 +488,7 @@ export function QuestionStage() {
  * once it's long. It's the stage's live region, so a screen reader hears the steps and not the question.
  */
 function StageStatus({ lit, gone }: { lit: boolean; gone: boolean }) {
+  const t = useTranslations("searchCommand.stage");
   const [seconds, setSeconds] = useState(0);
   // The clock is the outside system: the wait counted in whole seconds.
   useEffect(() => {
@@ -494,14 +496,14 @@ function StageStatus({ lit, gone }: { lit: boolean; gone: boolean }) {
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
-  const step = lit ? "Finding papers" : "Writing a search query";
+  const step = t(lit ? "findingPapers" : "writingQuery");
   return (
     <p className={styles.status} role="status" data-shown={seconds >= 1 && !gone ? "" : undefined}>
       <span key={step} className={styles.step}>
         {step}
         {seconds >= COUNT_AFTER_S && (
           <span aria-hidden className={styles.seconds}>
-            {seconds}s
+            {t("seconds", { seconds })}
           </span>
         )}
       </span>

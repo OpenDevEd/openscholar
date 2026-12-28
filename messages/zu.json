@@ -1253,7 +1253,12 @@
       "enhance": "isibonelo: yenza ibe cacile ngezivivinyo zomtholampilo...",
       "screeningQuestion": "Engeza umbuzo wokuskrini..."
     },
-    "translateCost": "Ukukhetha ulimi kuhumusha amagama akho, ngamakhredithi angu-{credits}"
+    "translateCost": "Ukukhetha ulimi kuhumusha amagama akho, ngamakhredithi angu-{credits}",
+    "stage": {
+      "writingQuery": "Ibhala umbuzo wokusesha",
+      "findingPapers": "Kuthola amaphepha",
+      "seconds": "{seconds} s"
+    }
   },
   "confirmations": {
     "cancelJob": "Khansela lo msebenzi?",

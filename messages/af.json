@@ -1254,7 +1254,12 @@
       "enhance": "bv. maak dit meer spesifiek oor kliniese proewe...",
       "screeningQuestion": "Voeg ’n siftingsvraag by..."
     },
-    "translateCost": "As jy ’n taal kies, word jou woorde vertaal, vir {credits} krediete"
+    "translateCost": "As jy ’n taal kies, word jou woorde vertaal, vir {credits} krediete",
+    "stage": {
+      "writingQuery": "Skryf ’n soeknavraag",
+      "findingPapers": "Soek artikels",
+      "seconds": "{seconds} s"
+    }
   },
   "confirmations": {
     "cancelJob": "Kanselleer hierdie taak?",
