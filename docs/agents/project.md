@@ -287,7 +287,9 @@ Every page, export and count works at the largest sizes the product allows
   or batch, carry the Vitest tag `size`: `npm test` leaves them out and
   `npm run test:size` runs them. CI runs them every night on `dev`
   (`.github/workflows/nightly-size.yml`), not on pull requests, and a failure
-  opens an OS-18 issue. Run the size cases a change touches before pushing.
+  opens an OS-18 issue. The largest screening cases (tag `screeningScale`) are
+  paused there and run only when the workflow is started by hand. Run the size
+  cases a change touches before pushing.
 - `convex-test` runs one transaction at a time, so it never shows a write
   conflict. Counters and anything else written in parallel are proven on a real
   backend as well.
