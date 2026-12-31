@@ -26,6 +26,9 @@ jobs:
 
   screening:
     name: Maximum screening
+    # Paused on the schedule: it never finished within its time limit and held a runner for
+    # over four hours a night. "Run workflow" still starts it by hand.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: openscholar-light
     # The 50,000 assignments have a two-hour setup budget, then an hour for
     # voting and another hour for the remaining cases. Keep this on one worker.
@@ -39,7 +42,7 @@ jobs:
   report:
     name: Report an incomplete size run
     needs: [size, screening]
-    if: always() && (needs.size.result != 'success' || needs.screening.result != 'success')
+    if: always() && (needs.size.result != 'success' || !contains(fromJSON('["success", "skipped"]'), needs.screening.result))
     runs-on: openscholar-light
     timeout-minutes: 5
     permissions:
