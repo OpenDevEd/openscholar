@@ -67,7 +67,7 @@ async function writeRuntimeConfiguration(
     {
       body,
       headers: {
-        ...publicLibraryHeaders("application/json"),
+        ...(await publicLibraryHeaders("application/json")),
         authorization: `Bearer ${requireMachineCredential(input.machineCredential)}`,
         "content-type": "application/json",
       },
@@ -481,7 +481,7 @@ export async function readActiveConfigurationUpdatedAt(input: {
   const body = await fetchWithTimeout(
     input.fetchImpl ?? fetch,
     new URL("/api/library-config/health", origin),
-    { headers: publicLibraryHeaders("application/json"), method: "GET" },
+    { headers: await publicLibraryHeaders("application/json"), method: "GET" },
     async (response) => {
       if (response.status !== 200) {
         throw new ReadinessClientError(
@@ -523,7 +523,7 @@ export async function probeEvidenceLibraryAddress(input: {
     return await fetchWithTimeout(
       fetchImpl,
       new URL("/api/library-config/health", origin),
-      { headers: publicLibraryHeaders("application/json"), method: "GET" },
+      { headers: await publicLibraryHeaders("application/json"), method: "GET" },
       async (response) => {
         const runtimeRoute = response.headers.get(RUNTIME_ROUTE_HEADER);
         return classifyEvidenceLibraryAddress(
@@ -916,7 +916,7 @@ async function requireRuntimeRouteMode(
     const active = await fetchWithTimeout(
       fetchImpl,
       new URL("/api/library-config/health", targetOrigin),
-      { headers: publicLibraryHeaders("application/json"), method: "GET" },
+      { headers: await publicLibraryHeaders("application/json"), method: "GET" },
       async (response) => {
         const runtimeRoute = response.headers.get(RUNTIME_ROUTE_HEADER);
         const matches = runtimeRoute === expectedRoute;
@@ -989,7 +989,7 @@ async function requirePage(
   await fetchWithTimeout(
     fetchImpl,
     url,
-    { headers: publicLibraryHeaders("text/html"), method: "HEAD" },
+    { headers: await publicLibraryHeaders("text/html"), method: "HEAD" },
     async (response) => {
       if (!response.ok) {
         throw new ReadinessClientError(
@@ -1019,7 +1019,7 @@ async function requireAdminPage(fetchImpl: typeof fetch, url: URL) {
   await fetchWithTimeout(
     fetchImpl,
     url,
-    { headers: publicLibraryHeaders("text/html"), method: "GET" },
+    { headers: await publicLibraryHeaders("text/html"), method: "GET" },
     async (response) => {
       // The runtime contract is one exact kind of answer: a 307 to sign in.
       if (response.status !== 307) throw notReady;
@@ -1058,7 +1058,7 @@ async function requireRedirectToCanonical(
       fetchImpl,
       new URL("/lib", platformOrigin),
       {
-        headers: publicLibraryHeaders("text/html"),
+        headers: await publicLibraryHeaders("text/html"),
         method: "GET",
         redirect: "manual",
       },

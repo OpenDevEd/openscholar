@@ -41,7 +41,7 @@ export const recordPaper = internalQuery({
 /** The paper a community's public record is, as its own site serves it; null for one it doesn't show. Asked only of a known community's address. */
 async function recordOnSite(origin: string, itemKey: string): Promise<PaperIds | null> {
   // With the shield's check, as every read of a community's public pages carries it (../../lib/evidence-libraries/library-shield.ts).
-  const response = await fetch(`${origin}/api/item/${encodeURIComponent(itemKey)}`, { headers: publicLibraryHeaders("application/json"), signal: AbortSignal.timeout(8_000) });
+  const response = await fetch(`${origin}/api/item/${encodeURIComponent(itemKey)}`, { headers: await publicLibraryHeaders("application/json"), signal: AbortSignal.timeout(8_000) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`The community at ${origin} answered ${response.status} for record ${itemKey}`);
   const { item } = (await response.json()) as { item?: { openalexId?: unknown; sourceRecordKey?: unknown; DOI?: unknown } | null };

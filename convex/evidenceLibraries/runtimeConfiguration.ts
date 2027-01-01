@@ -10,6 +10,7 @@ import {
   type OwnerSections,
   type PlatformBrandAssets,
   type PlatformFileStore,
+  type PlatformTurnstile,
   type PlatformMailService,
   type TeamMember,
 } from "../../lib/evidence-libraries/configuration/assembly";
@@ -62,6 +63,7 @@ export function assembleEvidenceLibraryRuntimePayload(input: {
     maxPdfBytes: number;
   };
   files: PlatformFileStore | undefined;
+  turnstile: PlatformTurnstile | undefined;
   zoteroTranslationUrl: string | undefined;
   mail: PlatformMailService | undefined;
   brand: PlatformBrandAssets | undefined;
@@ -135,6 +137,7 @@ export function assembleEvidenceLibraryRuntimePayload(input: {
       storagePublicBucket: input.storage.publicBucket,
       storageMaxPdfBytes: input.storage.maxPdfBytes,
       files: input.files,
+      turnstile: input.turnstile,
       allowedAiModels: input.allowedAiModels,
       aiModelMetadata: input.aiModelMetadata,
       aiModelCatalogReady: input.aiModelCatalogReady,

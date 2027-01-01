@@ -169,7 +169,7 @@ async function runtimeFetch(
       method,
       headers: {
         Authorization: `Bearer ${target.credential}`,
-        ...publicLibraryHeaders("application/json"),
+        ...(await publicLibraryHeaders("application/json")),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

@@ -210,6 +210,21 @@ describe("validateOwnerSection", () => {
     expect(moved.services.storage).toMatchObject({ publicBucket: "climate-public", r2: files });
   });
 
+  test("sends the Turnstile keys only to a community at an address the widget accepts, as its visitors could pass nowhere else", () => {
+    const turnstile = (baseUrl: string, domains = ["openscholar.ai", "ju.edu.et"]) =>
+      (assembleEvidenceLibraryConfiguration({
+        sections: { ...ownerSections, identity: { ...ownerSections.identity, baseUrl } },
+        managed: { ...managedConfiguration, turnstile: { siteKey: "site-key", secretKey: "secret-key", domains } },
+        now: new Date("2026-08-24T19:00:00.000Z"),
+      }).services as unknown as { turnstile?: unknown }).turnstile;
+
+    const keys = { siteKey: "site-key", secretKey: "secret-key" };
+    expect(turnstile("https://aied.openscholar.ai")).toEqual(keys);
+    expect(turnstile("https://research-portal.ju.edu.et")).toEqual(keys);
+    expect(turnstile("https://evidence.example.org")).toBeUndefined();
+    expect(turnstile("https://notopenscholar.ai")).toBeUndefined();
+  });
+
   // Only the live deployment sets it: a test community must not announce itself to search engines.
   test("turns IndexNow on for a community only when the deployment says so", () => {
     const assemble = (indexNow?: boolean) =>
