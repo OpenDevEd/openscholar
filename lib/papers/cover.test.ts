@@ -16,11 +16,17 @@ describe("a community cover the server resizes", () => {
   // next/image refuses any other address (a 400, or a thrown error in development), so those stay plain pictures.
   it("is exactly one next.config.ts lets next/image fetch", () => {
     const allowed = (src: string) => COMMUNITY_FILE_PATTERNS.some((pattern) => matchRemotePattern(pattern, new URL(src)));
-    const files = COMMUNITY_FILE_PATTERNS[0]!.href.replace("**", "");
-    for (const src of [`${files}el-public-1/sources/W1:pdf/abc.jpg`, `${files}el-public-1/a.jpg?v=2`, `${files}a.jpg#top`, "https://evil.supabase.co/storage/v1/object/public/a.jpg", "https://example.org/cover.jpg", `${files.replace("https", "http")}a.jpg`]) {
-      expect(resizable(src), src).toBe(allowed(src));
+    for (const pattern of COMMUNITY_FILE_PATTERNS) {
+      const files = pattern.href.replace("**", "");
+      for (const src of [`${files}el-public-1/sources/W1:pdf/abc.jpg`, `${files}el-public-1/a.jpg?v=2`, `${files}a.jpg#top`, `${files.replace("https", "http")}a.jpg`]) {
+        expect(resizable(src), src).toBe(allowed(src));
+      }
+      expect(resizable(`${files}el-public-1/sources/W1:pdf/abc.jpg`)).toBe(true);
     }
-    expect(resizable(`${files}el-public-1/sources/W1:pdf/abc.jpg`)).toBe(true);
+    for (const src of ["https://evil.supabase.co/storage/v1/object/public/a.jpg", "https://files.openscholar.ai.example.org/a.jpg", "https://example.org/cover.jpg"]) {
+      expect(resizable(src), src).toBe(false);
+      expect(allowed(src), src).toBe(false);
+    }
   });
 });
 

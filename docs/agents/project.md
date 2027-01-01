@@ -163,6 +163,12 @@ development Convex service.
   or taken down only where Convex sets `EL_INDEXNOW=true`: prod. Never set it on
   shared dev or e2e, whose communities must not announce themselves. A community
   takes the setting at its next activation.
+- Communities keep their files in two shared R2 buckets once Convex sets the six
+  `EL_FILES_*` settings, each community taking them at its next activation. One
+  on a release from before R2 refuses its configuration, so set them only when
+  every community of that deployment is past it. Never take them out again
+  without reading "Move a library's files from Supabase to R2" in new-el's
+  `docs/evidence-library-operations.md`.
 - A community can use an address whose DNS we don't hold, when another proxy
   forwards it to the community's platform address with `X-Origin-Secret` and
   `X-Public-Host`. Convex's `EL_PROXIED_ADDRESSES`, JSON of host to secret,

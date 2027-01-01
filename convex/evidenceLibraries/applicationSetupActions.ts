@@ -23,6 +23,7 @@ import {
   optionalPlatformBrandAssets,
   communitiesAnnounceToIndexNow,
   optionalPlatformEmbeddingKey,
+  optionalPlatformFileStore,
   optionalPlatformMailService,
   optionalRuntimeEnvironment,
   requirePositiveRuntimeInteger,
@@ -176,6 +177,7 @@ export const runApplicationSetup = internalAction({
         zoteroTranslationUrl: optionalRuntimeEnvironment(
           "EL_ZOTERO_TRANSLATION_URL",
         ),
+        files: optionalPlatformFileStore(invalidData),
         mail: optionalPlatformMailService(invalidData),
         brand: optionalPlatformBrandAssets(invalidData),
         embeddingApiKey: optionalPlatformEmbeddingKey(),

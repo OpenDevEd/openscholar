@@ -7,6 +7,7 @@ import {
 } from "../../lib/evidence-libraries/configuration/ai";
 import type {
   PlatformBrandAssets,
+  PlatformFileStore,
   PlatformMailService,
 } from "../../lib/evidence-libraries/configuration/assembly";
 
@@ -64,6 +65,33 @@ export function requireRuntimeHttpsOrigin(
     throw createError(`${name} must be a valid HTTPS origin`);
   }
   return url.origin;
+}
+
+/**
+ * The R2 buckets communities keep their files in. Undefined when none of the settings is there, and the files then
+ * stay in the storage `EL_STORAGE_URL` names alone. A community on a release from before R2 refuses a configuration
+ * that names them, so they are set only once every community is past it.
+ */
+export function optionalPlatformFileStore(
+  createError: ErrorFactory,
+): PlatformFileStore | undefined {
+  const names = [
+    "EL_FILES_ENDPOINT",
+    "EL_FILES_ACCESS_KEY_ID",
+    "EL_FILES_SECRET_ACCESS_KEY",
+    "EL_FILES_PUBLIC_BUCKET",
+    "EL_FILES_PRIVATE_BUCKET",
+    "EL_FILES_URL",
+  ] as const;
+  if (!names.some(optionalRuntimeEnvironment)) return undefined;
+  return {
+    endpoint: requireRuntimeHttpsOrigin("EL_FILES_ENDPOINT", createError),
+    accessKeyId: requireRuntimeEnvironment("EL_FILES_ACCESS_KEY_ID", createError),
+    secretAccessKey: requireRuntimeEnvironment("EL_FILES_SECRET_ACCESS_KEY", createError),
+    publicBucket: requireRuntimeEnvironment("EL_FILES_PUBLIC_BUCKET", createError),
+    privateBucket: requireRuntimeEnvironment("EL_FILES_PRIVATE_BUCKET", createError),
+    publicUrl: requireRuntimeHttpsOrigin("EL_FILES_URL", createError),
+  };
 }
 
 const MAIL_SECURITY = ["tls", "starttls", "none"] as const;

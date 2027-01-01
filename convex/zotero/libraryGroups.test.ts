@@ -291,6 +291,7 @@ describe("Evidence Library Zotero groups", () => {
       },
       zoteroGroups: prepared,
       zoteroTranslationUrl: undefined,
+      files: undefined,
       mail: undefined,
       brand: undefined,
       embeddingApiKey: undefined,
