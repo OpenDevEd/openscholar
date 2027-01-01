@@ -26,7 +26,12 @@ const nextConfig: NextConfig = {
     // CI type-checks once in its unit job, so its e2e build skips the check.
     ignoreBuildErrors: process.env.NEXT_BUILD_SKIP_VERIFIED_TYPES === "1",
   },
+  // What a server process keeps of the reads and pages it answered last, in bytes. Each process has its own.
+  cacheMaxMemorySize: 128 * 1024 * 1024,
   experimental: {
+    // Kept in memory alone. On disk Next writes a file for every paper a crawler opens and never deletes one: 8 million
+    // in the two weeks to 1 January 2027, which then held up every container's removal on the server for an hour.
+    isrFlushToDisk: false,
     testProxy: process.env.PLAYWRIGHT_TEST_PROXY === "1",
     optimizePackageImports: ["lucide-react"],
     turbopackFileSystemCacheForBuild: true,
