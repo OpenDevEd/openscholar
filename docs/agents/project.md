@@ -182,6 +182,14 @@ development Convex service by hand.
   every community of that deployment is past it. Never take them out again
   without reading "Move a library's files from Supabase to R2" in new-el's
   `docs/evidence-library-operations.md`.
+- A flooded community checks its visitors with Turnstile once Convex sets the
+  three `EL_TURNSTILE_*` settings, each community taking them at its next
+  activation. Set them only when every community of that deployment is on a
+  release that knows them. `EL_TURNSTILE_DOMAINS` repeats the addresses the
+  widget in Cloudflare accepts, up to ten. A community at any other address is
+  never checked, so add a new community's own domain to both.
+  The app server needs `EL_TURNSTILE_SECRET_KEY` as well: Openscholar's own
+  reads of a community (`publicLibraryHeaders`) prove themselves with it.
 - A community can use an address whose DNS we don't hold, when another proxy
   forwards it to the community's platform address with `X-Origin-Secret` and
   `X-Public-Host`. Convex's `EL_PROXIED_ADDRESSES`, JSON of host to secret,
