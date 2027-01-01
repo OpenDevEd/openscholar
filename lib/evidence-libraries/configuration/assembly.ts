@@ -37,6 +37,8 @@ export type ManagedEvidenceLibraryConfiguration = {
   storagePrivateBucket: string;
   storagePublicBucket: string;
   storageMaxPdfBytes: number;
+  // The R2 buckets every community's files are moving to. Undefined until they are set up.
+  files?: PlatformFileStore;
   // OpenScholar model ids from the OpenRouter-backed models table.
   allowedAiModels: readonly string[];
   aiModelMetadata: Record<string, { name: string; company: string }>;
@@ -62,6 +64,17 @@ export type ManagedEvidenceLibraryConfiguration = {
 };
 
 export type TeamMember = { id: string; name: string; photo?: string };
+
+/** The R2 buckets every community shares, each keeping its files in folders named after its own two storage buckets. */
+export type PlatformFileStore = {
+  endpoint: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  publicBucket: string;
+  privateBucket: string;
+  /** The address `publicBucket` is read at. */
+  publicUrl: string;
+};
 
 export type PlatformBrandAssets = {
   /** The OpenScholar logo for light mode. */
@@ -369,6 +382,8 @@ export function assembleEvidenceLibraryConfiguration({
           privateBucket: managed.storagePrivateBucket,
           publicBucket: managed.storagePublicBucket,
           maxPdfBytes: managed.storageMaxPdfBytes,
+          // Said only once set: a community on a release from before R2 refuses the key.
+          ...(managed.files ? { r2: managed.files } : {}),
         },
         zotero: managed.zoteroTranslationUrl
           ? { translationUrl: managed.zoteroTranslationUrl }

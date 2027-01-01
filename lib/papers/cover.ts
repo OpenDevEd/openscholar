@@ -25,7 +25,7 @@ export const REPORT_COVER = { kind: "report", ink: COVER_INKS[0] } as const;
  * Where communities keep the pictures of their PDFs' first pages, as new-el's own next.config.mjs allows them: Openscholar's
  * server resizes a cover from there to the size the page shows it at (next.config.ts).
  */
-const COMMUNITY_FILES = ["tlxvwvgyaanqlmuyoguz", "ocivvlhqiwtxvnycqnia"].map((project) => `https://${project}.supabase.co/storage/v1/object/public/`);
+const COMMUNITY_FILES = ["https://files.openscholar.ai/", ...["tlxvwvgyaanqlmuyoguz", "ocivvlhqiwtxvnycqnia"].map((project) => `https://${project}.supabase.co/storage/v1/object/public/`)];
 
 /** The `images.remotePatterns` next.config.ts gives: a pattern made from a URL allows no query. */
 export const COMMUNITY_FILE_PATTERNS = COMMUNITY_FILES.map((files) => new URL(`${files}**`));
