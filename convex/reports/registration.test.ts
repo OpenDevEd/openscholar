@@ -655,6 +655,8 @@ describe("registering a live report", () => {
       return new Response(JSON.stringify({ access: { files: "public" } }), { headers: { "Content-Type": "application/json" } });
     });
     const at = new Date("2026-12-02T10:00:00Z");
+    // The 30 days Zenodo lets files change for are counted from here, whatever day the test runs on.
+    vi.setSystemTime(at);
     const archived = { latestRecordId: "700001", parentId: "700000", publishedAt: at, versionDoi: "10.5072/zenodo.700001", conceptDoi: "10.5072/zenodo.700000", links: {} };
     const sent: Array<{ key: string; filename: string; size?: number; body: string }> = [];
     const created = vi.spyOn(ZenodoApiClient.prototype, "prepareCreateRecord").mockImplementation(async (input) => {
