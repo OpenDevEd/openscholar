@@ -7,7 +7,7 @@
 // 0.23 s with 4 to 6 requests in flight and 0.90 s with 14 or more. Node's cluster gives each connection to the next
 // process in turn.
 //
-// What the processes share is on disk or in Convex: the build, Next's cache folder, and the request limits
+// What the processes share is on disk or in Convex: the build, resized pictures, and the request limits
 // (lib/openalex/spend-requests.ts). Each keeps its own memory of what it read last, which only repeats a read.
 
 import cluster from "node:cluster";
