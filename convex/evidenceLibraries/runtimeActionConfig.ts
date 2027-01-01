@@ -8,6 +8,7 @@ import {
 import type {
   PlatformBrandAssets,
   PlatformFileStore,
+  PlatformTurnstile,
   PlatformMailService,
 } from "../../lib/evidence-libraries/configuration/assembly";
 
@@ -91,6 +92,30 @@ export function optionalPlatformFileStore(
     publicBucket: requireRuntimeEnvironment("EL_FILES_PUBLIC_BUCKET", createError),
     privateBucket: requireRuntimeEnvironment("EL_FILES_PRIVATE_BUCKET", createError),
     publicUrl: requireRuntimeHttpsOrigin("EL_FILES_URL", createError),
+  };
+}
+
+/**
+ * The Turnstile widget that checks visitors while a community is flooded. Undefined when none of the settings is
+ * there. `EL_TURNSTILE_DOMAINS` repeats the addresses the widget accepts, separated by commas. Set them only once
+ * every community is on a release that knows the field: an older one refuses its configuration.
+ */
+export function optionalPlatformTurnstile(
+  createError: ErrorFactory,
+): PlatformTurnstile | undefined {
+  const names = [
+    "EL_TURNSTILE_SITE_KEY",
+    "EL_TURNSTILE_SECRET_KEY",
+    "EL_TURNSTILE_DOMAINS",
+  ] as const;
+  if (!names.some(optionalRuntimeEnvironment)) return undefined;
+  return {
+    siteKey: requireRuntimeEnvironment("EL_TURNSTILE_SITE_KEY", createError),
+    secretKey: requireRuntimeEnvironment("EL_TURNSTILE_SECRET_KEY", createError),
+    domains: requireRuntimeEnvironment("EL_TURNSTILE_DOMAINS", createError)
+      .split(",")
+      .map((domain) => domain.trim().toLowerCase())
+      .filter(Boolean),
   };
 }
 

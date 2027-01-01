@@ -39,6 +39,8 @@ export type ManagedEvidenceLibraryConfiguration = {
   storageMaxPdfBytes: number;
   // The R2 buckets every community's files are moving to. Undefined until they are set up.
   files?: PlatformFileStore;
+  // The Turnstile widget that checks visitors while a community is flooded.
+  turnstile?: PlatformTurnstile;
   // OpenScholar model ids from the OpenRouter-backed models table.
   allowedAiModels: readonly string[];
   aiModelMetadata: Record<string, { name: string; company: string }>;
@@ -75,6 +77,28 @@ export type PlatformFileStore = {
   /** The address `publicBucket` is read at. */
   publicUrl: string;
 };
+
+/** The Turnstile widget communities share, and the addresses it accepts, each with its subdomains. */
+export type PlatformTurnstile = {
+  siteKey: string;
+  secretKey: string;
+  domains: readonly string[];
+};
+
+/**
+ * The widget's keys for a community at an address it accepts. Any other gets none: its visitors could never pass the
+ * check, and a flood would shut everyone out.
+ */
+function turnstileFor(turnstile: PlatformTurnstile | undefined, baseUrl: unknown) {
+  if (!turnstile || typeof baseUrl !== "string") return undefined;
+  const host = URL.parse(baseUrl)?.hostname;
+  const accepted = turnstile.domains.some(
+    (domain) => host === domain || host?.endsWith(`.${domain}`),
+  );
+  return accepted
+    ? { siteKey: turnstile.siteKey, secretKey: turnstile.secretKey }
+    : undefined;
+}
 
 export type PlatformBrandAssets = {
   /** The OpenScholar logo for light mode. */
@@ -354,6 +378,7 @@ export function assembleEvidenceLibraryConfiguration({
   const ownerIdentity = isObject(owner.identity) ? owner.identity : {};
   const brand = fillBrandAssets(ownerIdentity.assets, managed.brand);
   const identity = { ...ownerIdentity, assets: brand.assets };
+  const turnstile = turnstileFor(managed.turnstile, ownerIdentity.baseUrl);
   const withDefaults = applyGeneratedDefaults(
     schema as JsonSchemaNode,
     {
@@ -391,6 +416,8 @@ export function assembleEvidenceLibraryConfiguration({
         ...(managed.openAlexApiKey
           ? { openAlex: { apiKey: managed.openAlexApiKey } }
           : {}),
+        // Said only once set, like r2: a community on an older release refuses the key.
+        ...(turnstile ? { turnstile } : {}),
         publication: managed.publication ?? {},
       },
       authentication: {

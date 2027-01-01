@@ -631,6 +631,7 @@ describe("the OpenRouter key", () => {
         embeddingApiKey: EMBEDDING_KEY as string | undefined,
         zoteroTranslationUrl: undefined,
         files: undefined,
+        turnstile: undefined,
         mail: undefined,
         brand: undefined,
         openAlexApiKey: undefined,

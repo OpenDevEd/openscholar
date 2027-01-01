@@ -14,7 +14,7 @@ export type PublicationCard = z.infer<typeof cardSchema>;
 export async function fetchPublicationCard(libraryId: string, itemKey: string, baseUrl: string): Promise<PublicationCard | null> {
   const url = new URL(`/api/item/${encodeURIComponent(itemKey)}`, baseUrl);
   url.searchParams.set("view", "card");
-  const response = await fetch(url, {cache: "no-store", headers: publicLibraryHeaders("application/json"), signal: AbortSignal.timeout(10000)});
+  const response = await fetch(url, {cache: "no-store", headers: await publicLibraryHeaders("application/json"), signal: AbortSignal.timeout(10000)});
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Publication metadata unavailable for ${libraryId}/${itemKey}: ${response.status}`);
   const body = await response.json();
@@ -42,7 +42,7 @@ const attachmentsSchema = z.object({
  * its download route (which counts it), one it only links to at its own address. Null when the record has no PDF.
  */
 export async function fetchPublicationPdf(libraryId: string, itemKey: string, baseUrl: string): Promise<{ url: string; cover: string | null } | null> {
-  const response = await fetch(new URL(`/api/item/${encodeURIComponent(itemKey)}`, baseUrl), {cache: "no-store", headers: publicLibraryHeaders("application/json"), signal: AbortSignal.timeout(10000)});
+  const response = await fetch(new URL(`/api/item/${encodeURIComponent(itemKey)}`, baseUrl), {cache: "no-store", headers: await publicLibraryHeaders("application/json"), signal: AbortSignal.timeout(10000)});
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Publication PDF unavailable for ${libraryId}/${itemKey}: ${response.status}`);
   const pdfs = (attachmentsSchema.parse((await response.json()).item).attachmentsData ?? []).filter((attachment) => attachment.contentType === "application/pdf");

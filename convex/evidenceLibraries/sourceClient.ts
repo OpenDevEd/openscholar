@@ -39,7 +39,7 @@ async function call<T>(fetchImpl: typeof fetch, target: LibraryTarget, path: str
   try {
     response = await fetchImpl(url.toString(), {
       method,
-      headers: { Authorization: `Bearer ${target.credential}`, "OpenScholar-Contract": LIBRARY_CONTRACT, ...publicLibraryHeaders("application/json"), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      headers: { Authorization: `Bearer ${target.credential}`, "OpenScholar-Contract": LIBRARY_CONTRACT, ...(await publicLibraryHeaders("application/json")), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(timeoutMs),
     });

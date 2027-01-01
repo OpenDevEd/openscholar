@@ -31,7 +31,7 @@ export const { browser: send, delegated: sendForAccess } = sessionAction({
     try {
       const response = await fetch(new URL("/api/v1/openscholar/digests", target.targetBaseUrl), {
         method: "POST",
-        headers: {Authorization: `Bearer ${decrypt(target.encryptedMachineCredential, key)}`, ...publicLibraryHeaders("application/json")},
+        headers: {Authorization: `Bearer ${decrypt(target.encryptedMachineCredential, key)}`, ...(await publicLibraryHeaders("application/json"))},
         signal: AbortSignal.timeout(30_000),
         redirect: "error",
       });
