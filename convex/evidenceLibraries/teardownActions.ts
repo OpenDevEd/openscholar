@@ -16,6 +16,8 @@ import {
   StorageSetupError,
 } from "./storageSetupClient";
 import { deleteLibraryUploads } from "./uploadsClient";
+import { deleteLibraryFiles } from "./fileStoreClient";
+import { optionalPlatformFileStore } from "./runtimeActionConfig";
 import {
   deleteLibraryVolume,
   isRetryableVolumeDeletionError,
@@ -185,6 +187,14 @@ export const runDevelopmentTeardown = internalAction({
           { ...args, attemptToken },
         );
         return { status: "pending" as const };
+      }
+      const files = optionalPlatformFileStore((message) => new StorageSetupError("INVALID_STORAGE_CONFIG", message));
+      if (files) {
+        await deleteLibraryFiles({
+          files,
+          libraryId: args.libraryId,
+          onBatch: () => holdTeardown(ctx, args.operationId, attemptToken),
+        });
       }
       stage = "database";
       await ctx.runMutation(

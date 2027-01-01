@@ -2,7 +2,7 @@
   "formatVersion": 3,
   "source": {
     "repository": "https://github.com/OpenDevEd/evidence-community",
-    "commit": "ba9e0ddc4a901e77b3d9812fe5b47fb981e7499b"
+    "commit": "6e24d767e4f18092f19fc4aa5a1c75e2cf7d7860"
   },
   "contract": {
     "schemaVersion": 1,
@@ -12,28 +12,28 @@
   "artifacts": {
     "schema": {
       "path": "generated/library-config.schema.json",
-      "bytes": 207958,
-      "sha256": "4624daec0ae46b3f668d631460b3642aa5c824b74cd38d6496c465788bb4517f"
+      "bytes": 209147,
+      "sha256": "45b5f8d21b9a9bb170d19d87b1a069feab7bca6ea04fda54995f73986ba239b6"
     },
     "catalogs": {
       "path": "generated/library-config.catalogs.json",
-      "bytes": 144644,
-      "sha256": "5414ae8b7a9f36e05a8472163e6394212195dbcff2705dcb57ecc38e3f95a4ed"
+      "bytes": 144724,
+      "sha256": "dfed04429d1d0da58aa5f1b024f0e51a2ca6ad3eba0e6376905b88b59983d9ea"
     },
     "validator": {
       "path": "generated/library-config.validator.cjs",
-      "bytes": 4348787,
-      "sha256": "f87315071cbb48af6fd033d736a78e0f4a2cde5536d9b6bb8fbb074d4f46ca5a"
+      "bytes": 4373058,
+      "sha256": "1dfca89960e3b8f49d8f705402967ef8563caf9d0cc677f4c80f8636f232db5c"
     },
     "clientSchema": {
       "path": "generated/library-config.client.schema.json",
-      "bytes": 39333,
-      "sha256": "c4c09430753489275f68989a43b298a20a76d3a40479450c6805a2e0eabdeaaf"
+      "bytes": 40023,
+      "sha256": "be5656691752b89c6797373228b070cecadfff3019dc2d7603f31451c1a2b2a7"
     },
     "clientCatalogs": {
       "path": "generated/library-config.client.catalogs.json",
-      "bytes": 8026,
-      "sha256": "caf2d9e95b88908e68070f64e379fc64d3fda82f4ff2ede00e91c40c90448fc5"
+      "bytes": 8098,
+      "sha256": "17cc2dfd2ccdd546e3f41bd6c9a662d231aff27029e82f7d9f46d44040f9486d"
     },
     "icons": {
       "path": "public/library-icons",

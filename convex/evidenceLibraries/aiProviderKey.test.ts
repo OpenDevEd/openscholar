@@ -630,6 +630,7 @@ describe("the OpenRouter key", () => {
         aiProviderKey: aiProviderKey ?? undefined,
         embeddingApiKey: EMBEDDING_KEY as string | undefined,
         zoteroTranslationUrl: undefined,
+        files: undefined,
         mail: undefined,
         brand: undefined,
         openAlexApiKey: undefined,

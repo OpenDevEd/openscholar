@@ -199,6 +199,17 @@ describe("validateOwnerSection", () => {
     expect(services.publication.zenodo).not.toHaveProperty("defaultFileAccess");
   });
 
+  test("names the R2 buckets only once they are set, as a community on an older release refuses them", () => {
+    const files = { endpoint: "https://account.r2.example.test", accessKeyId: "files-key", secretAccessKey: "files-secret", publicBucket: "community-files", privateBucket: "community-private", publicUrl: "https://files.example.test" };
+    const assemble = (managed: Partial<Parameters<typeof assembleEvidenceLibraryConfiguration>[0]["managed"]>) =>
+      assembleEvidenceLibraryConfiguration({ sections: ownerSections, managed: { ...managedConfiguration, ...managed }, now: new Date("2026-08-24T19:00:00.000Z") });
+
+    expect(assemble({}).services.storage).not.toHaveProperty("r2");
+    const moved = assemble({ files });
+    expect(validateLibraryConfigStructure(moved)).toEqual({ valid: true, issues: [] });
+    expect(moved.services.storage).toMatchObject({ publicBucket: "climate-public", r2: files });
+  });
+
   // Only the live deployment sets it: a test community must not announce itself to search engines.
   test("turns IndexNow on for a community only when the deployment says so", () => {
     const assemble = (indexNow?: boolean) =>
