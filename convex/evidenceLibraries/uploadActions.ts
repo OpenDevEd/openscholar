@@ -9,13 +9,9 @@ import {
   checkEvidenceLibraryUploadContent,
   parseOwnedEvidenceLibraryUploadUrl,
 } from "../../lib/evidence-libraries/configuration/uploads";
-import { requireRuntimeEnvironment } from "./runtimeActionConfig";
+import { requirePlatformFileStore } from "./runtimeActionConfig";
 import { StorageSetupError } from "./storageSetupClient";
-import {
-  deleteLibraryUpload,
-  ensureUploadBucket as ensurePlatformUploadBucket,
-  storeLibraryUpload,
-} from "./uploadsClient";
+import { deleteLibraryUpload, storeLibraryUpload } from "./fileStoreClient";
 import { refuseApps } from "../lib/auth";
 import { PHOTO_SOURCE_BYTES } from "../../lib/files/limits";
 import { PHOTO_QUALITY, PHOTO_SIZE, squareCrop } from "../../lib/evidence-libraries/configuration/home-people";
@@ -47,13 +43,7 @@ type UploadResult =
   | { kind: "file"; bytes: number; contentType: string; name: string; url: string }
   | { kind: "text"; bytes: number; name: string; text: string };
 
-function storageConfig() {
-  const invalid = (message: string) => createError("INVALID_DATA", message);
-  return {
-    storageUrl: requireRuntimeEnvironment("EL_STORAGE_URL", invalid),
-    serviceRoleKey: requireRuntimeEnvironment("EL_STORAGE_SERVICE_KEY", invalid),
-  };
-}
+const fileStore = () => requirePlatformFileStore((message) => createError("INVALID_DATA", message));
 
 function rejectUpload(
   reason: "type" | "size",
@@ -72,7 +62,7 @@ function rejectUpload(
 
 /**
  * Step two of an owner upload. Reads the temporary Convex file, checks it,
- * stores images in the platform bucket, and returns legal text as text.
+ * stores images in the communities' file store, and returns legal text as text.
  *
  * The owner check runs first, on its own. A refused caller must not cause any
  * write, so the temporary file is only cleaned up once the caller is allowed
@@ -121,7 +111,7 @@ export const upload = action({
 
     try {
       const stored = await storeLibraryUpload({
-        ...storageConfig(),
+        files: fileStore(),
         libraryId: args.libraryId,
         kind: args.kind,
         extension: check.extension,
@@ -155,9 +145,9 @@ export const remove = action({
     await ctx.runQuery(internal.evidenceLibraries.uploads.requireUploadOwner, {
       libraryId: args.libraryId,
     });
-    const config = storageConfig();
+    const files = fileStore();
     const key = parseOwnedEvidenceLibraryUploadUrl({
-      storageOrigin: config.storageUrl,
+      publicUrl: files.publicUrl,
       libraryId: args.libraryId,
       url: args.url,
     });
@@ -165,7 +155,7 @@ export const remove = action({
       throw createError("FORBIDDEN", "This file does not belong to the community");
     }
     try {
-      await deleteLibraryUpload({ ...config, key });
+      await deleteLibraryUpload({ files, key });
     } catch (error) {
       if (error instanceof StorageSetupError) {
         throw createError("INVALID_DATA", "The file could not be removed", {
@@ -217,7 +207,7 @@ export const keep = internalAction({
     const check = checkEvidenceLibraryUploadContent({ kind, name: placed === "photo" ? "photo.webp" : name.trim(), content });
     if (!check.ok) rejectUpload(check.reason, kind);
     try {
-      return (await storeLibraryUpload({ ...storageConfig(), libraryId, kind, extension: check.extension, contentType: check.contentType, bytes: content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer })).url;
+      return (await storeLibraryUpload({ files: fileStore(), libraryId, kind, extension: check.extension, contentType: check.contentType, bytes: content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer })).url;
     } catch (error) {
       if (error instanceof StorageSetupError) throw createError("INVALID_DATA", "The file could not be stored", { storageCode: error.code });
       throw error;
@@ -230,33 +220,11 @@ export const dropStale = internalAction({
   args: { libraryId: v.id("evidenceLibraries"), urls: v.array(v.string()) },
   returns: v.null(),
   handler: async (_ctx, { libraryId, urls }) => {
-    const config = storageConfig();
+    const files = fileStore();
     for (const url of urls) {
-      const key = parseOwnedEvidenceLibraryUploadUrl({ storageOrigin: config.storageUrl, libraryId, url });
-      if (key) await deleteLibraryUpload({ ...config, key }).catch((error) => console.error(JSON.stringify({ event: "community-file-not-deleted", libraryId, error: String(error).slice(0, 200) })));
+      const key = parseOwnedEvidenceLibraryUploadUrl({ publicUrl: files.publicUrl, libraryId, url });
+      if (key) await deleteLibraryUpload({ files, key }).catch((error) => console.error(JSON.stringify({ event: "community-file-not-deleted", libraryId, error: String(error).slice(0, 200) })));
     }
     return null;
-  },
-});
-
-/**
- * Development-only admin step: create the public platform bucket once.
- * Run from the dashboard or `npx convex run`.
- */
-export const ensureUploadBucket = internalAction({
-  args: {},
-  returns: v.union(
-    v.literal("created"),
-    v.literal("matched"),
-    v.literal("updated"),
-  ),
-  handler: async () => {
-    if (process.env.EL_COOLIFY_ENVIRONMENT !== "development") {
-      throw createError(
-        "FORBIDDEN",
-        "The upload bucket is only created from a development deployment",
-      );
-    }
-    return await ensurePlatformUploadBucket(storageConfig());
   },
 });
