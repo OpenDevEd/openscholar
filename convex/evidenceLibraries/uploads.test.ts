@@ -2,10 +2,11 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import schema from "../schema";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { organizationWorkspaceOf } from "../workspaces/personal";
 import { grantPlanFeaturesForTest } from "../billing/billing.test-support";
 import { EVIDENCE_LIBRARIES_FEATURE } from "../../lib/billing/plans";
+import { EVIDENCE_LIBRARY_CONFIG_PROVENANCE } from "../../lib/evidence-libraries/configuration/contract";
 import { FILE_STORE, stubFileStore } from "../../tests/helpers/file-store";
 
 const modules = import.meta.glob("/convex/**/*.ts");
@@ -266,5 +267,26 @@ describe("Evidence Library uploads", () => {
       ),
     ).toMatchObject({ code: "FORBIDDEN" });
     expect(store.has(held(otherKey))).toBe(true);
+  });
+
+  it("keeps a replaced file while a published version names it, and deletes one only drafts used", async () => {
+    const { caller, libraryId, t } = await seedLibrary("org:admin");
+    const key = (name: string) => `openscholar/evidence-libraries/${libraryId}/${name}`;
+    const held = (name: string) => `${FILE_STORE.publicBucket}/${key(name)}`;
+    const address = (name: string) => `${FILE_STORE.publicUrl}/${key(name)}`;
+    const names = { live: "image-aaaaaaaa.png", earlier: "image-bbbbbbbb.png", drafted: "image-cccccccc.png", dropped: "image-dddddddd.png" };
+    const store = stubFileStore(Object.values(names).map(held));
+    await t.run(async (ctx) => {
+      // The earlier version was published while files were in Supabase, and still has that address.
+      for (const [revision, logo] of [[1, `https://project.supabase.co/storage/v1/object/public/openscholar/${key(names.earlier)}`], [2, address(names.live)]] as const) {
+        const revisionId = await ctx.db.insert("evidenceLibraryConfigRevisions", { libraryId, ownerConfigurationVersion: 1, revisionKey: `r${revision}`, revisionNumber: revision, basedOnRevisionId: null, rollbackOfRevisionId: null, contractProvenance: EVIDENCE_LIBRARY_CONFIG_PROVENANCE, createdByClerkUserId: "user_uploads", createdAt: revision });
+        await ctx.db.insert("evidenceLibraryConfigSections", { kind: "revision", libraryId, revisionId, sectionKey: "identity", payload: { assets: { logoLight: logo } }, payloadByteLength: 1, contractProvenance: EVIDENCE_LIBRARY_CONFIG_PROVENANCE, createdByClerkUserId: "user_uploads", createdAt: revision });
+      }
+    });
+
+    for (const name of [names.live, names.earlier, names.drafted]) await caller.action(api.evidenceLibraries.uploadActions.remove, { libraryId, url: address(name) });
+    await t.action(internal.evidenceLibraries.uploadActions.dropStale, { libraryId, urls: [names.live, names.earlier, names.dropped].map(address) });
+
+    expect([...store.keys()]).toEqual([held(names.live), held(names.earlier)]);
   });
 });

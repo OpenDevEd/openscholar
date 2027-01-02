@@ -4,8 +4,8 @@
  * Two platform calls (plan 03, `convex/evidenceLibraries/uploads.ts` and
  * `uploadActions.ts`): get a temporary upload URL, POST the file to it, then
  * run the `upload` action that checks the file, stores it in the platform
- * bucket and returns its public URL. Replaced files are deleted by the page
- * after a successful Save (`staleUploads` in rules.ts).
+ * bucket and returns its public URL. The page asks for replaced files to be
+ * deleted after a successful Save (`staleUploads` in rules.ts).
  */
 
 import { ConvexError } from "convex/values";
