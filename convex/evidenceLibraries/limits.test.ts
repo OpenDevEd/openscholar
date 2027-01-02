@@ -167,7 +167,7 @@ describe("Evidence Library limits", () => {
     await insertMany(fixture.t, "evidenceLibraryCredentials", Array.from({ length: room - stored }, (_, i) => ({ libraryId, credentialKey: `sources.filler.${i}`, encryptedValue: "x", validationState: "untested", createdByClerkUserId: "owner", updatedByClerkUserId: "owner", createdAt: 1, updatedAt: 1 })));
     await expect(fixture.t.run((ctx) => assertCredentialRoom(ctx, libraryId))).rejects.toThrow(/up to 480 credentials/);
     // The library's own setup still stores what it needs.
-    await expect(fixture.t.run((ctx) => writeEvidenceLibraryCredentialRecord(ctx as never, { libraryId, concretePath: "/services/storage/serviceRoleKey", encryptedValue: "x", clerkUserId: "owner", validationState: "valid" }))).resolves.toBeDefined();
+    await expect(fixture.t.run((ctx) => writeEvidenceLibraryCredentialRecord(ctx as never, { libraryId, concretePath: "/services/search/key", encryptedValue: "x", clerkUserId: "owner", validationState: "valid" }))).resolves.toBeDefined();
 
     await insertMany(fixture.t, "featureFlags", Array.from({ length: MAX_FEATURE_FLAGS }, (_, i) => ({ key: `filler.${i}`, enabled: false, updatedAt: 1 })));
     await expect(fixture.t.mutation(internal.featureFlags.internal.upsert, { key: "one.more", enabled: true })).rejects.toThrow(/already 200 feature flags/);

@@ -10,8 +10,9 @@ import {
   settleScheduledWork,
   TEST_RUNTIME_IMAGE,
 } from "../../tests/helpers/evidence-library-setup-fixture";
+import { FILE_STORE, FILE_STORE_SETTINGS } from "../../tests/helpers/file-store";
 import { seedFeatureUser } from "../organizationFeatures.test-support";
-import { createLibraryStorageBucketNames } from "./storageSetupClient";
+import { createLibraryStorageBucketNames } from "./fileStoreClient";
 import { readTeardownStep } from "./teardownActions";
 
 // The pinned client opens a real socket, which a test cannot answer. The
@@ -168,8 +169,8 @@ function createWorld(world: World, tag = "openscholar-library-placeholder") {
 
   const fetchImpl = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input));
-      const method = (init?.method ?? "GET").toUpperCase();
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
 
       if (
@@ -226,31 +227,11 @@ function createWorld(world: World, tag = "openscholar-library-placeholder") {
         return Response.json({ status: statuses[url.pathname] ?? "unknown" });
       }
 
-      // A file store with nothing left in it, for the tests that ask for one.
-      // Only the three things taking a library apart really does are answered,
-      // so anything else shows up as a failure instead of passing quietly.
-      if (world.emptyFileStore && url.hostname === "storage.example.test") {
-        // Emptying a bucket: nothing to do.
-        if (method === "POST" && url.pathname.endsWith("/empty")) {
-          return Response.json({});
-        }
-        // Reading a bucket: already gone, so the step finishes rather than
-        // waiting for it.
-        if (
-          method === "GET" &&
-          url.pathname.startsWith("/storage/v1/bucket/")
-        ) {
-          return Response.json({ message: "not found" }, { status: 404 });
-        }
-        if (
-          method === "DELETE" &&
-          url.pathname.startsWith("/storage/v1/bucket/")
-        ) {
-          return Response.json({});
-        }
-        throw new Error(
-          `The file store was asked for something unexpected: ${method} ${url.pathname}`,
-        );
+      // A file store with nothing left in it, for the tests that ask for one. It answers only the listing a teardown
+      // starts with, so anything else shows up as a failure instead of passing quietly.
+      if (world.emptyFileStore && url.origin === FILE_STORE.endpoint) {
+        if (method === "GET" && url.searchParams.has("list-type")) return new Response("<ListBucketResult></ListBucketResult>");
+        throw new Error(`The file store was asked for something unexpected: ${method} ${url.pathname}`);
       }
 
       if (url.hostname === "coolify.example.test") {
@@ -703,8 +684,7 @@ describe("custom domains", () => {
     vi.stubEnv("EL_COOLIFY_ENVIRONMENT", "development");
     vi.stubEnv("EL_COOLIFY_PROJECT_UUID", "project-1");
     vi.stubEnv("EL_COOLIFY_SERVER_UUID", "server-1");
-    vi.stubEnv("EL_STORAGE_URL", "https://storage.example.test");
-    vi.stubEnv("EL_STORAGE_SERVICE_KEY", "storage-key");
+    for (const [name, value] of Object.entries(FILE_STORE_SETTINGS)) vi.stubEnv(name, value);
     vi.stubEnv("EL_DATABASE_PROVISIONER_URL", "https://database.example.test");
     vi.stubEnv("EL_DATABASE_PROVISIONER_TOKEN", "database-token");
     vi.stubEnv("EL_VOLUME_DELETER_URL", "https://volume-deleter.example.test");
@@ -3538,7 +3518,7 @@ describe("custom domains", () => {
       await ctx.db.delete(binding._id);
     });
     worldState.volumeInUse = false;
-    vi.stubEnv("EL_STORAGE_SERVICE_KEY", "");
+    vi.stubEnv("EL_FILES_SECRET_ACCESS_KEY", "");
 
     await expect(
       fixture.t.action(
@@ -3600,7 +3580,7 @@ describe("custom domains", () => {
   it.each([
     { missing: "EL_COOLIFY_TOKEN", step: "runtime" },
     { missing: "EL_VOLUME_DELETER_TOKEN", step: "runtime" },
-    { missing: "EL_STORAGE_SERVICE_KEY", step: "files" },
+    { missing: "EL_FILES_SECRET_ACCESS_KEY", step: "files" },
     { missing: "EL_DATABASE_PROVISIONER_TOKEN", step: "database" },
   ])(
     "says the deletion stopped at $step when it really stops there",

@@ -219,13 +219,11 @@ function provisionedRuntimeBindingFields(
     previousRuntime: binding.previousRuntime,
     searchHost: binding.searchHost,
     searchIndex: binding.searchIndex,
-    storageUrl: binding.storageUrl,
     storagePrivateBucket: binding.storagePrivateBucket,
     storagePublicBucket: binding.storagePublicBucket,
     storageMaxPdfBytes: binding.storageMaxPdfBytes,
     databaseCredentialId: binding.databaseCredentialId,
     searchCredentialId: binding.searchCredentialId,
-    storageCredentialId: binding.storageCredentialId,
     ...(binding.zoteroTranslationUrl === undefined
       ? {}
       : { zoteroTranslationUrl: binding.zoteroTranslationUrl }),

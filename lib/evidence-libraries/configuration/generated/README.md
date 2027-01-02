@@ -1,9 +1,9 @@
 # Generated Evidence Library configuration contract
 
 DO NOT EDIT these files by hand. Regenerate them with
-`node scripts/sync-evidence-library-config-contract.mjs --commit bb6b090e8dd85d073114f7f19bb7412ed4e59620`.
+`node scripts/sync-evidence-library-config-contract.mjs --commit a08eb74aeaf16315558b25d4977f0e2771e4dbeb`.
 
 - Repository: https://github.com/OpenDevEd/evidence-community
-- Artifact commit: `bb6b090e8dd85d073114f7f19bb7412ed4e59620`
+- Artifact commit: `a08eb74aeaf16315558b25d4977f0e2771e4dbeb`
 
 The validator is precompiled because Convex does not allow runtime code generation.

@@ -28,7 +28,6 @@ import {
   AUTHENTICATION_SECRET_PATH,
   DATABASE_URL_PATH,
   SEARCH_KEY_PATH,
-  STORAGE_SERVICE_KEY_PATH,
 } from "./runtimeCredentials";
 import { readLibraryZoteroGroupCredentials } from "../zotero/libraryGroups";
 import {
@@ -124,8 +123,6 @@ export const prepareApplicationSetup = internalMutation({
     encryptedMachineCredential: v.string(),
     databaseCredentialId: v.id("evidenceLibraryCredentials"),
     encryptedDatabaseUrl: v.string(),
-    storageCredentialId: v.id("evidenceLibraryCredentials"),
-    encryptedStorageServiceRoleKey: v.string(),
     storagePrivateBucket: v.string(),
     storagePublicBucket: v.string(),
     runtimeCommit: v.string(),
@@ -165,7 +162,6 @@ export const prepareApplicationSetup = internalMutation({
       existingAuthentication,
       existingMachine,
       databaseCredential,
-      storageCredential,
     ] = await Promise.all([
       ctx.db
         .query("evidenceLibraryCredentials")
@@ -199,20 +195,12 @@ export const prepareApplicationSetup = internalMutation({
             .eq("credentialKey", DATABASE_URL_PATH),
         )
         .unique(),
-      ctx.db
-        .query("evidenceLibraryCredentials")
-        .withIndex("by_libraryId_and_credentialKey", (query) =>
-          query
-            .eq("libraryId", args.libraryId)
-            .eq("credentialKey", STORAGE_SERVICE_KEY_PATH),
-        )
-        .unique(),
     ]);
 
-    if (!databaseCredential || !storageCredential) {
+    if (!databaseCredential) {
       throw createError(
         "INVALID_DATA",
-        "Evidence Community database and storage credentials are incomplete",
+        "Evidence Community database credential is incomplete",
       );
     }
     const storageReceipt = setup.setupOperation.setupReceipts?.storage;
@@ -330,8 +318,6 @@ export const prepareApplicationSetup = internalMutation({
       encryptedMachineCredential,
       databaseCredentialId: databaseCredential._id,
       encryptedDatabaseUrl: databaseCredential.encryptedValue,
-      storageCredentialId: storageCredential._id,
-      encryptedStorageServiceRoleKey: storageCredential.encryptedValue,
       storagePrivateBucket: storageReceipt.privateBucket,
       storagePublicBucket: storageReceipt.publicBucket,
       runtimeCommit,
@@ -368,14 +354,12 @@ export const completeApplicationSetup = internalMutation({
     coolifyConfigHash: v.string(),
     searchHost: v.string(),
     searchIndex: v.string(),
-    storageUrl: v.string(),
     storagePrivateBucket: v.string(),
     storagePublicBucket: v.string(),
     storageMaxPdfBytes: v.number(),
     zoteroTranslationUrl: v.optional(v.string()),
     databaseCredentialId: v.id("evidenceLibraryCredentials"),
     searchCredentialId: v.id("evidenceLibraryCredentials"),
-    storageCredentialId: v.id("evidenceLibraryCredentials"),
     aiProviderKey: libraryCredentialSourceValidator,
         publicationProviders: v.optional(libraryCredentialSourceValidator),
     openAlexApiKey: v.optional(libraryCredentialSourceValidator),
@@ -422,7 +406,6 @@ export const completeApplicationSetup = internalMutation({
       "searchIndex",
       args.searchIndex,
     );
-    const storageUrl = validateTargetBaseUrl(args.storageUrl);
     if (
       !Number.isSafeInteger(args.storageMaxPdfBytes) ||
       args.storageMaxPdfBytes <= 0
@@ -436,11 +419,10 @@ export const completeApplicationSetup = internalMutation({
       args.zoteroTranslationUrl === undefined
         ? undefined
         : validateTargetBaseUrl(args.zoteroTranslationUrl);
-    const [databaseCredential, searchCredential, storageCredential, occupied] =
+    const [databaseCredential, searchCredential, occupied] =
       await Promise.all([
         ctx.db.get(args.databaseCredentialId),
         ctx.db.get(args.searchCredentialId),
-        ctx.db.get(args.storageCredentialId),
         ctx.db
           .query("evidenceLibraryRuntimeBindings")
           .withIndex("by_targetRuntimeId", (query) =>
@@ -451,7 +433,6 @@ export const completeApplicationSetup = internalMutation({
     for (const [name, credential, key] of [
       ["database", databaseCredential, DATABASE_URL_PATH],
       ["search", searchCredential, SEARCH_KEY_PATH],
-      ["storage", storageCredential, STORAGE_SERVICE_KEY_PATH],
     ] as const) {
       if (
         !credential ||
@@ -509,14 +490,12 @@ export const completeApplicationSetup = internalMutation({
       runtimeImage: requireRuntimeImage(args.runtimeImage),
       searchHost,
       searchIndex,
-      storageUrl,
       storagePrivateBucket: args.storagePrivateBucket,
       storagePublicBucket: args.storagePublicBucket,
       storageMaxPdfBytes: args.storageMaxPdfBytes,
       ...(zoteroTranslationUrl === undefined ? {} : { zoteroTranslationUrl }),
       databaseCredentialId: args.databaseCredentialId,
       searchCredentialId: args.searchCredentialId,
-      storageCredentialId: args.storageCredentialId,
       state: "pending",
       createdAt: setup.runtimeBinding.createdAt,
       updatedAt: now,

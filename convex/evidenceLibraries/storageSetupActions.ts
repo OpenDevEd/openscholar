@@ -2,40 +2,14 @@
 
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
-import type { Id } from "../_generated/dataModel";
 import { v } from "convex/values";
-import { encrypt } from "../lib/crypto";
 import { createError } from "../lib/errors";
-import {
-  reconcileLibraryStorage,
-  StorageSetupError,
-} from "./storageSetupClient";
-
-function requireEnvironmentValue(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw createError("INVALID_DATA", `${name} is not configured`);
-  return value;
-}
-
-function requireMaxPdfBytes(): number {
-  const raw = requireEnvironmentValue("EL_STORAGE_MAX_PDF_BYTES");
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw createError(
-      "INVALID_DATA",
-      "EL_STORAGE_MAX_PDF_BYTES must be a positive integer",
-    );
-  }
-  return value;
-}
+import { FileStoreError, prepareLibraryFolders } from "./fileStoreClient";
+import { requirePlatformFileStore } from "./runtimeActionConfig";
 
 type StorageSetupActionResult =
   | { status: "failed" }
-  | {
-      credentialId: Id<"evidenceLibraryCredentials">;
-      nextStep: "application";
-      status: "running";
-    };
+  | { nextStep: "application"; status: "running" };
 
 export const runStorageSetup = internalAction({
   args: {
@@ -47,39 +21,27 @@ export const runStorageSetup = internalAction({
   returns: v.union(
     v.object({ status: v.literal("failed") }),
     v.object({
-      credentialId: v.id("evidenceLibraryCredentials"),
       nextStep: v.literal("application"),
       status: v.literal("running"),
     }),
   ),
   handler: async (ctx, args): Promise<StorageSetupActionResult> => {
     try {
-      const encryptionKey = requireEnvironmentValue("ENCRYPTION_KEY");
-      const storageUrl = requireEnvironmentValue("EL_STORAGE_URL");
-      const serviceRoleKey = requireEnvironmentValue("EL_STORAGE_SERVICE_KEY");
-      const storage = await reconcileLibraryStorage({
-        storageUrl,
-        serviceRoleKey,
+      const folders = await prepareLibraryFolders({
+        files: requirePlatformFileStore((message) => createError("INVALID_DATA", message)),
         libraryId: args.libraryId,
-        maxPdfBytes: requireMaxPdfBytes(),
       });
       return await ctx.runMutation(
         internal.evidenceLibraries.storageSetup.completeStorageSetup,
-        {
-          ...args,
-          encryptedServiceRoleKey: encrypt(serviceRoleKey, encryptionKey),
-          outcome: storage.outcome,
-          privateBucket: storage.privateBucket,
-          publicBucket: storage.publicBucket,
-        },
+        { ...args, outcome: "matched", ...folders },
       );
     } catch (error) {
       const safeError =
-        error instanceof StorageSetupError
+        error instanceof FileStoreError
           ? { code: error.code, message: error.message }
           : {
               code: "STORAGE_SETUP_FAILED",
-              message: "Storage setup failed before both buckets were ready",
+              message: "Storage setup failed before the file store answered",
             };
       await ctx.runMutation(
         internal.evidenceLibraries.setupOperation.failSetupOperation,

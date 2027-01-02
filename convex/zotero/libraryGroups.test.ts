@@ -1,3 +1,4 @@
+import { FILE_STORE } from "../../tests/helpers/file-store";
 import { seedFeatureUser } from "../organizationFeatures.test-support";
 import { assert } from "vitest";
 /// <reference types="vite/client" />
@@ -283,15 +284,13 @@ describe("Evidence Library Zotero groups", () => {
         index: "evidence_library",
       },
       storage: {
-        url: "https://storage.example.test",
-        encryptedServiceRoleKey: encrypt("storage-key", ENCRYPTION_KEY),
         privateBucket: "private",
         publicBucket: "public",
         maxPdfBytes: 10_485_760,
       },
       zoteroGroups: prepared,
       zoteroTranslationUrl: undefined,
-      files: undefined,
+      files: FILE_STORE,
       turnstile: undefined,
       mail: undefined,
       brand: undefined,

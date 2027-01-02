@@ -163,12 +163,10 @@ development Convex service.
   or taken down only where Convex sets `EL_INDEXNOW=true`: prod. Never set it on
   shared dev or e2e, whose communities must not announce themselves. A community
   takes the setting at its next activation.
-- Communities keep their files in two shared R2 buckets once Convex sets the six
-  `EL_FILES_*` settings, each community taking them at its next activation. One
-  on a release from before R2 refuses its configuration, so set them only when
-  every community of that deployment is past it. Never take them out again
-  without reading "Move a library's files from Supabase to R2" in new-el's
-  `docs/evidence-library-operations.md`.
+- Communities keep their files in two shared R2 buckets, and the logos their
+  teams upload too. Convex needs the six `EL_FILES_*` settings: without them no
+  community can be set up, activated or deleted. A community takes a change to
+  them at its next activation.
 - A flooded community checks its visitors with Turnstile once Convex sets the
   three `EL_TURNSTILE_*` settings, each community taking them at its next
   activation. Set them only when every community of that deployment is on a
