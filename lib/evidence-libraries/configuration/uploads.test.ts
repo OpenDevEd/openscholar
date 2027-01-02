@@ -94,11 +94,11 @@ describe("Evidence Library upload checks", () => {
 });
 
 describe("Evidence Library upload keys and URLs", () => {
-  test("derives a stable key under the library prefix with the extension kept", () => {
+  test("puts a key under the library prefix with the extension kept", () => {
     const key = createEvidenceLibraryUploadKey({
       libraryId: LIBRARY_ID,
       kind: "shareImage",
-      contentHashHex: "abcdef0123456789abcdef0123456789",
+      uploadId: "abcdef01",
       extension: "png",
     });
     expect(key).toBe(

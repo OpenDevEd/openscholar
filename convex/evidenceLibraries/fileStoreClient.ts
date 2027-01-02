@@ -1,6 +1,6 @@
 "use node";
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { AwsClient } from "aws4fetch";
 import type { PlatformFileStore } from "../../lib/evidence-libraries/configuration/assembly";
 import {
@@ -14,7 +14,7 @@ import type { Id } from "../_generated/dataModel";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 const FOLDER_HASH_LENGTH = 48;
-/** One year, immutable. New content gets a new hash, so files never go stale. */
+/** One year, immutable. Each upload gets a name of its own, so files never go stale. */
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export class FileStoreError extends Error {
@@ -69,7 +69,7 @@ export async function storeLibraryUpload(input: {
   const key = createEvidenceLibraryUploadKey({
     libraryId: input.libraryId,
     kind: input.kind,
-    contentHashHex: createHash("sha256").update(Buffer.from(input.bytes)).digest("hex"),
+    uploadId: randomBytes(4).toString("hex"),
     extension: input.extension,
   });
   await fileStoreRequests(input.files)(uploadPath(input.files, key), {

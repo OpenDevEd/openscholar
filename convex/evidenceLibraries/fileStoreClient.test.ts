@@ -38,12 +38,12 @@ describe("a deleted community's files in R2", () => {
 describe("an uploaded logo", () => {
   const upload = (last: number) => storeLibraryUpload({ files: FILE_STORE, libraryId: LIBRARY, kind: "image", extension: "png", contentType: "image/png", bytes: new Uint8Array([last]).buffer });
 
-  it("has an address of its own for its content, which browsers and the runtime may keep for good", async () => {
+  it("has an address no other upload gets, which browsers and the runtime may keep for good", async () => {
     const files = stubFileStore();
     const first = await upload(1);
-    expect((await upload(1)).url).toBe(first.url);
+    expect((await upload(1)).url).not.toBe(first.url);
     expect((await upload(2)).url).not.toBe(first.url);
-    expect(files.size).toBe(2);
+    expect(files.size).toBe(3);
     expect(new URL(first.url).origin).toBe(FILE_STORE.publicUrl);
     const stored = files.get(`shared-public${new URL(first.url).pathname}`);
     expect(stored?.get("content-type")).toBe("image/png");

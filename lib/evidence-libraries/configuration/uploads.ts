@@ -2,7 +2,7 @@
  * Rules for owner uploads (logos, favicon, share image, legal text).
  *
  * Files live in the public R2 bucket communities share, in Openscholar's own folder there, under
- * `evidence-libraries/<libraryId>/<kind>-<hash8>.<ext>`. The browser and the
+ * `evidence-libraries/<libraryId>/<kind>-<id>.<ext>`. The browser and the
  * Convex action both use these helpers so they agree on what is accepted.
  */
 
@@ -125,13 +125,14 @@ export function evidenceLibraryUploadPrefix(libraryId: string): string {
   return `evidence-libraries/${libraryId}/`;
 }
 
+/** `uploadId` is each upload's own, so deleting a replaced file never takes one uploaded since, even of the same picture. */
 export function createEvidenceLibraryUploadKey(input: {
   libraryId: string;
   kind: EvidenceLibraryUploadKind;
-  contentHashHex: string;
+  uploadId: string;
   extension: string;
 }): string {
-  return `${evidenceLibraryUploadPrefix(input.libraryId)}${input.kind}-${input.contentHashHex.slice(0, 8)}.${input.extension}`;
+  return `${evidenceLibraryUploadPrefix(input.libraryId)}${input.kind}-${input.uploadId}.${input.extension}`;
 }
 
 const PUBLIC_PATH_PREFIX = `/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/`;
