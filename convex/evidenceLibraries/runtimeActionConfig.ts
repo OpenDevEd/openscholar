@@ -68,23 +68,8 @@ export function requireRuntimeHttpsOrigin(
   return url.origin;
 }
 
-/**
- * The R2 buckets communities keep their files in. Undefined when none of the settings is there, and the files then
- * stay in the storage `EL_STORAGE_URL` names alone. A community on a release from before R2 refuses a configuration
- * that names them, so they are set only once every community is past it.
- */
-export function optionalPlatformFileStore(
-  createError: ErrorFactory,
-): PlatformFileStore | undefined {
-  const names = [
-    "EL_FILES_ENDPOINT",
-    "EL_FILES_ACCESS_KEY_ID",
-    "EL_FILES_SECRET_ACCESS_KEY",
-    "EL_FILES_PUBLIC_BUCKET",
-    "EL_FILES_PRIVATE_BUCKET",
-    "EL_FILES_URL",
-  ] as const;
-  if (!names.some(optionalRuntimeEnvironment)) return undefined;
+/** The R2 buckets communities keep their files in, and the logos and pictures their teams upload. */
+export function requirePlatformFileStore(createError: ErrorFactory): PlatformFileStore {
   return {
     endpoint: requireRuntimeHttpsOrigin("EL_FILES_ENDPOINT", createError),
     accessKeyId: requireRuntimeEnvironment("EL_FILES_ACCESS_KEY_ID", createError),
@@ -93,13 +78,6 @@ export function optionalPlatformFileStore(
     privateBucket: requireRuntimeEnvironment("EL_FILES_PRIVATE_BUCKET", createError),
     publicUrl: requireRuntimeHttpsOrigin("EL_FILES_URL", createError),
   };
-}
-
-/** The same, for what has nowhere else to go: the logos and pictures a community's team uploads. */
-export function requirePlatformFileStore(createError: ErrorFactory): PlatformFileStore {
-  const files = optionalPlatformFileStore(createError);
-  if (!files) throw createError("EL_FILES_ENDPOINT is not configured");
-  return files;
 }
 
 /**

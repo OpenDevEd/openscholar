@@ -1,3 +1,4 @@
+import { FILE_STORE } from "../../../tests/helpers/file-store";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -58,8 +59,7 @@ const managedConfiguration = {
   searchHost: "https://search.example.test",
   searchKey: "search-key",
   searchIndex: "climate_library",
-  storageUrl: "https://storage.example.test",
-  storageServiceRoleKey: "storage-service-role-key",
+  files: FILE_STORE,
   storagePrivateBucket: "climate-private",
   storagePublicBucket: "climate-public",
   storageMaxPdfBytes: 52_428_800,
@@ -80,12 +80,12 @@ const platformMail = {
 };
 
 const platformBrand = {
-  logoUrl: "https://storage.example.test/storage/v1/object/public/openscholar/platform/openscholar-logo.svg",
-  logoDarkUrl: "https://storage.example.test/storage/v1/object/public/openscholar/platform/openscholar-logo-dark.svg",
-  faviconUrl: "https://storage.example.test/storage/v1/object/public/openscholar/platform/openscholar-favicon.ico",
+  logoUrl: "https://files.example.test/openscholar/platform/openscholar-logo.svg",
+  logoDarkUrl: "https://files.example.test/openscholar/platform/openscholar-logo-dark.svg",
+  faviconUrl: "https://files.example.test/openscholar/platform/openscholar-favicon.ico",
   iconUrls: [
-    "https://storage.example.test/storage/v1/object/public/openscholar/platform/openscholar-icon.svg",
-    "https://storage.example.test/storage/v1/object/public/openscholar/platform/openscholar-icon-96.png",
+    "https://files.example.test/openscholar/platform/openscholar-icon.svg",
+    "https://files.example.test/openscholar/platform/openscholar-icon-96.png",
   ],
 };
 
@@ -199,15 +199,10 @@ describe("validateOwnerSection", () => {
     expect(services.publication.zenodo).not.toHaveProperty("defaultFileAccess");
   });
 
-  test("names the R2 buckets only once they are set, as a community on an older release refuses them", () => {
-    const files = { endpoint: "https://account.r2.example.test", accessKeyId: "files-key", secretAccessKey: "files-secret", publicBucket: "community-files", privateBucket: "community-private", publicUrl: "https://files.example.test" };
-    const assemble = (managed: Partial<Parameters<typeof assembleEvidenceLibraryConfiguration>[0]["managed"]>) =>
-      assembleEvidenceLibraryConfiguration({ sections: ownerSections, managed: { ...managedConfiguration, ...managed }, now: new Date("2026-08-24T19:00:00.000Z") });
-
-    expect(assemble({}).services.storage).not.toHaveProperty("r2");
-    const moved = assemble({ files });
-    expect(validateLibraryConfigStructure(moved)).toEqual({ valid: true, issues: [] });
-    expect(moved.services.storage).toMatchObject({ publicBucket: "climate-public", r2: files });
+  test("says where the community's files are, and nothing about Supabase, where they were", () => {
+    const configuration = assembleEvidenceLibraryConfiguration({ sections: ownerSections, managed: managedConfiguration, now: new Date("2026-08-24T19:00:00.000Z") });
+    expect(validateLibraryConfigStructure(configuration)).toEqual({ valid: true, issues: [] });
+    expect(configuration.services.storage).toEqual({ privateBucket: "climate-private", publicBucket: "climate-public", maxPdfBytes: 52_428_800, r2: FILE_STORE });
   });
 
   test("sends the Turnstile keys only to a community at an address the widget accepts, as its visitors could pass nowhere else", () => {

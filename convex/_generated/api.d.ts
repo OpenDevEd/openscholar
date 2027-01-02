@@ -208,7 +208,6 @@ import type * as evidenceLibraries_sourceStatusValidators from "../evidenceLibra
 import type * as evidenceLibraries_sources from "../evidenceLibraries/sources.js";
 import type * as evidenceLibraries_storageSetup from "../evidenceLibraries/storageSetup.js";
 import type * as evidenceLibraries_storageSetupActions from "../evidenceLibraries/storageSetupActions.js";
-import type * as evidenceLibraries_storageSetupClient from "../evidenceLibraries/storageSetupClient.js";
 import type * as evidenceLibraries_submissionEmails from "../evidenceLibraries/submissionEmails.js";
 import type * as evidenceLibraries_submissions from "../evidenceLibraries/submissions.js";
 import type * as evidenceLibraries_submissionsHttp from "../evidenceLibraries/submissionsHttp.js";
@@ -406,6 +405,7 @@ import type * as migrations_searchText from "../migrations/searchText.js";
 import type * as migrations_seriesWords from "../migrations/seriesWords.js";
 import type * as migrations_supplementLinks from "../migrations/supplementLinks.js";
 import type * as migrations_teamLists from "../migrations/teamLists.js";
+import type * as migrations_supabaseStorage from "../migrations/supabaseStorage.js";
 import type * as migrations_upgradeLiveData from "../migrations/upgradeLiveData.js";
 import type * as migrations_versionChangedSections from "../migrations/versionChangedSections.js";
 import type * as migrations_walletKeyWorkspaces from "../migrations/walletKeyWorkspaces.js";
@@ -811,7 +811,6 @@ declare const fullApi: ApiFromModules<{
   "evidenceLibraries/sources": typeof evidenceLibraries_sources;
   "evidenceLibraries/storageSetup": typeof evidenceLibraries_storageSetup;
   "evidenceLibraries/storageSetupActions": typeof evidenceLibraries_storageSetupActions;
-  "evidenceLibraries/storageSetupClient": typeof evidenceLibraries_storageSetupClient;
   "evidenceLibraries/submissionEmails": typeof evidenceLibraries_submissionEmails;
   "evidenceLibraries/submissions": typeof evidenceLibraries_submissions;
   "evidenceLibraries/submissionsHttp": typeof evidenceLibraries_submissionsHttp;
@@ -1009,6 +1008,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/seriesWords": typeof migrations_seriesWords;
   "migrations/supplementLinks": typeof migrations_supplementLinks;
   "migrations/teamLists": typeof migrations_teamLists;
+  "migrations/supabaseStorage": typeof migrations_supabaseStorage;
   "migrations/upgradeLiveData": typeof migrations_upgradeLiveData;
   "migrations/versionChangedSections": typeof migrations_versionChangedSections;
   "migrations/walletKeyWorkspaces": typeof migrations_walletKeyWorkspaces;

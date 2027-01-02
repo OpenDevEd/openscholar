@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { FILE_STORE_SETTINGS } from "../../tests/helpers/file-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { encrypt } from "../lib/crypto";
@@ -38,7 +39,6 @@ async function createApplicationStageFixture(
       operationId: fixture.created.setupOperationId,
       attemptToken: fixture.attemptToken,
       attemptCount: fixture.attemptCount,
-      encryptedServiceRoleKey: seal("storage-key"),
       outcome: "created",
       privateBucket: "el-private-application",
       publicBucket: "el-public-application",
@@ -52,7 +52,7 @@ function stubApplicationActionEnvironment() {
   vi.stubEnv("GITHUB_TOKEN", "github-token");
   vi.stubEnv("EL_OPENSCHOLAR_URL", "https://openscholar.example.test");
   vi.stubEnv("EL_CONVEX_SITE_URL", "https://convex.example.test");
-  vi.stubEnv("EL_STORAGE_URL", "https://storage.example.test");
+  for (const [name, value] of Object.entries(FILE_STORE_SETTINGS)) vi.stubEnv(name, value);
   vi.stubEnv("EL_STORAGE_MAX_PDF_BYTES", "52428800");
   vi.stubEnv("EL_COOLIFY_URL", "https://coolify.example.test");
   vi.stubEnv("EL_COOLIFY_TOKEN", "coolify-token");
@@ -115,7 +115,6 @@ describe("Evidence Library application setup", () => {
       encryptedAuthenticationSecret: "encrypted-auth-1",
       encryptedMachineCredential: "encrypted-machine-1",
       encryptedDatabaseUrl: "encrypted-database-url",
-      encryptedStorageServiceRoleKey: "encrypted-storage-key",
       storagePrivateBucket: "el-private-application",
       storagePublicBucket: "el-public-application",
       runtimeCommit: "a".repeat(40),
@@ -141,7 +140,6 @@ describe("Evidence Library application setup", () => {
       "/authentication/secret",
       "/services/database/url",
       "/services/search/key",
-      "/services/storage/serviceRoleKey",
       "library-service",
     ]);
     expect(
@@ -177,13 +175,11 @@ describe("Evidence Library application setup", () => {
         coolifyConfigHash: "d".repeat(64),
         searchHost: "http://meilisearch:7700",
         searchIndex: "evidence_library",
-        storageUrl: "https://storage.example.test",
         storagePrivateBucket: first.storagePrivateBucket,
         storagePublicBucket: first.storagePublicBucket,
         storageMaxPdfBytes: 52_428_800,
         databaseCredentialId: first.databaseCredentialId,
         searchCredentialId: first.searchCredentialId,
-        storageCredentialId: first.storageCredentialId,
         aiProviderKey: { present: false } as const,
       },
     );
@@ -209,7 +205,6 @@ describe("Evidence Library application setup", () => {
       storageMaxPdfBytes: 52_428_800,
       databaseCredentialId: first.databaseCredentialId,
       searchCredentialId: first.searchCredentialId,
-      storageCredentialId: first.storageCredentialId,
     });
     expect(runtime.operation).toMatchObject({
       stage: "deployment",

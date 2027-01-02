@@ -23,7 +23,7 @@ import {
   optionalPlatformBrandAssets,
   communitiesAnnounceToIndexNow,
   optionalPlatformEmbeddingKey,
-  optionalPlatformFileStore,
+  requirePlatformFileStore,
   optionalPlatformMailService,
   optionalPlatformTurnstile,
   optionalRuntimeEnvironment,
@@ -114,10 +114,6 @@ export const runApplicationSetup = internalAction({
         "EL_OPENSCHOLAR_URL",
         invalidData,
       );
-      const storageUrl = requireRuntimeHttpsOrigin(
-        "EL_STORAGE_URL",
-        invalidData,
-      );
       const storageMaxPdfBytes = requirePositiveRuntimeInteger(
         "EL_STORAGE_MAX_PDF_BYTES",
         invalidData,
@@ -169,8 +165,6 @@ export const runApplicationSetup = internalAction({
           index: EVIDENCE_LIBRARY_SEARCH_INDEX,
         },
         storage: {
-          url: storageUrl,
-          encryptedServiceRoleKey: prepared.encryptedStorageServiceRoleKey,
           privateBucket: prepared.storagePrivateBucket,
           publicBucket: prepared.storagePublicBucket,
           maxPdfBytes: storageMaxPdfBytes,
@@ -178,7 +172,7 @@ export const runApplicationSetup = internalAction({
         zoteroTranslationUrl: optionalRuntimeEnvironment(
           "EL_ZOTERO_TRANSLATION_URL",
         ),
-        files: optionalPlatformFileStore(invalidData),
+        files: requirePlatformFileStore(invalidData),
         turnstile: optionalPlatformTurnstile(invalidData),
         mail: optionalPlatformMailService(invalidData),
         brand: optionalPlatformBrandAssets(invalidData),
@@ -232,7 +226,6 @@ export const runApplicationSetup = internalAction({
           coolifyConfigHash: application.coolifyConfigHash,
           searchHost: EVIDENCE_LIBRARY_SEARCH_HOST,
           searchIndex: EVIDENCE_LIBRARY_SEARCH_INDEX,
-          storageUrl,
           storagePrivateBucket: prepared.storagePrivateBucket,
           storagePublicBucket: prepared.storagePublicBucket,
           storageMaxPdfBytes,
@@ -244,7 +237,6 @@ export const runApplicationSetup = internalAction({
           ),
           databaseCredentialId: prepared.databaseCredentialId,
           searchCredentialId: prepared.searchCredentialId,
-          storageCredentialId: prepared.storageCredentialId,
         },
       );
     } catch (error) {

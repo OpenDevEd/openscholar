@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../_generated/dataModel";
 import { FILE_STORE, FILE_STORE_SETTINGS, stubFileStore } from "../../tests/helpers/file-store";
-import { deleteLibraryFiles, storeLibraryUpload } from "./fileStoreClient";
-import { optionalPlatformFileStore } from "./runtimeActionConfig";
-import { createLibraryStorageBucketNames } from "./storageSetupClient";
+import { createLibraryStorageBucketNames, deleteLibraryFiles, storeLibraryUpload } from "./fileStoreClient";
+import { requirePlatformFileStore } from "./runtimeActionConfig";
 
 const LIBRARY = "j575gwm9tffaeghzu0rwqc9g196b09zb" as Id<"evidenceLibraries">;
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+it("a community's folders keep the names its files are already under", () => {
+  const hash = "96c09962b1fc5032ff50befaa97051678bace52006d73ea2";
+  expect(createLibraryStorageBucketNames(LIBRARY)).toEqual({ privateBucket: `el-private-${hash}`, publicBucket: `el-public-${hash}` });
 });
 
 describe("a deleted community's files in R2", () => {
@@ -55,11 +59,10 @@ describe("an uploaded logo", () => {
 describe("the settings that name the R2 buckets", () => {
   const read = (given: Partial<typeof FILE_STORE_SETTINGS>) => {
     for (const name of Object.keys(FILE_STORE_SETTINGS) as (keyof typeof FILE_STORE_SETTINGS)[]) vi.stubEnv(name, given[name] ?? "");
-    return optionalPlatformFileStore((message) => new Error(message));
+    return requirePlatformFileStore((message) => new Error(message));
   };
 
-  it("are all read or none, and a missing one is named", () => {
-    expect(read({})).toBeUndefined();
+  it("are all needed, and a missing one is named", () => {
     expect(read(FILE_STORE_SETTINGS)).toEqual(FILE_STORE);
     expect(() => read({ ...FILE_STORE_SETTINGS, EL_FILES_URL: undefined })).toThrow("EL_FILES_URL");
   });

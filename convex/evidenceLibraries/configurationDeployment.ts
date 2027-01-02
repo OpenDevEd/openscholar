@@ -53,7 +53,6 @@ import {
   AUTHENTICATION_SECRET_PATH,
   DATABASE_URL_PATH,
   SEARCH_KEY_PATH,
-  STORAGE_SERVICE_KEY_PATH,
 } from "./runtimeCredentials";
 import { applyEvidenceLibraryAddressMove } from "./addressRecovery";
 import { loadRevisionConfigurationSnapshot } from "./configurationSnapshot";
@@ -441,14 +440,12 @@ function runtimeBindingFingerprint(binding: ReadyRuntimeBinding): string {
     targetBaseUrl: binding.targetBaseUrl,
     searchHost: binding.searchHost,
     searchIndex: binding.searchIndex,
-    storageUrl: binding.storageUrl,
     storagePrivateBucket: binding.storagePrivateBucket,
     storagePublicBucket: binding.storagePublicBucket,
     storageMaxPdfBytes: binding.storageMaxPdfBytes,
     zoteroTranslationUrl: binding.zoteroTranslationUrl,
     databaseCredentialId: binding.databaseCredentialId,
     searchCredentialId: binding.searchCredentialId,
-    storageCredentialId: binding.storageCredentialId,
   });
 }
 
@@ -510,8 +507,6 @@ export const prepareConfigurationDeployment = internalMutation({
         index: v.string(),
       }),
       storage: v.object({
-        url: v.string(),
-        encryptedServiceRoleKey: v.string(),
         privateBucket: v.string(),
         publicBucket: v.string(),
         maxPdfBytes: v.number(),
@@ -532,7 +527,6 @@ export const prepareConfigurationDeployment = internalMutation({
         authentication: sourceCredentialValidator,
         database: sourceCredentialValidator,
         search: sourceCredentialValidator,
-        storage: sourceCredentialValidator,
         aiProviderKey: libraryCredentialSourceValidator,
         openAlexApiKey: libraryCredentialSourceValidator,
         publicationProviders: v.optional(libraryCredentialSourceValidator),
@@ -653,7 +647,6 @@ export const prepareConfigurationDeployment = internalMutation({
       machine,
       database,
       search,
-      storage,
     ] = await Promise.all([
       loadRevisionConfigurationSnapshot(ctx, deployment.revision._id, {
         requireComplete: true,
@@ -676,7 +669,6 @@ export const prepareConfigurationDeployment = internalMutation({
         .unique(),
       ctx.db.get(deployment.runtimeBinding.databaseCredentialId),
       ctx.db.get(deployment.runtimeBinding.searchCredentialId),
-      ctx.db.get(deployment.runtimeBinding.storageCredentialId),
     ]);
     // A change of the library's own address travels on the operation. The
     // deployment carries the new address so the running site starts using
@@ -731,11 +723,6 @@ export const prepareConfigurationDeployment = internalMutation({
       ),
       database: requireCredential(database, args.libraryId, DATABASE_URL_PATH),
       search: requireCredential(search, args.libraryId, SEARCH_KEY_PATH),
-      storage: requireCredential(
-        storage,
-        args.libraryId,
-        STORAGE_SERVICE_KEY_PATH,
-      ),
     };
     const aiProviderKey = await readAiProviderKeySource(ctx, args.libraryId);
     const openAlexApiKeySource = await readOpenAlexKeySource(
@@ -783,8 +770,6 @@ export const prepareConfigurationDeployment = internalMutation({
         index: deployment.runtimeBinding.searchIndex,
       },
       storage: {
-        url: deployment.runtimeBinding.storageUrl,
-        encryptedServiceRoleKey: required.storage.encryptedValue,
         privateBucket: deployment.runtimeBinding.storagePrivateBucket,
         publicBucket: deployment.runtimeBinding.storagePublicBucket,
         maxPdfBytes: deployment.runtimeBinding.storageMaxPdfBytes,
@@ -831,11 +816,6 @@ export const prepareConfigurationDeployment = internalMutation({
           encryptedValue: required.search.encryptedValue,
           updatedAt: required.search.updatedAt,
         },
-        storage: {
-          id: required.storage._id,
-          encryptedValue: required.storage.encryptedValue,
-          updatedAt: required.storage.updatedAt,
-        },
       },
       defaultLocale: await readRevisionDefaultLocale(
         ctx,
@@ -866,7 +846,6 @@ export const saveConfigurationDeploymentTarget = internalMutation({
       authentication: sourceCredentialValidator,
       database: sourceCredentialValidator,
       search: sourceCredentialValidator,
-      storage: sourceCredentialValidator,
       aiProviderKey: libraryCredentialSourceValidator,
       openAlexApiKey: libraryCredentialSourceValidator,
       publicationProviders: v.optional(libraryCredentialSourceValidator),
@@ -912,7 +891,6 @@ export const saveConfigurationDeploymentTarget = internalMutation({
       args.source.authentication,
       args.source.database,
       args.source.search,
-      args.source.storage,
     ];
     const sourceCredentials = await Promise.all(
       sourceVersions.map(({ id }) => ctx.db.get(id)),

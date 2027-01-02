@@ -153,11 +153,10 @@ async function createActivationFixture(
           createdAt: 1,
           updatedAt: 1,
         });
-      const [databaseCredentialId, searchCredentialId, storageCredentialId] =
+      const [databaseCredentialId, searchCredentialId] =
         await Promise.all([
           insertCredential("/services/database/url"),
           insertCredential("/services/search/key"),
-          insertCredential("/services/storage/serviceRoleKey"),
         ]);
       await ctx.db.replace(created.runtimeBindingId, {
         libraryId: created.libraryId,
@@ -167,13 +166,11 @@ async function createActivationFixture(
         runtimeImage: `ghcr.io/opendeved/evidence-library-runtime@sha256:${"b".repeat(64)}`,
         searchHost: "http://meilisearch:7700",
         searchIndex: "evidence_library",
-        storageUrl: "https://storage.example.test",
         storagePrivateBucket: "private-activation",
         storagePublicBucket: "public-activation",
         storageMaxPdfBytes: 52_428_800,
         databaseCredentialId,
         searchCredentialId,
-        storageCredentialId,
         state: "ready",
         createdAt: 1,
         updatedAt: 1,

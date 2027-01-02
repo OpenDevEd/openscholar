@@ -10,8 +10,7 @@ import {
   parseOwnedEvidenceLibraryUploadUrl,
 } from "../../lib/evidence-libraries/configuration/uploads";
 import { requirePlatformFileStore } from "./runtimeActionConfig";
-import { StorageSetupError } from "./storageSetupClient";
-import { deleteLibraryUpload, storeLibraryUpload } from "./fileStoreClient";
+import { deleteLibraryUpload, FileStoreError, storeLibraryUpload } from "./fileStoreClient";
 import { refuseApps } from "../lib/auth";
 import { PHOTO_SOURCE_BYTES } from "../../lib/files/limits";
 import { PHOTO_QUALITY, PHOTO_SIZE, squareCrop } from "../../lib/evidence-libraries/configuration/home-people";
@@ -126,7 +125,7 @@ export const upload = action({
         url: stored.url,
       };
     } catch (error) {
-      if (error instanceof StorageSetupError) {
+      if (error instanceof FileStoreError) {
         throw createError("INVALID_DATA", "The file could not be stored", {
           storageCode: error.code,
         });
@@ -157,7 +156,7 @@ export const remove = action({
     try {
       await deleteLibraryUpload({ files, key });
     } catch (error) {
-      if (error instanceof StorageSetupError) {
+      if (error instanceof FileStoreError) {
         throw createError("INVALID_DATA", "The file could not be removed", {
           storageCode: error.code,
         });
@@ -209,7 +208,7 @@ export const keep = internalAction({
     try {
       return (await storeLibraryUpload({ files: fileStore(), libraryId, kind, extension: check.extension, contentType: check.contentType, bytes: content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer })).url;
     } catch (error) {
-      if (error instanceof StorageSetupError) throw createError("INVALID_DATA", "The file could not be stored", { storageCode: error.code });
+      if (error instanceof FileStoreError) throw createError("INVALID_DATA", "The file could not be stored", { storageCode: error.code });
       throw error;
     }
   },

@@ -22,16 +22,16 @@ export function coverOf(id: string): { kind: CoverKind; ink: string } {
 export const REPORT_COVER = { kind: "report", ink: COVER_INKS[0] } as const;
 
 /**
- * Where communities keep the pictures of their PDFs' first pages, as new-el's own next.config.mjs allows them: Openscholar's
- * server resizes a cover from there to the size the page shows it at (next.config.ts).
+ * Where communities keep the pictures of their PDFs' first pages: Openscholar's server resizes a cover from there to the
+ * size the page shows it at (next.config.ts).
  */
-const COMMUNITY_FILES = ["https://files.openscholar.ai/", ...["tlxvwvgyaanqlmuyoguz", "ocivvlhqiwtxvnycqnia"].map((project) => `https://${project}.supabase.co/storage/v1/object/public/`)];
+const COMMUNITY_FILES = "https://files.openscholar.ai/";
 
 /** The `images.remotePatterns` next.config.ts gives: a pattern made from a URL allows no query. */
-export const COMMUNITY_FILE_PATTERNS = COMMUNITY_FILES.map((files) => new URL(`${files}**`));
+export const COMMUNITY_FILE_PATTERNS = [new URL(`${COMMUNITY_FILES}**`)];
 
 /** Whether a cover is one Openscholar's server resizes: next.config.ts allows these addresses with no query. */
-export const resizable = (src: string) => !src.includes("?") && COMMUNITY_FILES.some((files) => src.startsWith(files));
+export const resizable = (src: string) => !src.includes("?") && src.startsWith(COMMUNITY_FILES);
 
 /** How wide the picture of a report's first page is drawn: the cover at twice its largest size on a page (200 px), and more. */
 export const COVER_WIDTH = 800;

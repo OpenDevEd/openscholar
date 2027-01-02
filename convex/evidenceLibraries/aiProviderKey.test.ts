@@ -1,3 +1,4 @@
+import { FILE_STORE } from "../../tests/helpers/file-store";
 import { assert } from "vitest";
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -620,8 +621,6 @@ describe("the OpenRouter key", () => {
           index: "evidence_library",
         },
         storage: {
-          url: "https://storage.example.test",
-          encryptedServiceRoleKey: encrypt("storage-key", ENCRYPTION_KEY),
           privateBucket: "private",
           publicBucket: "public",
           maxPdfBytes: 10_485_760,
@@ -630,7 +629,7 @@ describe("the OpenRouter key", () => {
         aiProviderKey: aiProviderKey ?? undefined,
         embeddingApiKey: EMBEDDING_KEY as string | undefined,
         zoteroTranslationUrl: undefined,
-        files: undefined,
+        files: FILE_STORE,
         turnstile: undefined,
         mail: undefined,
         brand: undefined,
