@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { ImageResponse } from "vercel-og";
 import { readPaperPage } from "@/lib/papers/paper-page-data";
 import { paperTitle } from "@/lib/papers/paper-ref";
+import { lineDirection } from "@/lib/search/word-runs";
 
 /** The shapes Google asks an article's images in (16:9, 4:3 and 1:1), and the one link previews use. */
 const SIZES = { "16x9": [1200, 675], "4x3": [1200, 900], "1x1": [1200, 1200], share: [1200, 630] } as const;
@@ -40,8 +41,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const title = paperTitle(paper);
   const meta = [detail.journal?.name, paper.publication_year].filter(Boolean).join(", ");
   const headers = {
+    // In lower case, as the library's own is, which keeps a picture for a year: it replaces that one only when written alike.
     // A report can be corrected or withdrawn at any time, so nothing keeps its picture; any other paper's is kept 30 days.
-    "Cache-Control": read.id.startsWith("R") ? "no-store" : `public, max-age=${30 * DAY}`,
+    "cache-control": read.id.startsWith("R") ? "no-store" : `public, max-age=${30 * DAY}`,
     // Google's image crawler came back for 2 in 3 pictures within 15 days, and a day's `max-age` meant each was drawn
     // again. It asks with the tag it holds (developers.google.com/crawling/docs/crawlers-fetchers/overview-google-crawlers,
     // "HTTP Caching"), as Cloudflare does once its copy is old, and a picture that would come out the same isn't drawn.
@@ -54,7 +56,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     (
       <div style={{ width, height, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "linear-gradient(160deg, #0b1530, #091026 60%, #2a1406)", color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", fontSize: 30, color: "#ff9d36", letterSpacing: 1 }}>Openscholar</div>
-        <div style={{ display: "block", fontSize, lineHeight: LINE, lineClamp: Math.floor((height - 300) / (fontSize * LINE)) }}>{title}</div>
+        <div style={{ display: "block", direction: lineDirection(title), textAlign: "left", fontSize, lineHeight: LINE, lineClamp: Math.floor((height - 300) / (fontSize * LINE)) }}>{title}</div>
         <div style={{ display: "flex", fontSize: 30, color: "rgba(255,255,255,0.72)" }}>{meta}</div>
       </div>
     ),

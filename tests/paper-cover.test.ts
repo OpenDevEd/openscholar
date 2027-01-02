@@ -32,3 +32,23 @@ it.each([
   expect(await draw(title)).toEqual({ width: 1200, height: 630, title: true });
   expect(fetched).not.toHaveBeenCalled();
 });
+
+it("is kept for 30 days, or not at all for a report, whatever the image library says", async () => {
+  page.title = "Using thematic analysis in psychology";
+  const kept = async (id: string) => (await GET(new Request("https://openscholar.ai/papers/x/cover.png"), { params: Promise.resolve({ id }) })).headers.get("cache-control");
+  expect(await kept("W1")).toBe("public, max-age=2592000");
+  expect(await kept("R1")).toBe("no-store");
+});
+
+it("sets a mixed title in the direction of its first letter", async () => {
+  /** How much of the title's left end is lit: a W fills it, and an alef is one thin stroke. */
+  const ink = async (title: string) => {
+    page.title = title;
+    const response = await GET(new Request("https://openscholar.ai/papers/W1/cover.png"), { params: Promise.resolve({ id: "W1" }) });
+    const band = await sharp(Buffer.from(await response.arrayBuffer())).extract({ left: 72, top: 200, width: 60, height: 230 }).greyscale().raw().toBuffer();
+    return band.filter((value) => value > 200).length;
+  };
+  const latin = await ink("WWWW");
+  expect(await ink("ا WWWW")).toBeGreaterThan(latin * 0.8);
+  expect(await ink("WWWW ا")).toBeGreaterThan(latin * 0.8);
+});
