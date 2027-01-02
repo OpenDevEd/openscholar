@@ -10,6 +10,7 @@ import { AI_PROVIDER, AI_PROVIDER_KEY_PATH } from "../../lib/evidence-libraries/
 import { TEST_AI_MODELS } from "../../lib/evidence-libraries/configuration/test-models";
 import { seedFeatureUser } from "../organizationFeatures.test-support";
 import { sentBy } from "../files/sent.test-support";
+import { FILE_STORE, stubFileStore } from "../../tests/helpers/file-store";
 
 const mail = vi.hoisted(() => ({ sendMail: vi.fn(), close: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => mail } }));
@@ -71,7 +72,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
     await expect(undo(third)).rejects.toThrow(/changed there since/);
 
     // A logo uploaded on the page stays where it is: not replaced, not moved, and none written in.
-    const upload = `https://storage.example.test/storage/v1/object/public/openscholar/${evidenceLibraryUploadPrefix(libraryId)}image-12345678.png`;
+    const upload = `${FILE_STORE.publicUrl}/openscholar/${evidenceLibraryUploadPrefix(libraryId)}image-12345678.png`;
     const now = await read();
     const assets = { ...(identity.assets as Record<string, unknown>), logoDark: upload };
     await admin.mutation(api.evidenceLibraries.mutations.saveDraftSections, { libraryId, sections: [{ sectionKey: "identity", payload: { ...(now.sections[0].payload as object), assets } }], expectedEditVersion: now.editVersion });
@@ -137,21 +138,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
   });
 
   it("puts a picture a connection sent in its place in the draft, deletes the one it replaced, and takes it out again", async () => {
-    vi.stubEnv("EL_STORAGE_URL", "https://storage.example.test");
-    vi.stubEnv("EL_STORAGE_SERVICE_KEY", "service-role-secret");
-    // The community's file store: what it is sent and what it is told to delete.
-    const kept = new Set<string>();
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input));
-      const sent = url.pathname.match(/^\/storage\/v1\/object\/openscholar\/(.+)$/);
-      if (init?.method === "POST" && sent) return kept.add(sent[1]), Response.json({ Key: `openscholar/${sent[1]}` });
-      if (init?.method === "DELETE") {
-        const { prefixes } = JSON.parse(String(init.body)) as { prefixes: string[] };
-        for (const key of prefixes) kept.delete(key);
-        return Response.json(prefixes.map((name) => ({ name })));
-      }
-      return Response.json({ message: "unexpected" }, { status: 500 });
-    }));
+    const kept = stubFileStore();
     const { t, as, libraryId } = await setup();
     const logo = async (at: string) => ((await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"], path: ["assets", at] })).sections[0].payload as string | undefined) ?? "";
     const version = async () => (await t.query(internal.evidenceLibraries.assistant.draftForAssistant, { ...as, libraryId, sections: ["identity"] })).editVersion;
@@ -176,7 +163,7 @@ describe("an Evidence Library's draft, for the assistant", () => {
     const again = await place(await sent(2), { place: "logoLight" });
     expect(again.url).not.toBe(placed.url);
     expect(await logo("logoLight")).toBe(again.url);
-    expect([...kept]).toEqual([again.url.split("/openscholar/")[1]]);
+    expect([...kept.keys()]).toEqual([`${FILE_STORE.publicBucket}${new URL(again.url).pathname}`]);
 
     // An ID alone is no file of theirs: one this person never said they would send is refused, left where it is, and the draft keeps its logo.
     const unsaid = await t.run((ctx) => ctx.storage.store(png(4)));

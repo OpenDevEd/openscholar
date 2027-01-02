@@ -731,6 +731,21 @@ function migrateVersionFourteenToFifteen(
   return completeOwnerConfigurationSnapshot(next);
 }
 
+/** Where uploaded logos and pictures were, and Openscholar's own default logos with them. */
+const SUPABASE_UPLOADS = "https://ocivvlhqiwtxvnycqnia.supabase.co/storage/v1/object/public/openscholar/";
+const R2_UPLOADS = "https://files.openscholar.ai/openscholar/";
+
+/** Uploaded logos and pictures moved from Supabase to R2, each to the same path, so every saved address of one follows. */
+function migrateVersionFifteenToSixteen(
+  snapshot: OwnerConfigurationMigrationSnapshot,
+): OwnerConfigurationMigrationSnapshot {
+  const moved = JSON.parse(JSON.stringify(snapshot), (_key, value: unknown) =>
+    typeof value === "string" && value.startsWith(SUPABASE_UPLOADS) ? R2_UPLOADS + value.slice(SUPABASE_UPLOADS.length) : value,
+  ) as OwnerConfigurationMigrationSnapshot;
+  moved.ownerConfigurationVersion = 16;
+  return completeOwnerConfigurationSnapshot(moved);
+}
+
 const disabledAiDefaults: OwnerConfigurationDefaultRow[] = [
   {
     sectionKey: "ai",
@@ -856,6 +871,15 @@ export const OWNER_CONFIGURATION_MIGRATIONS: OwnerConfigurationMigration[] = [
     from: 14,
     to: 15,
     migrate: migrateVersionFourteenToFifteen,
+    defaultRows: [
+      ...disabledAiDefaults,
+      { sectionKey: "topics", payload: () => ({ enabled: false }) },
+    ],
+  },
+  {
+    from: 15,
+    to: 16,
+    migrate: migrateVersionFifteenToSixteen,
     defaultRows: [
       ...disabledAiDefaults,
       { sectionKey: "topics", payload: () => ({ enabled: false }) },

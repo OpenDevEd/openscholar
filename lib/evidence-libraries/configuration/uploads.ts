@@ -1,12 +1,13 @@
 /**
  * Rules for owner uploads (logos, favicon, share image, legal text).
  *
- * Files live in one public platform bucket under
+ * Files live in the public R2 bucket communities share, in Openscholar's own folder there, under
  * `evidence-libraries/<libraryId>/<kind>-<hash8>.<ext>`. The browser and the
  * Convex action both use these helpers so they agree on what is accepted.
  */
 
-export const EVIDENCE_LIBRARY_UPLOAD_BUCKET = "openscholar";
+/** Openscholar's folder in the bucket, beside one for each community's PDFs (`el-public-…`). */
+export const EVIDENCE_LIBRARY_UPLOAD_FOLDER = "openscholar";
 
 /** Used by the page's upload field (lane C, plan 05) to build its controls. */
 const EVIDENCE_LIBRARY_UPLOAD_KINDS = [
@@ -133,23 +134,22 @@ export function createEvidenceLibraryUploadKey(input: {
   return `${evidenceLibraryUploadPrefix(input.libraryId)}${input.kind}-${input.contentHashHex.slice(0, 8)}.${input.extension}`;
 }
 
-function publicObjectPathPrefix(): string {
-  return `/storage/v1/object/public/${EVIDENCE_LIBRARY_UPLOAD_BUCKET}/`;
-}
+const PUBLIC_PATH_PREFIX = `/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/`;
 
+/** `publicUrl` is the address the bucket is read at (`EL_FILES_URL`). */
 export function evidenceLibraryUploadUrl(input: {
-  storageOrigin: string;
+  publicUrl: string;
   key: string;
 }): string {
-  return `${new URL(input.storageOrigin).origin}${publicObjectPathPrefix()}${input.key}`;
+  return `${new URL(input.publicUrl).origin}${PUBLIC_PATH_PREFIX}${input.key}`;
 }
 
 /**
  * Returns the object key when `url` is a public file inside this library's
- * prefix in the platform bucket. Returns `null` for anything else.
+ * prefix in the shared bucket. Returns `null` for anything else.
  */
 export function parseOwnedEvidenceLibraryUploadUrl(input: {
-  storageOrigin: string;
+  publicUrl: string;
   libraryId: string;
   url: string;
 }): string | null {
@@ -159,11 +159,10 @@ export function parseOwnedEvidenceLibraryUploadUrl(input: {
   } catch {
     return null;
   }
-  if (url.origin !== new URL(input.storageOrigin).origin) return null;
+  if (url.origin !== new URL(input.publicUrl).origin) return null;
   if (url.search || url.hash) return null;
-  const pathPrefix = publicObjectPathPrefix();
-  if (!url.pathname.startsWith(pathPrefix)) return null;
-  const key = url.pathname.slice(pathPrefix.length);
+  if (!url.pathname.startsWith(PUBLIC_PATH_PREFIX)) return null;
+  const key = url.pathname.slice(PUBLIC_PATH_PREFIX.length);
   const ownedPrefix = evidenceLibraryUploadPrefix(input.libraryId);
   if (!key.startsWith(ownedPrefix)) return null;
   const fileName = key.slice(ownedPrefix.length);

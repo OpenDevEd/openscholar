@@ -220,6 +220,17 @@ describe("owner configuration migrations", () => {
     for (const unreadable of [["FCDO"], { id: "a", name: "FCDO" }, [{ id: "a" }]]) expect(() => migrate({ fundingPartners: unreadable })).toThrow(OwnerConfigurationMigrationError);
   });
 
+  it("points every saved logo and picture at R2, and leaves an address that isn't one of ours alone", () => {
+    const old = (file: string) => `https://ocivvlhqiwtxvnycqnia.supabase.co/storage/v1/object/public/openscholar/${file}`;
+    const moved = (file: string) => `https://files.openscholar.ai/openscholar/${file}`;
+    const settings = (at: (file: string) => string) => [
+      { sectionKey: "footer", payload: { funders: [{ id: "a", name: "FCDO", logoUrl: at("evidence-libraries/l1/image-2.svg") }, { id: "b", name: "World Bank", logoUrl: "https://assets.example.test/wb.svg" }] } },
+      { sectionKey: "identity", payload: { name: "Climate", shortName: "Climate", baseUrl: "https://climate.example.test", assets: { logoLight: at("evidence-libraries/l1/image-1.png"), favicon: at("platform/favicon.ico") } } },
+    ];
+    const { snapshot } = migrateOwnerConfiguration({ ownerConfigurationVersion: 15, sections: settings(old) });
+    expect(snapshot.sections.filter(({ sectionKey }) => sectionKey === "footer" || sectionKey === "identity")).toEqual(settings(moved));
+  });
+
   it("gives a saved tag filter named after a search option a free address name, and drops its * tags, so it still loads", () => {
     const { snapshot } = migrateOwnerConfiguration({
       ownerConfigurationVersion: 13,
@@ -523,6 +534,7 @@ describe("owner configuration migrations", () => {
       [12, 13],
       [13, 14],
       [14, 15],
+      [15, 16],
     ]);
     expect(
       validateOwnerConfigurationMigrationRegistry(
@@ -768,6 +780,7 @@ describe("owner configuration migrations", () => {
       [12, 13],
       [13, 14],
       [14, 15],
+      [15, 16],
     ]);
   });
 

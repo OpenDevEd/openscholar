@@ -227,22 +227,11 @@ function createWorld(world: World, tag = "openscholar-library-placeholder") {
       }
 
       // A file store with nothing left in it, for the tests that ask for one.
-      // Only the four things taking a library apart really does are answered,
+      // Only the three things taking a library apart really does are answered,
       // so anything else shows up as a failure instead of passing quietly.
       if (world.emptyFileStore && url.hostname === "storage.example.test") {
-        // Listing this library's uploads: there are none.
-        if (
-          method === "POST" &&
-          url.pathname.startsWith("/storage/v1/object/list/")
-        ) {
-          return Response.json([]);
-        }
-        // Deleting uploads, and emptying a bucket: nothing to do either way.
-        if (
-          (method === "DELETE" &&
-            url.pathname.startsWith("/storage/v1/object/")) ||
-          (method === "POST" && url.pathname.endsWith("/empty"))
-        ) {
+        // Emptying a bucket: nothing to do.
+        if (method === "POST" && url.pathname.endsWith("/empty")) {
           return Response.json({});
         }
         // Reading a bucket: already gone, so the step finishes rather than

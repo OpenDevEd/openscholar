@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  EVIDENCE_LIBRARY_UPLOAD_BUCKET,
+  EVIDENCE_LIBRARY_UPLOAD_FOLDER,
   EVIDENCE_LIBRARY_UPLOAD_LIMITS,
   checkEvidenceLibraryUpload,
   checkEvidenceLibraryUploadContent,
@@ -13,7 +13,7 @@ import {
 } from "./uploads";
 
 const LIBRARY_ID = "j575gwm9tffaeghzu0rwqc9g196b09zb";
-const STORAGE_ORIGIN = "https://storage.example.test";
+const FILES = "https://files.example.test";
 
 describe("Evidence Library upload checks", () => {
   test("accepts the file types each kind allows and maps the content type", () => {
@@ -112,11 +112,11 @@ describe("Evidence Library upload keys and URLs", () => {
 
   test("builds a public URL without a query string that ends in the extension", () => {
     const url = evidenceLibraryUploadUrl({
-      storageOrigin: STORAGE_ORIGIN,
+      publicUrl: FILES,
       key: `evidence-libraries/${LIBRARY_ID}/image-abcdef01.svg`,
     });
     expect(url).toBe(
-      `${STORAGE_ORIGIN}/storage/v1/object/public/${EVIDENCE_LIBRARY_UPLOAD_BUCKET}/evidence-libraries/${LIBRARY_ID}/image-abcdef01.svg`,
+      `${FILES}/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/evidence-libraries/${LIBRARY_ID}/image-abcdef01.svg`,
     );
     expect(new URL(url).search).toBe("");
     expect(url.endsWith(".svg")).toBe(true);
@@ -125,29 +125,29 @@ describe("Evidence Library upload keys and URLs", () => {
   test("returns the object key only for URLs inside the library prefix", () => {
     const ownKey = `evidence-libraries/${LIBRARY_ID}/image-abcdef01.svg`;
     const ownUrl = evidenceLibraryUploadUrl({
-      storageOrigin: STORAGE_ORIGIN,
+      publicUrl: FILES,
       key: ownKey,
     });
     expect(
       parseOwnedEvidenceLibraryUploadUrl({
-        storageOrigin: STORAGE_ORIGIN,
+        publicUrl: FILES,
         libraryId: LIBRARY_ID,
         url: ownUrl,
       }),
     ).toBe(ownKey);
 
     const rejected = [
-      `${STORAGE_ORIGIN}/storage/v1/object/public/${EVIDENCE_LIBRARY_UPLOAD_BUCKET}/evidence-libraries/otherlibrary000000000000000000000/image-abcdef01.svg`,
-      `${STORAGE_ORIGIN}/storage/v1/object/public/other-bucket/${ownKey}`,
-      `https://elsewhere.example.test/storage/v1/object/public/${EVIDENCE_LIBRARY_UPLOAD_BUCKET}/${ownKey}`,
-      `${STORAGE_ORIGIN}/storage/v1/object/public/${EVIDENCE_LIBRARY_UPLOAD_BUCKET}/evidence-libraries/${LIBRARY_ID}/../${LIBRARY_ID}x/a.svg`,
-      `${STORAGE_ORIGIN}/storage/v1/object/public/${EVIDENCE_LIBRARY_UPLOAD_BUCKET}/evidence-libraries/${LIBRARY_ID}/`,
+      `${FILES}/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/evidence-libraries/otherlibrary000000000000000000000/image-abcdef01.svg`,
+      `${FILES}/other-bucket/${ownKey}`,
+      `https://elsewhere.example.test/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/${ownKey}`,
+      `${FILES}/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/evidence-libraries/${LIBRARY_ID}/../${LIBRARY_ID}x/a.svg`,
+      `${FILES}/${EVIDENCE_LIBRARY_UPLOAD_FOLDER}/evidence-libraries/${LIBRARY_ID}/`,
       "not a url",
     ];
     for (const url of rejected) {
       expect(
         parseOwnedEvidenceLibraryUploadUrl({
-          storageOrigin: STORAGE_ORIGIN,
+          publicUrl: FILES,
           libraryId: LIBRARY_ID,
           url,
         }),
