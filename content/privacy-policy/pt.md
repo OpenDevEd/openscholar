@@ -194,6 +194,7 @@ Este subcontratante realiza as seguintes atividades para nós:
 Este subcontratante realiza as seguintes atividades para nós:
 * Protege e entrega o tráfego do nosso site
 * Guarda cópias de alguns PDF de artigos
+* Guarda ficheiros de Evidence Communities
 
 **Localização:** Rede distribuída globalmente
 
@@ -323,4 +324,4 @@ Recomendamos que reveja este aviso de privacidade periodicamente, para se manter
 
 # **Última atualização**
 
-4 de novembro de 2026
+2 de janeiro de 2027

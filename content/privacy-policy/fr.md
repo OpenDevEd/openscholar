@@ -194,6 +194,7 @@ Ce sous-traitant effectue les activités suivantes pour nous :
 Ce sous-traitant effectue les activités suivantes pour nous :
 * Protège et achemine le trafic de notre site web
 * Stocke des copies de certains PDF d'articles
+* Stocke les fichiers des Evidence Communities
 
 **Emplacement:** Réseau distribué mondialement
 
@@ -323,4 +324,4 @@ Nous vous encourageons à consulter périodiquement cet avis de confidentialité
 
 # **Dernière mise à jour**
 
-4 novembre 2026
+2 janvier 2027

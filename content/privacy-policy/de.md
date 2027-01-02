@@ -194,6 +194,7 @@ Dieser Auftragsverarbeiter führt für uns die folgenden Tätigkeiten aus:
 Dieser Auftragsverarbeiter führt für uns die folgenden Tätigkeiten aus:
 * Schützt und liefert den Datenverkehr unserer Website aus
 * Speichert Kopien einiger Artikel-PDFs
+* Speichert Dateien für Evidence Communities
 
 **Standort:** Weltweit verteiltes Netzwerk
 
@@ -323,4 +324,4 @@ Wir empfehlen Ihnen, diesen Datenschutzhinweis regelmäßig zu prüfen, um darü
 
 # **Zuletzt aktualisiert**
 
-4. November 2026
+2. Januar 2027
