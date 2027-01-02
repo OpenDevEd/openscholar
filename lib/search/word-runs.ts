@@ -12,6 +12,9 @@ function directionOf(text: string): Direction | undefined {
   return letter === undefined ? undefined : RIGHT_TO_LEFT.test(letter) ? "rtl" : "ltr";
 }
 
+/** The direction a browser gives a text with `dir="auto"`: its first letter's. */
+export const lineDirection = (text: string): Direction => directionOf(text) ?? "ltr";
+
 /**
  * A question's words in the runs a browser would set them in. A headline that puts each word in a box of its own (to
  * move it) loses the browser's ordering of mixed directions, as boxes in a row follow only the row's direction: an
