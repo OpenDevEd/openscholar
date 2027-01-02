@@ -550,9 +550,6 @@ const evidenceLibraryRuntimeBindingProvisionedFields = {
   ),
   searchHost: v.string(),
   searchIndex: v.string(),
-  // Where files were before R2. Nothing reads these two; migrations/supabaseStorage clears them, and then they go.
-  storageUrl: v.optional(v.string()),
-  storageCredentialId: v.optional(v.id("evidenceLibraryCredentials")),
   storagePrivateBucket: v.string(),
   storagePublicBucket: v.string(),
   storageMaxPdfBytes: v.number(),

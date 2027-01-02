@@ -405,7 +405,6 @@ import type * as migrations_searchText from "../migrations/searchText.js";
 import type * as migrations_seriesWords from "../migrations/seriesWords.js";
 import type * as migrations_supplementLinks from "../migrations/supplementLinks.js";
 import type * as migrations_teamLists from "../migrations/teamLists.js";
-import type * as migrations_supabaseStorage from "../migrations/supabaseStorage.js";
 import type * as migrations_upgradeLiveData from "../migrations/upgradeLiveData.js";
 import type * as migrations_versionChangedSections from "../migrations/versionChangedSections.js";
 import type * as migrations_walletKeyWorkspaces from "../migrations/walletKeyWorkspaces.js";
@@ -1008,7 +1007,6 @@ declare const fullApi: ApiFromModules<{
   "migrations/seriesWords": typeof migrations_seriesWords;
   "migrations/supplementLinks": typeof migrations_supplementLinks;
   "migrations/teamLists": typeof migrations_teamLists;
-  "migrations/supabaseStorage": typeof migrations_supabaseStorage;
   "migrations/upgradeLiveData": typeof migrations_upgradeLiveData;
   "migrations/versionChangedSections": typeof migrations_versionChangedSections;
   "migrations/walletKeyWorkspaces": typeof migrations_walletKeyWorkspaces;
