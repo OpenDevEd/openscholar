@@ -2,10 +2,12 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import schema from "../schema";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import { organizationWorkspaceOf } from "../workspaces/personal";
 import { grantPlanFeaturesForTest } from "../billing/billing.test-support";
 import { EVIDENCE_LIBRARIES_FEATURE } from "../../lib/billing/plans";
+import { EVIDENCE_LIBRARY_CONFIG_PROVENANCE } from "../../lib/evidence-libraries/configuration/contract";
 import { FILE_STORE, stubFileStore } from "../../tests/helpers/file-store";
 
 const modules = import.meta.glob("/convex/**/*.ts");
@@ -51,6 +53,15 @@ async function seedLibrary(role: "org:admin" | "org:member") {
     o: { id: "org_uploads", rol: role },
   });
   return { caller, libraryId, t };
+}
+
+/** Publishes a version whose identity section, once for each of `logos`, shows that logo. */
+async function publish(t: Awaited<ReturnType<typeof seedLibrary>>["t"], libraryId: Id<"evidenceLibraries">, revisionNumber: number, logos: string[]) {
+  await t.run(async (ctx) => {
+    const by = { contractProvenance: EVIDENCE_LIBRARY_CONFIG_PROVENANCE, createdByClerkUserId: "user_uploads", createdAt: revisionNumber };
+    const revisionId = await ctx.db.insert("evidenceLibraryConfigRevisions", { libraryId, ownerConfigurationVersion: 1, revisionKey: `r${revisionNumber}`, revisionNumber, basedOnRevisionId: null, rollbackOfRevisionId: null, ...by });
+    for (const logoLight of logos) await ctx.db.insert("evidenceLibraryConfigSections", { kind: "revision", libraryId, revisionId, sectionKey: "identity", payload: { assets: { logoLight } }, payloadByteLength: 1, ...by });
+  });
 }
 
 /** Reads the error data an action threw; convex-test hands it back as JSON text. */
@@ -266,5 +277,51 @@ describe("Evidence Library uploads", () => {
       ),
     ).toMatchObject({ code: "FORBIDDEN" });
     expect(store.has(held(otherKey))).toBe(true);
+  });
+
+  it("keeps a replaced file while a published version names it, and deletes one only drafts used", async () => {
+    const { caller, libraryId, t } = await seedLibrary("org:admin");
+    const key = (name: string) => `openscholar/evidence-libraries/${libraryId}/${name}`;
+    const held = (name: string) => `${FILE_STORE.publicBucket}/${key(name)}`;
+    const address = (name: string) => `${FILE_STORE.publicUrl}/${key(name)}`;
+    const names = { live: "image-aaaaaaaa.png", earlier: "image-bbbbbbbb.png", drafted: "image-cccccccc.png", dropped: "image-dddddddd.png" };
+    const store = stubFileStore(Object.values(names).map(held));
+    // The earlier version was published while files were in Supabase, and still has that address.
+    await publish(t, libraryId, 1, [`https://project.supabase.co/storage/v1/object/public/openscholar/${key(names.earlier)}`]);
+    await publish(t, libraryId, 2, [address(names.live)]);
+
+    for (const name of [names.live, names.earlier, names.drafted]) await caller.action(api.evidenceLibraries.uploadActions.remove, { libraryId, url: address(name) });
+    await t.action(internal.evidenceLibraries.uploadActions.dropStale, { libraryId, urls: [names.live, names.earlier, names.dropped].map(address) });
+
+    expect([...store.keys()]).toEqual([held(names.live), held(names.earlier)]);
+  });
+
+  it("finds the version naming a file past the first page of a long history", { tags: ["size"] }, async () => {
+    const { caller, libraryId, t } = await seedLibrary("org:admin");
+    const key = (name: string) => `openscholar/evidence-libraries/${libraryId}/${name}`;
+    const held = (name: string) => `${FILE_STORE.publicBucket}/${key(name)}`;
+    const store = stubFileStore([held("image-aaaaaaaa.png"), held("image-cccccccc.png")]);
+    await publish(t, libraryId, 1, [...Array<string>(2_100).fill(""), `${FILE_STORE.publicUrl}/${key("image-aaaaaaaa.png")}`]);
+
+    for (const name of ["image-aaaaaaaa.png", "image-cccccccc.png"]) await caller.action(api.evidenceLibraries.uploadActions.remove, { libraryId, url: `${FILE_STORE.publicUrl}/${key(name)}` });
+
+    expect([...store.keys()]).toEqual([held("image-aaaaaaaa.png")]);
+  });
+
+  it("gives each upload a file of its own, so deleting a replaced one never takes the same picture uploaded since", async () => {
+    const store = stubFileStore();
+    const { caller, libraryId, t } = await seedLibrary("org:admin");
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const upload = async () => {
+      const storageId = await t.run((ctx) => ctx.storage.store(new Blob([png], { type: "image/png" })));
+      const result = await caller.action(api.evidenceLibraries.uploadActions.upload, { libraryId, kind: "image", name: "logo.png", storageId });
+      if (result.kind !== "file") throw new Error("expected a file result");
+      return result.url;
+    };
+    const [replaced, current] = [await upload(), await upload()];
+
+    await caller.action(api.evidenceLibraries.uploadActions.remove, { libraryId, url: replaced });
+
+    expect([...store.keys()]).toEqual([`${FILE_STORE.publicBucket}${new URL(current).pathname}`]);
   });
 });

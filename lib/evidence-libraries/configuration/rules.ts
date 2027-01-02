@@ -1682,8 +1682,9 @@ function uploadUrls(draft: ConfigurationDraft): string[] {
 }
 
 /**
- * Saved files the draft no longer uses. Delete them only after the draft is
- * saved: until then the saved rows, and a live library, still point at them.
+ * Saved files the draft no longer uses. Let go of them only after the draft is
+ * saved: until then the saved rows still point at them. The server keeps the
+ * ones a published version uses (convex/evidenceLibraries/uploadActions.ts).
  */
 export function staleUploads(
   draft: ConfigurationDraft,

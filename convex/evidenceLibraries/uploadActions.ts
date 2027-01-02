@@ -1,7 +1,8 @@
 "use node";
 
-import { action, internalAction } from "../_generated/server";
+import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { createError } from "../lib/errors";
 import {
@@ -135,7 +136,19 @@ export const upload = action({
   },
 });
 
-/** Deletes a file this library uploaded. Called on Replace and Remove. */
+/** Deletes a file a community's draft no longer uses, unless a published version names it: the live site shows that one, or would once an earlier version is put back. */
+async function deleteReplaced(ctx: ActionCtx, files: ReturnType<typeof fileStore>, libraryId: Id<"evidenceLibraries">, key: string) {
+  let cursor: string | null = null;
+  for (;;) {
+    const step: { named: boolean; isDone: boolean; cursor: string } = await ctx.runQuery(internal.evidenceLibraries.uploads.publishedFile, { libraryId, key, cursor });
+    if (step.named) return;
+    if (step.isDone) break;
+    cursor = step.cursor;
+  }
+  await deleteLibraryUpload({ files, key });
+}
+
+/** Lets go of a file this library uploaded (`deleteReplaced`). Called on Replace and Remove, once the draft is saved. */
 export const remove = action({
   args: { libraryId: v.id("evidenceLibraries"), url: v.string() },
   returns: v.null(),
@@ -154,7 +167,7 @@ export const remove = action({
       throw createError("FORBIDDEN", "This file does not belong to the community");
     }
     try {
-      await deleteLibraryUpload({ files, key });
+      await deleteReplaced(ctx, files, args.libraryId, key);
     } catch (error) {
       if (error instanceof FileStoreError) {
         throw createError("INVALID_DATA", "The file could not be removed", {
@@ -214,15 +227,15 @@ export const keep = internalAction({
   },
 });
 
-/** Deletes files a community's draft pointed at and no longer does, as the page does once its save is through. Best effort: one left behind goes when the community is taken down. */
+/** Lets go of files a community's draft pointed at and no longer does (`deleteReplaced`), as the page does once its save is through. Best effort: one left behind goes when the community is taken down. */
 export const dropStale = internalAction({
   args: { libraryId: v.id("evidenceLibraries"), urls: v.array(v.string()) },
   returns: v.null(),
-  handler: async (_ctx, { libraryId, urls }) => {
+  handler: async (ctx, { libraryId, urls }) => {
     const files = fileStore();
     for (const url of urls) {
       const key = parseOwnedEvidenceLibraryUploadUrl({ publicUrl: files.publicUrl, libraryId, url });
-      if (key) await deleteLibraryUpload({ files, key }).catch((error) => console.error(JSON.stringify({ event: "community-file-not-deleted", libraryId, error: String(error).slice(0, 200) })));
+      if (key) await deleteReplaced(ctx, files, libraryId, key).catch((error) => console.error(JSON.stringify({ event: "community-file-not-deleted", libraryId, error: String(error).slice(0, 200) })));
     }
     return null;
   },
