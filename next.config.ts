@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   reactCompiler: true,
   env: { QUESTION_STAGE_EARTH_VERSION: earthScriptVersion },
-  serverExternalPackages: ["citeproc-ts"],
+  // vercel-og reads its drawing engine from files beside it.
+  serverExternalPackages: ["citeproc-ts", "vercel-og"],
   devIndicators: false,
   poweredByHeader: false,
   typescript: {
