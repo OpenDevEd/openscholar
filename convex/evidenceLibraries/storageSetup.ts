@@ -1,13 +1,11 @@
 import { internal } from "../_generated/api";
 import { internalMutation } from "../lib/functions";
 import { v } from "convex/values";
-import { requireNonBlankProvisioningValue } from "./provisioning";
 import {
   EVIDENCE_LIBRARY_SETUP_ACTION_DELAY_MS,
   recordEvidenceLibrarySetupStep,
   requireCurrentEvidenceLibrarySetupAttempt,
 } from "./setupOperation";
-import { writeEvidenceLibraryCredentialRecord } from "./credentials";
 import { evidenceLibraryReconcileOutcomeValidator } from "./validators";
 
 export const completeStorageSetup = internalMutation({
@@ -16,30 +14,18 @@ export const completeStorageSetup = internalMutation({
     operationId: v.id("evidenceLibraryConfigOperations"),
     attemptToken: v.string(),
     attemptCount: v.number(),
-    encryptedServiceRoleKey: v.string(),
     outcome: evidenceLibraryReconcileOutcomeValidator,
     privateBucket: v.string(),
     publicBucket: v.string(),
   },
   returns: v.object({
-    credentialId: v.id("evidenceLibraryCredentials"),
     nextStep: v.literal("application"),
     status: v.literal("running"),
   }),
   handler: async (ctx, args) => {
-    const setup = await requireCurrentEvidenceLibrarySetupAttempt(ctx, {
+    await requireCurrentEvidenceLibrarySetupAttempt(ctx, {
       ...args,
       expectedStage: "storage",
-    });
-    const credentialId = await writeEvidenceLibraryCredentialRecord(ctx, {
-      libraryId: args.libraryId,
-      concretePath: "/services/storage/serviceRoleKey",
-      encryptedValue: requireNonBlankProvisioningValue(
-        "encryptedServiceRoleKey",
-        args.encryptedServiceRoleKey,
-      ),
-      clerkUserId: setup.setupOperation.requestedByClerkUserId,
-      validationState: "valid",
     });
     const transition = await recordEvidenceLibrarySetupStep(ctx, {
       libraryId: args.libraryId,
@@ -64,7 +50,6 @@ export const completeStorageSetup = internalMutation({
       },
     );
     return {
-      credentialId,
       nextStep: transition.nextStep as "application",
       status: transition.status as "running",
     };

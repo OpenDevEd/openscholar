@@ -32,13 +32,11 @@ export type ManagedEvidenceLibraryConfiguration = {
   searchHost: string;
   searchKey: string;
   searchIndex: string;
-  storageUrl: string;
-  storageServiceRoleKey: string;
   storagePrivateBucket: string;
   storagePublicBucket: string;
   storageMaxPdfBytes: number;
-  // The R2 buckets every community's files are moving to. Undefined until they are set up.
-  files?: PlatformFileStore;
+  // The R2 buckets every community's files are in.
+  files: PlatformFileStore;
   // The Turnstile widget that checks visitors while a community is flooded.
   turnstile?: PlatformTurnstile;
   // OpenScholar model ids from the OpenRouter-backed models table.
@@ -268,11 +266,10 @@ export type AssembledEvidenceLibraryConfiguration = Record<string, unknown> & {
     database: { url: string };
     search: { host: string; key: string; index: string };
     storage: {
-      url: string;
-      serviceRoleKey: string;
       privateBucket: string;
       publicBucket: string;
       maxPdfBytes: number;
+      r2: PlatformFileStore;
     };
   };
   authentication: {
@@ -402,13 +399,10 @@ export function assembleEvidenceLibraryConfiguration({
           index: managed.searchIndex,
         },
         storage: {
-          url: managed.storageUrl,
-          serviceRoleKey: managed.storageServiceRoleKey,
           privateBucket: managed.storagePrivateBucket,
           publicBucket: managed.storagePublicBucket,
           maxPdfBytes: managed.storageMaxPdfBytes,
-          // Said only once set: a community on a release from before R2 refuses the key.
-          ...(managed.files ? { r2: managed.files } : {}),
+          r2: managed.files,
         },
         zotero: managed.zoteroTranslationUrl
           ? { translationUrl: managed.zoteroTranslationUrl }
@@ -416,7 +410,7 @@ export function assembleEvidenceLibraryConfiguration({
         ...(managed.openAlexApiKey
           ? { openAlex: { apiKey: managed.openAlexApiKey } }
           : {}),
-        // Said only once set, like r2: a community on an older release refuses the key.
+        // Said only once set: a community on an older release refuses the key.
         ...(turnstile ? { turnstile } : {}),
         publication: managed.publication ?? {},
       },

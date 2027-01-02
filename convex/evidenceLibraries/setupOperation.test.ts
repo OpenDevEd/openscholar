@@ -380,27 +380,24 @@ describe("fixed Evidence Library setup operation", () => {
         });
       const databaseCredentialId = await makeCredential("database");
       const searchCredentialId = await makeCredential("search");
-      const storageCredentialId = await makeCredential("storage");
       await ctx.db.patch(fixture.created.runtimeBindingId, {
         targetRuntimeId: "coolify-app-1",
         runtimeCommit: "a".repeat(40),
         runtimeImage: TEST_RUNTIME_IMAGE,
         searchHost: "http://meilisearch:7700",
         searchIndex: "evidence",
-        storageUrl: "https://storage.example.test",
         storagePrivateBucket: "climate-private",
         storagePublicBucket: "climate-public",
         storageMaxPdfBytes: 20_000_000,
         databaseCredentialId,
         searchCredentialId,
-        storageCredentialId,
       });
       await ctx.db.patch(fixture.created.setupOperationId, {
         setupEncryptedDatabasePassword: "encrypted-database-password",
       });
-      return { databaseCredentialId, searchCredentialId, storageCredentialId };
+      return { databaseCredentialId, searchCredentialId };
     });
-    expect(Object.values(credentialIds)).toHaveLength(3);
+    expect(Object.values(credentialIds)).toHaveLength(2);
 
     await record(fixture, {
       step: "database",

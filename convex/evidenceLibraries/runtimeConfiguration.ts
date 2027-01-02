@@ -56,13 +56,11 @@ export function assembleEvidenceLibraryRuntimePayload(input: {
   signIn: LibrarySignIn;
   search: { host: string; encryptedKey: string; index: string };
   storage: {
-    url: string;
-    encryptedServiceRoleKey: string;
     privateBucket: string;
     publicBucket: string;
     maxPdfBytes: number;
   };
-  files: PlatformFileStore | undefined;
+  files: PlatformFileStore;
   turnstile: PlatformTurnstile | undefined;
   zoteroTranslationUrl: string | undefined;
   mail: PlatformMailService | undefined;
@@ -128,11 +126,6 @@ export function assembleEvidenceLibraryRuntimePayload(input: {
       searchHost: input.search.host,
       searchKey: decrypt(input.search.encryptedKey, input.encryptionKey),
       searchIndex: input.search.index,
-      storageUrl: input.storage.url,
-      storageServiceRoleKey: decrypt(
-        input.storage.encryptedServiceRoleKey,
-        input.encryptionKey,
-      ),
       storagePrivateBucket: input.storage.privateBucket,
       storagePublicBucket: input.storage.publicBucket,
       storageMaxPdfBytes: input.storage.maxPdfBytes,

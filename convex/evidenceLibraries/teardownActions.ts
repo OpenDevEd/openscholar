@@ -12,11 +12,10 @@ import {
 } from "./databaseSetupClient";
 import {
   createLibraryStorageBucketNames,
-  deleteLibraryStorage,
-  StorageSetupError,
-} from "./storageSetupClient";
-import { deleteLibraryFiles } from "./fileStoreClient";
-import { optionalPlatformFileStore } from "./runtimeActionConfig";
+  deleteLibraryFiles,
+  FileStoreError,
+} from "./fileStoreClient";
+import { requirePlatformFileStore } from "./runtimeActionConfig";
 import {
   deleteLibraryVolume,
   isRetryableVolumeDeletionError,
@@ -112,7 +111,7 @@ export const runDevelopmentTeardown = internalAction({
         (prepared.publicBucket &&
           prepared.publicBucket !== expectedBuckets.publicBucket)
       ) {
-        throw new StorageSetupError(
+        throw new FileStoreError(
           "STORAGE_BUCKET_CONFLICT",
           "The saved Storage buckets do not belong to this community",
         );
@@ -166,28 +165,11 @@ export const runDevelopmentTeardown = internalAction({
         internal.evidenceLibraries.teardown.setDevelopmentTeardownStage,
         { attemptToken, operationId: args.operationId, stage },
       );
-      const storageAccess = {
-        storageUrl: requireEnvironment("EL_STORAGE_URL"),
-        serviceRoleKey: requireEnvironment("EL_STORAGE_SERVICE_KEY"),
+      await deleteLibraryFiles({
+        files: requirePlatformFileStore((message) => new FileStoreError("INVALID_STORAGE_CONFIG", message)),
         libraryId: args.libraryId,
-      };
-      await holdTeardown(ctx, args.operationId, attemptToken);
-      const storage = await deleteLibraryStorage(storageAccess);
-      if (storage.outcome === "pending") {
-        await ctx.runMutation(
-          internal.evidenceLibraries.teardown.deferDevelopmentTeardown,
-          { ...args, attemptToken },
-        );
-        return { status: "pending" as const };
-      }
-      const files = optionalPlatformFileStore((message) => new StorageSetupError("INVALID_STORAGE_CONFIG", message));
-      if (files) {
-        await deleteLibraryFiles({
-          files,
-          libraryId: args.libraryId,
-          onBatch: () => holdTeardown(ctx, args.operationId, attemptToken),
-        });
-      }
+        onBatch: () => holdTeardown(ctx, args.operationId, attemptToken),
+      });
       stage = "database";
       await ctx.runMutation(
         internal.evidenceLibraries.teardown.setDevelopmentTeardownStage,
@@ -227,7 +209,7 @@ export const runDevelopmentTeardown = internalAction({
       const safe =
         error instanceof CoolifyClientError ||
         error instanceof ReadinessClientError ||
-        error instanceof StorageSetupError ||
+        error instanceof FileStoreError ||
         error instanceof DatabaseProvisionerError ||
         error instanceof VolumeDeletionClientError
           ? { code: error.code, message: error.message }
