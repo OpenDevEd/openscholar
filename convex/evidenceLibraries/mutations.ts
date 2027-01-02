@@ -28,6 +28,7 @@ import {
   type OwnerSectionRow,
   validateOwnerSections,
 } from "../../lib/evidence-libraries/configuration/owner-rules";
+import { withUploadsInR2 } from "../../lib/evidence-libraries/configuration/owner-configuration-migrations";
 import { CURRENT_OWNER_CONFIGURATION_VERSION } from "../../lib/evidence-libraries/configuration/owner-configuration-version";
 import { isPlatformMailConfigured } from "./platformMail";
 import { createError } from "../lib/errors";
@@ -416,10 +417,11 @@ export async function saveEvidenceLibraryDraftSections(
       );
     }
   }
-  const writes = args.sections.map((section) => ({
-    ...section,
-    payloadByteLength: validateSectionPayload(section.payload),
-  }));
+  // A settings page opened before uploads moved to R2 still sends the addresses it opened with.
+  const writes = args.sections.map((section) => {
+    const payload = withUploadsInR2(section.payload);
+    return { ...section, payload, payloadByteLength: validateSectionPayload(payload) };
+  });
   const writeKeys = new Set(writes.map((write) => write.sectionKey));
   const totalByteLength =
     storedSections.reduce(

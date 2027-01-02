@@ -43,6 +43,23 @@ function configurationSections(baseUrl: string, name: string) {
 }
 
 describe("Evidence Library draft storage", () => {
+  it("saves a page opened before uploads moved to R2 with their addresses there", async () => {
+    const { admin, created } = await createDraftSetupFixture("draft-old-upload-address");
+    const read = async () => {
+      const draft = await admin.query(api.evidenceLibraries.queries.getDraft, { libraryId: created.libraryId });
+      assert(draft, "Expected an accessible draft");
+      return { version: draft.draft.editVersion, identity: draft.sections.find((row) => row.sectionKey === "identity")?.payload as Record<string, unknown> };
+    };
+    const { version, identity } = await read();
+    const file = `evidence-libraries/${created.libraryId}/image-0a1b2c3d.png`;
+    await admin.mutation(api.evidenceLibraries.mutations.saveDraftSections, {
+      libraryId: created.libraryId,
+      expectedEditVersion: version,
+      sections: [{ sectionKey: "identity", payload: { ...identity, assets: { ...(identity.assets as object), logoLight: `https://ocivvlhqiwtxvnycqnia.supabase.co/storage/v1/object/public/openscholar/${file}` } } }],
+    });
+    expect((await read()).identity.assets).toMatchObject({ logoLight: `https://files.openscholar.ai/openscholar/${file}` });
+  });
+
   it("projects rollout drafts as current while keeping v1 revisions historical", async () => {
     const fixture = await createDraftSetupFixture("draft-version-contract");
 
