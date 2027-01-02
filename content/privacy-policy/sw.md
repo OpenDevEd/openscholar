@@ -194,6 +194,7 @@ Mchakataji huyu wa data hutufanyia shughuli zifuatazo:
 Mchakataji huyu wa data hutufanyia shughuli zifuatazo:
 * Hulinda na kuwasilisha trafiki ya tovuti yetu
 * Huhifadhi nakala za baadhi ya PDF za makala
+* Huhifadhi faili za Evidence Communities
 
 **Mahali:** Mtandao uliosambaa duniani kote
 
@@ -323,4 +324,4 @@ Tunakuhimiza uipitie notisi hii ya faragha mara kwa mara ili kufahamu jinsi tuna
 
 # **Ilisasishwa mara ya mwisho**
 
-4 Novemba 2026
+2 Januari 2027

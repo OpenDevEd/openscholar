@@ -194,6 +194,7 @@ Lo mcubunguli wedatha usenzela le misebenzi elandelayo:
 Lo mcubunguli wedatha usenzela le misebenzi elandelayo:
 * Ivikela futhi ilethe ithrafikhi yewebhusayithi yethu
 * Igcina amakhophi amanye ama-PDF amaphepha
+* Igcina amafayela e-Evidence Communities
 
 **Indawo:** Inethiwekhi esabalele emhlabeni wonke
 
@@ -323,4 +324,4 @@ Sikukhuthaza ukuthi uhlole lesi saziso sobumfihlo njalo ukuze uhlale unolwazi ng
 
 # **Okubuyekezwe kokugcina**
 
-4 Novemba 2026
+2 Januwari 2027
