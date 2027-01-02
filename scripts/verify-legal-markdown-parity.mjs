@@ -112,8 +112,8 @@ async function main() {
         );
       }
 
-      if (!current.content.includes("2026")) {
-        failures.push(`${current.filePath}: required year marker 2026 is missing`);
+      if (!/20\d{2}/.test(current.content)) {
+        failures.push(`${current.filePath}: the year it was last updated is missing`);
       }
     }
   }

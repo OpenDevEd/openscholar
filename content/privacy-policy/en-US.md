@@ -194,6 +194,7 @@ This data processor does the following activities for us:
 This data processor does the following activities for us:
 * Protects and delivers traffic to our website
 * Stores copies of some paper PDFs
+* Stores files for Evidence Communities
 
 **Location:** Globally distributed network
 
@@ -323,4 +324,4 @@ We encourage you to review this privacy notice periodically to stay informed abo
 
 # **Last updated**
 
-4 November 2026
+2 January 2027

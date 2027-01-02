@@ -194,6 +194,7 @@ Hierdie dataverwerker doen die volgende vir ons:
 Hierdie dataverwerker doen die volgende vir ons:
 * Beskerm en lewer verkeer na ons webwerf
 * Stoor kopieë van sommige artikel-PDF's
+* Stoor lêers vir Evidence Communities
 
 **Ligging:** Wêreldwyd versprei netwerk
 
@@ -323,4 +324,4 @@ Ons moedig jou aan om hierdie privaatheidskennisgewing periodiek te hersien om i
 
 # **Laas opgedateer**
 
-4 November 2026
+2 Januarie 2027

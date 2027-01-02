@@ -194,6 +194,7 @@ Este encargado del tratamiento realiza las siguientes actividades para nosotros:
 Este encargado del tratamiento realiza las siguientes actividades para nosotros:
 * Protege y entrega el tráfico de nuestro sitio web
 * Almacena copias de algunos PDF de artículos
+* Almacena archivos de Evidence Communities
 
 **Ubicación:** Red distribuida globalmente
 
@@ -323,4 +324,4 @@ Le recomendamos que revise este aviso de privacidad periódicamente para estar i
 
 # **Última actualización**
 
-4 de noviembre de 2026
+2 de enero de 2027
