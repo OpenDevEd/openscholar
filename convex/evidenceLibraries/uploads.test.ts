@@ -1,15 +1,14 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import schema from "../schema";
 import { api } from "../_generated/api";
 import { organizationWorkspaceOf } from "../workspaces/personal";
 import { grantPlanFeaturesForTest } from "../billing/billing.test-support";
 import { EVIDENCE_LIBRARIES_FEATURE } from "../../lib/billing/plans";
+import { FILE_STORE, stubFileStore } from "../../tests/helpers/file-store";
 
 const modules = import.meta.glob("/convex/**/*.ts");
-const STORAGE_ORIGIN = "https://storage.example.test";
-const SERVICE_ROLE_KEY = "service-role-secret";
 
 async function seedLibrary(role: "org:admin" | "org:member") {
   const t = convexTest(schema, modules);
@@ -65,33 +64,7 @@ async function errorData(work: Promise<unknown>): Promise<Record<string, unknown
   throw new Error("expected the action to fail");
 }
 
-/** Records every request the action sends to the file store. */
-function stubFileStore() {
-  const objects = new Set<string>();
-  const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(input instanceof URL ? input.href : String(input));
-    const method = (init?.method ?? "GET").toUpperCase();
-    const match = url.pathname.match(/^\/storage\/v1\/object\/openscholar\/(.+)$/);
-    if (method === "POST" && match) {
-      objects.add(match[1]);
-      return Response.json({ Key: `openscholar/${match[1]}` });
-    }
-    if (method === "DELETE" && url.pathname === "/storage/v1/object/openscholar") {
-      const { prefixes } = JSON.parse(String(init?.body)) as { prefixes: string[] };
-      for (const key of prefixes) objects.delete(key);
-      return Response.json(prefixes.map((name) => ({ name })));
-    }
-    return Response.json({ message: "unexpected" }, { status: 500 });
-  });
-  vi.stubGlobal("fetch", fetchImpl);
-  return { fetchImpl, objects };
-}
-
 describe("Evidence Library uploads", () => {
-  beforeEach(() => {
-    vi.stubEnv("EL_STORAGE_URL", STORAGE_ORIGIN);
-    vi.stubEnv("EL_STORAGE_SERVICE_KEY", SERVICE_ROLE_KEY);
-  });
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -137,12 +110,10 @@ describe("Evidence Library uploads", () => {
     if (result.kind !== "file") throw new Error("expected a file result");
     expect(result.url).toMatch(
       new RegExp(
-        `^${STORAGE_ORIGIN}/storage/v1/object/public/openscholar/evidence-libraries/${libraryId}/image-[0-9a-f]{8}\\.png$`,
+        `^${FILE_STORE.publicUrl}/openscholar/evidence-libraries/${libraryId}/image-[0-9a-f]{8}\\.png$`,
       ),
     );
-    expect([...store.objects]).toEqual([
-      result.url.split("/openscholar/")[1],
-    ]);
+    expect([...store.keys()]).toEqual([`${FILE_STORE.publicBucket}${new URL(result.url).pathname}`]);
     const temporary = await t.run((ctx) => ctx.storage.get(storageId));
     expect(temporary).toBeNull();
   });
@@ -167,7 +138,7 @@ describe("Evidence Library uploads", () => {
       name: "privacy.md",
       text: "# Privacy\n\nWe keep little.",
     });
-    expect(store.objects.size).toBe(0);
+    expect(store.size).toBe(0);
   });
 
   it("rejects the wrong type with a reason and still drops the temporary file", async () => {
@@ -226,7 +197,7 @@ describe("Evidence Library uploads", () => {
         }),
       ),
     ).toMatchObject({ code: "VALIDATION_ERROR", reason: "type" });
-    expect(store.objects.size).toBe(0);
+    expect(store.size).toBe(0);
   });
 
   it("refuses uploads from members and changes nothing at all", async () => {
@@ -248,7 +219,7 @@ describe("Evidence Library uploads", () => {
       async (ctx) => (await ctx.storage.get(storageId)) !== null,
     );
     expect(stillThere).toBe(true);
-    expect(store.objects.size).toBe(0);
+    expect(store.size).toBe(0);
   });
 
   it("still drops the temporary file when an allowed upload is rejected", async () => {
@@ -269,24 +240,22 @@ describe("Evidence Library uploads", () => {
       async (ctx) => (await ctx.storage.get(storageId)) === null,
     );
     expect(deleted).toBe(true);
-    expect(store.objects.size).toBe(0);
+    expect(store.size).toBe(0);
   });
 
   it("removes only files inside the library prefix", async () => {
-    const store = stubFileStore();
     const { caller, libraryId } = await seedLibrary("org:admin");
-    const ownKey = `evidence-libraries/${libraryId}/image-abcdef01.svg`;
-    const otherKey = "evidence-libraries/otherlibrary000000000000000000000/image-abcdef01.svg";
-    store.objects.add(ownKey);
-    store.objects.add(otherKey);
-    const publicUrl = (key: string) =>
-      `${STORAGE_ORIGIN}/storage/v1/object/public/openscholar/${key}`;
+    const ownKey = `openscholar/evidence-libraries/${libraryId}/image-abcdef01.svg`;
+    const otherKey = "openscholar/evidence-libraries/otherlibrary000000000000000000000/image-abcdef01.svg";
+    const held = (key: string) => `${FILE_STORE.publicBucket}/${key}`;
+    const store = stubFileStore([held(ownKey), held(otherKey)]);
+    const publicUrl = (key: string) => `${FILE_STORE.publicUrl}/${key}`;
 
     await caller.action(api.evidenceLibraries.uploadActions.remove, {
       libraryId,
       url: publicUrl(ownKey),
     });
-    expect(store.objects.has(ownKey)).toBe(false);
+    expect(store.has(held(ownKey))).toBe(false);
 
     expect(
       await errorData(
@@ -296,6 +265,6 @@ describe("Evidence Library uploads", () => {
         }),
       ),
     ).toMatchObject({ code: "FORBIDDEN" });
-    expect(store.objects.has(otherKey)).toBe(true);
+    expect(store.has(held(otherKey))).toBe(true);
   });
 });

@@ -95,6 +95,13 @@ export function optionalPlatformFileStore(
   };
 }
 
+/** The same, for what has nowhere else to go: the logos and pictures a community's team uploads. */
+export function requirePlatformFileStore(createError: ErrorFactory): PlatformFileStore {
+  const files = optionalPlatformFileStore(createError);
+  if (!files) throw createError("EL_FILES_ENDPOINT is not configured");
+  return files;
+}
+
 /**
  * The Turnstile widget that checks visitors while a community is flooded. Undefined when none of the settings is
  * there. `EL_TURNSTILE_DOMAINS` repeats the addresses the widget accepts, separated by commas. Set them only once

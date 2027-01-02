@@ -155,6 +155,7 @@ import type * as evidenceLibraries_domainGates from "../evidenceLibraries/domain
 import type * as evidenceLibraries_domainPlan from "../evidenceLibraries/domainPlan.js";
 import type * as evidenceLibraries_domains from "../evidenceLibraries/domains.js";
 import type * as evidenceLibraries_draftVersion from "../evidenceLibraries/draftVersion.js";
+import type * as evidenceLibraries_fileStoreClient from "../evidenceLibraries/fileStoreClient.js";
 import type * as evidenceLibraries_handoffs from "../evidenceLibraries/handoffs.js";
 import type * as evidenceLibraries_invitationActions from "../evidenceLibraries/invitationActions.js";
 import type * as evidenceLibraries_invitations from "../evidenceLibraries/invitations.js";
@@ -217,7 +218,6 @@ import type * as evidenceLibraries_teardownActions from "../evidenceLibraries/te
 import type * as evidenceLibraries_updates from "../evidenceLibraries/updates.js";
 import type * as evidenceLibraries_uploadActions from "../evidenceLibraries/uploadActions.js";
 import type * as evidenceLibraries_uploads from "../evidenceLibraries/uploads.js";
-import type * as evidenceLibraries_uploadsClient from "../evidenceLibraries/uploadsClient.js";
 import type * as evidenceLibraries_validators from "../evidenceLibraries/validators.js";
 import type * as evidenceLibraries_versions from "../evidenceLibraries/versions.js";
 import type * as evidenceLibraries_volumeDeletionClient from "../evidenceLibraries/volumeDeletionClient.js";
@@ -758,6 +758,7 @@ declare const fullApi: ApiFromModules<{
   "evidenceLibraries/domainPlan": typeof evidenceLibraries_domainPlan;
   "evidenceLibraries/domains": typeof evidenceLibraries_domains;
   "evidenceLibraries/draftVersion": typeof evidenceLibraries_draftVersion;
+  "evidenceLibraries/fileStoreClient": typeof evidenceLibraries_fileStoreClient;
   "evidenceLibraries/handoffs": typeof evidenceLibraries_handoffs;
   "evidenceLibraries/invitationActions": typeof evidenceLibraries_invitationActions;
   "evidenceLibraries/invitations": typeof evidenceLibraries_invitations;
@@ -820,7 +821,6 @@ declare const fullApi: ApiFromModules<{
   "evidenceLibraries/updates": typeof evidenceLibraries_updates;
   "evidenceLibraries/uploadActions": typeof evidenceLibraries_uploadActions;
   "evidenceLibraries/uploads": typeof evidenceLibraries_uploads;
-  "evidenceLibraries/uploadsClient": typeof evidenceLibraries_uploadsClient;
   "evidenceLibraries/validators": typeof evidenceLibraries_validators;
   "evidenceLibraries/versions": typeof evidenceLibraries_versions;
   "evidenceLibraries/volumeDeletionClient": typeof evidenceLibraries_volumeDeletionClient;

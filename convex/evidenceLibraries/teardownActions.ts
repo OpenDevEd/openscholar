@@ -15,7 +15,6 @@ import {
   deleteLibraryStorage,
   StorageSetupError,
 } from "./storageSetupClient";
-import { deleteLibraryUploads } from "./uploadsClient";
 import { deleteLibraryFiles } from "./fileStoreClient";
 import { optionalPlatformFileStore } from "./runtimeActionConfig";
 import {
@@ -172,13 +171,6 @@ export const runDevelopmentTeardown = internalAction({
         serviceRoleKey: requireEnvironment("EL_STORAGE_SERVICE_KEY"),
         libraryId: args.libraryId,
       };
-      // Listing every upload can take longer than one lease on its own, so
-      // the lease is put forward before each page's deletes rather than once
-      // for the whole walk.
-      await deleteLibraryUploads({
-        ...storageAccess,
-        onBatch: () => holdTeardown(ctx, args.operationId, attemptToken),
-      });
       await holdTeardown(ctx, args.operationId, attemptToken);
       const storage = await deleteLibraryStorage(storageAccess);
       if (storage.outcome === "pending") {
